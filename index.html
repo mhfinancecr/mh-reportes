@@ -1073,6 +1073,22 @@ try{var _S=JSON.parse(localStorage.getItem('mh_settings_v1')||'{}');var _m=_S.th
   header .addbtn,html[data-theme="dark"] header .addbtn{background:#fff;color:#1C3D60;box-shadow:0 6px 16px -8px rgba(0,0,0,.5)}
   header .addbtn::first-letter{color:#A8803A}
   html{background:#1C3D60}
+  /* Zona de la barra de estado: azul sólido (iPhone/iPad) */
+  body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#1C3D60;z-index:30;pointer-events:none}
+  html[data-theme="dark"] body::before{background:#132C46}
+  header{background:#1C3D60 !important}
+  html[data-theme="dark"] header{background:#132C46 !important}
+  /* iPad / Mac: encabezado alineado con el contenido, marca en una línea, barra inferior centrada */
+  @media (min-width:760px){
+    header{padding-left:max(28px,calc((100vw - 900px)/2 + 28px));padding-right:max(28px,calc((100vw - 900px)/2 + 28px))}
+    .brand{flex-direction:row;align-items:center;gap:14px}
+    .brand .logo{margin-bottom:0;height:42px}
+    .brand .sub{margin-top:0;padding-left:14px;border-left:1px solid rgba(255,255,255,.25);font-size:10px;letter-spacing:.2em;line-height:1.3}
+    nav{left:50%;right:auto;transform:translateX(-50%);width:min(560px,calc(100vw - 40px))}
+  }
+  @media (min-width:1040px){
+    header{padding-left:max(28px,calc((100vw - 1040px)/2 + 28px));padding-right:max(28px,calc((100vw - 1040px)/2 + 28px))}
+  }
 </style>
 </head>
 <body>
