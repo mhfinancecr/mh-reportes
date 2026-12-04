@@ -1217,6 +1217,34 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
   .card .v{font-size:clamp(21px,6.2vw,28px)}
   .card.net .v{font-size:clamp(28px,8.5vw,34px)}
   .card.net .k{color:rgba(255,255,255,.72)!important}
+  /* iOS/iPadOS 26 difumina lo que queda FIJO arriba (debajo de la hora). Igual que en MH Portadas:
+     el encabezado se desplaza con la página y no hay nada fijo pegado al borde superior. */
+  header{position:relative!important;top:auto!important}
+  body::before{display:none!important}
+  .subseg{top:calc(env(safe-area-inset-top,0px) + 6px)!important}
+  /* cifras que no caben: tamaño fluido + ajuste automático (fitNums) */
+  .card .v,.stat .sv,.hmc .hv,.fcescstrip button b{white-space:nowrap;overflow:hidden;text-overflow:clip}
+  .card .v{font-size:clamp(18px,5.3vw,28px)}
+  @media (min-width:760px){ .card .v{font-size:26px} .card.net .v{font-size:30px} }
+  .pipe .pcat,.rent-prop,.mov .cat{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.3}
+  .section h3{font-size:clamp(17px,4.9vw,20px)}
+  /* Marca del encabezado igual que MH Portadas: logo + «MH Finance» + nombre de la app (con los colores de MH Gestión) */
+  header .brand{flex-direction:row!important;align-items:center;gap:12px}
+  header .brand .logo{height:auto!important;margin:0!important;display:flex;align-items:center}
+  header .brand .btxt{display:flex;flex-direction:column;line-height:1.05}
+  header .brand .mh{font-family:'Newsreader',Georgia,serif!important;font-size:20px;font-weight:600;color:#fff;letter-spacing:0;white-space:nowrap}
+  header .brand .mh b{font-family:'Newsreader',Georgia,serif!important;color:#E6C77F;font-weight:600}
+  header .brand .sub{font-size:13px!important;font-weight:400!important;color:rgba(255,255,255,.72)!important;margin-top:3px!important;padding:0!important;border:none!important;letter-spacing:.01em!important;white-space:nowrap}
+  @media (max-width:380px){ header .brand .mh{font-size:18px} header .brand .sub{font-size:12px!important} header .addbtn{padding:7px 12px!important} }
+  header .addbtn .pl{color:#A8803A}
+  header .searchbtn,header .calcbtn,header .gearbtn{margin-left:6px}
+  @media (max-width:520px){
+    header{gap:6px}
+    header .addbtn{width:34px;height:34px;padding:0!important;border-radius:50%!important;display:grid;place-items:center;margin-left:auto}
+    header .addbtn .tx{display:none}
+    header .addbtn .pl{font-size:20px;line-height:1;font-weight:600}
+    header .searchbtn,header .calcbtn,header .gearbtn{width:34px!important;height:34px!important;margin-left:0}
+  }
 </style>
 </head>
 <body>
@@ -1233,9 +1261,9 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
 <header>
   <div class="brand">
     <span class="logo" id="hdrLogo"></span>
-    <span class="sub">Gestión de negocios</span>
+    <span class="btxt"><span class="mh">MH <b>Finance</b></span><span class="sub">Gestión de negocios</span></span>
   </div>
-  <button class="addbtn" onclick="fabAdd()">＋ Nuevo</button>
+  <button class="addbtn" onclick="fabAdd()" aria-label="Nuevo"><span class="pl">＋</span><span class="tx"> Nuevo</span></button>
   <button class="searchbtn" onclick="openSearch()" aria-label="Buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
   <button class="calcbtn" onclick="toggleCalc()" aria-label="Calculadora"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></svg></button>
   <button class="gearbtn" onclick="go('ajustes')" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="bdot hide" id="gearDot"></span></button>
@@ -6102,13 +6130,13 @@ function applyTheme(mode,boot){
   document.documentElement.setAttribute('data-theme',t);
   try{document.querySelector('meta[name="theme-color"]').setAttribute('content',t==='dark'?'#132C46':'#1C3D60');}catch(e){}
   const lc=t==='dark'?'#E9EEF5':'#1C3D60';
-  try{document.getElementById('hdrLogo').innerHTML=logoSVG('#FFFFFF',44);}catch(e){}
+  try{document.getElementById('hdrLogo').innerHTML=logoSVG('#FFFFFF',38);}catch(e){}
   try{document.getElementById('lockLogo').innerHTML=logoSVG('#FFFFFF',88);}catch(e){}
   if(!boot){persist();render();}
 }
 setInterval(function(){ try{ if(document.documentElement.getAttribute('data-theme')!==effTheme()) applyTheme(null,false); }catch(e){} },60000);
 /* ---------- Init ---------- */
-try{ document.getElementById('hdrLogo').innerHTML=logoSVG('#FFFFFF',44); }catch(e){}
+try{ document.getElementById('hdrLogo').innerHTML=logoSVG('#FFFFFF',38); }catch(e){}
 try{ document.getElementById('lockLogo').innerHTML=logoSVG('#FFFFFF',88); }catch(e){}
 try{ if(!SET.themeAuto2){SET.themeAuto2=1; SET.theme='auto';} applyTheme(SET.theme||'auto',true); }catch(e){}
 function logout(){
@@ -6179,6 +6207,21 @@ document.getElementById('poverlay').addEventListener('click',e=>{if(e.target.id=
 document.getElementById('closeOverlay').addEventListener('click',e=>{if(e.target.id==='closeOverlay')closeCloseModal();});
 document.getElementById('wheelMask').addEventListener('click',e=>{if(e.target.id==='wheelMask')wheelCancel();});
 try{ document.getElementById('fRentPago').innerHTML='<option value="">— Sin definir</option>'+Array.from({length:31},(_,i)=>{var d=String(i+1).padStart(2,'0');return '<option value="'+d+'">Día '+d+'</option>';}).join(''); }catch(e){}
+
+/* Ajusta el tamaño de las cifras para que nunca queden cortadas (cualquier ancho y tipografía) */
+function fitNums(){
+  document.querySelectorAll('#view .card .v,#view .stat .sv,#view .hmc .hv,#view .fcescstrip button b').forEach(el=>{
+    el.style.fontSize='';
+    if(!el.clientWidth) return;
+    let fs=parseFloat(getComputedStyle(el).fontSize), i=0;
+    while(el.scrollWidth>el.clientWidth+1 && fs>11 && i<30){ fs-=0.5; el.style.fontSize=fs+'px'; i++; }
+  });
+}
+try{
+  new MutationObserver(()=>{ clearTimeout(window.__fitT); window.__fitT=setTimeout(fitNums,20); }).observe(document.getElementById('view'),{childList:true,subtree:true});
+  window.addEventListener('resize',()=>{ clearTimeout(window.__fitT); window.__fitT=setTimeout(fitNums,80); });
+  window.addEventListener('orientationchange',()=>setTimeout(fitNums,300));
+}catch(e){}
 go('resumen');
 try{document.getElementById('passInput').focus();}catch(e){}
 if(window.__MH_MIG&&window.__MH_MIG.n){ themePrefHint(); setTimeout(()=>toast('✓ Datos trasladados al nuevo almacenamiento ampliado'),900); }
