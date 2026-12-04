@@ -1278,6 +1278,22 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
   .ahorro .ahcfg .miniInput{width:58px;padding:6px 8px;font-size:15px;text-align:center;display:inline-block}
   .ahorro .ahnote{font-size:11.5px;color:var(--lbl3);line-height:1.5;margin:6px 0 0}
   @media (max-width:380px){ .ahorro .ahytd{grid-template-columns:1fr} }
+  .ahorro .ahusd{font-size:12px;font-weight:500;color:var(--lbl3);letter-spacing:0;margin-left:4px;white-space:nowrap}
+  .ahorro .ahv .ahusd{font-size:14px}
+  .ahorro .ahrow b .ahusd{display:block;text-align:right;margin:1px 0 0}
+  .ahorro .ahytd b .ahusd{display:block;margin:2px 0 0;font-size:12px}
+  .ahorro .ahdot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:7px;vertical-align:middle}
+  .ahorro .ahytd{display:block;background:var(--fillg);border-radius:12px;padding:12px 14px;margin:14px 0 12px}
+  .ahorro .ahyh{font-size:15px;font-weight:600;color:var(--lbl);margin-bottom:8px}
+  .ahorro .ahyh small{display:block;font-size:12px;font-weight:400;color:var(--lbl3)}
+  .ahorro .ahyg{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+  .ahorro .ahyg>div{background:transparent;padding:0}
+  .ahorro .ahyg .tot{grid-column:1/-1;border-top:1px solid var(--sep);padding-top:8px}
+  .ahorro .ahyg .tot b{color:var(--ingreso)}
+  .ahorro .ahempty{color:var(--muted);font-size:14px;margin:0 0 10px}
+  .ahorro .ahrow .ahp>span{display:flex;align-items:center}
+  .ahorro .ahytd>div.ahyh,.ahorro .ahytd>div.ahyg{background:transparent!important;padding:0!important;border-radius:0!important}
+  .ahorro .ahrow.ren b{color:var(--lbl)}
 </style>
 </head>
 <body>
@@ -2603,69 +2619,84 @@ function avgBestHTML(s,nIng){
 }
 function backupOverdue(){ if(DATA.length<3) return false; const d=daysSince(SET.lastBackup); return d===null||d>=15; }
 function backupBannerHTML(){ return ''; }
-/* ---------- Ahorro sugerido (regla 50/30/20 adaptada a ingreso por comisión) ----------
-   Por cada cierre cobrado: neto = comisión − gastos vinculados (comisión a colega, referido, IVA).
-   Se aparta una reserva para impuesto sobre la renta (% editable) y del resto se ahorra el 20%
-   («pagate primero»). En meses por encima del piso (80% del promedio de los últimos 12 meses) se
-   sugiere ahorrar además la mitad del excedente. Solo informativo: no guarda movimientos. */
+/* ---------- Ahorro sugerido (regla 50/30/20 sobre el SALDO REAL del mes) ----------
+   Base = saldo del mes = ingresos cobrados − todos los gastos del mes (incluye comisiones a colegas,
+   referidos, IVA y gastos del negocio). Si el saldo es positivo: se aparta la reserva de renta (% editable)
+   y del resto se ahorra el % editable (20%). Ese ahorro llena primero el fondo de emergencia
+   (6 meses de necesidades) y lo que sobra es ahorro de largo plazo. Solo informativo. */
 function ahoCfg(){ if(!SET.ahorro) SET.ahorro={renta:10,pct:20}; return SET.ahorro; }
 function ahoSet(k,v){ v=parseFloat(String(v).replace(',','.')); if(isNaN(v)||v<0) v=0; if(v>60) v=60; ahoCfg()[k]=v; persist(); render(); }
-function ahoCierres(mk){
-  const ing=DATA.filter(m=>m.tipo==='ingreso'&&m.cobro!=='pend'&&mkey(m.fecha)===mk);
-  return ing.map(m=>{
-    const L=m.lid||m.id;
-    const linked=DATA.filter(g=>g.tipo==='gasto'&&!g.virt&&g.lid&&g.lid===L).reduce((a,g)=>a+crc(g),0);
-    return {m, bruto:crc(m), neto:Math.max(0,crc(m)-linked)};
-  });
-}
+function ahoUSD(n){ const tc=+SET.tc||0; if(!tc) return ''; return ` <small class="ahusd">(${new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(Math.round(n/tc))})</small>`; }
 function ahoMes(mk){
-  const c=ahoCfg(), rs=c.renta/100, ps=c.pct/100;
-  const cs=ahoCierres(mk);
-  const neto=cs.reduce((a,x)=>a+x.neto,0);
-  const disp=neto*(1-rs);
-  return {mk,cs,neto,renta:neto*rs,disp,ahorro:disp*ps};
+  const c=ahoCfg(), r=c.renta/100, p=c.pct/100;
+  const L=rango(mk,mk), s=sum(L);
+  const cierres=L.filter(m=>m.tipo==='ingreso'&&m.cobro!=='pend');
+  const saldo=s.n, base=Math.max(0,saldo);
+  const renta=base*r, disp=base-renta, ahorro=disp*p;
+  return {mk,cierres,ing:s.i,saldo,renta,disp,ahorro,nec:disp*0.5,gus:Math.max(0,disp-disp*0.5-ahorro)};
 }
-function ahoPiso(mk){ // 80% del promedio de ingreso después de impuestos de los 12 meses anteriores (con al menos 3 meses con cierres)
-  const [y,m]=mk.split('-').map(Number); const vals=[];
-  for(let i=1;i<=12;i++){ const d=new Date(y,m-1-i,1); const k=mkLocal(d); const x=ahoMes(k); if(x.cs.length) vals.push(x.disp); else vals.push(0); }
-  const conCierres=vals.filter(v=>v>0).length;
-  if(conCierres<3) return null;
-  return vals.reduce((a,b)=>a+b,0)/12*0.8;
+function ahoFondoMeta(){ // 6 meses de necesidades: 50% del ingreso disponible promedio de los últimos 12 meses
+  const now=thisMonth(); let t=0;
+  for(let i=0;i<12;i++){ const d=new Date(+now.slice(0,4),+now.slice(5,7)-1-i,1); t+=ahoMes(mkLocal(d)).disp; }
+  return t/12*0.5*6;
 }
-function ahoTotalMes(mk){ const x=ahoMes(mk); const piso=ahoPiso(mk); const exc=(piso!=null&&x.disp>piso)?(x.disp-piso):0; return {x,piso,exc,extra:exc*0.5,total:x.ahorro+exc*0.5}; }
+function ahoAnio(cy,hasta){ // acumulado del año: renta, fondo de emergencia y ahorro de largo plazo, mes a mes
+  const meta=ahoFondoMeta(); let ren=0,fon=0,lar=0; const byM={};
+  monthsInRange(cy+'-01',hasta).forEach(k=>{
+    const x=ahoMes(k); const aFondo=Math.max(0,Math.min(meta-fon,x.ahorro)); const aLargo=x.ahorro-aFondo;
+    byM[k]={fondo:aFondo,largo:aLargo};
+    ren+=x.renta; fon+=aFondo; lar+=aLargo;
+  });
+  return {meta,ren,fon,lar,byM};
+}
 function ahorroHTML(){
   const c=ahoCfg();
   const mk=(PER.desde===PER.hasta)?PER.desde:thisMonth();
-  const t=ahoTotalMes(mk), x=t.x;
+  const x=ahoMes(mk);
   const cy=+mk.slice(0,4), nowMk=thisMonth();
-  const lastMk=(cy===+nowMk.slice(0,4))?nowMk:(cy+'-12');
-  let ytd=0; monthsInRange(cy+'-01', mk>lastMk?mk:lastMk).forEach(k=>{ ytd+=ahoTotalMes(k).total; });
-  // fondo de emergencia: 6 meses de «necesidades» (50% del ingreso mensual promedio después de impuestos, últimos 12 meses)
-  let s12=0; for(let i=0;i<12;i++){ const d=new Date(+nowMk.slice(0,4),+nowMk.slice(5,7)-1-i,1); s12+=ahoMes(mkLocal(d)).disp; }
-  const fondo=s12/12*0.5*6;
-  const nec=x.disp*0.5, gus=Math.max(0,x.disp-nec-x.ahorro-t.extra);
-  const rows=x.cs.map(o=>`<div class="ahrow"><span class="ahp">${o.m.propiedad||o.m.categoria}<small>cobrado ${fmtCRC(o.bruto)}${o.neto<o.bruto?' · neto '+fmtCRC(o.neto):''}</small></span><b class="num">${fmtCRC(o.neto*(1-c.renta/100)*c.pct/100)}</b></div>`).join('');
+  const hasta=(cy===+nowMk.slice(0,4))?(mk>nowMk?mk:nowMk):(cy+'-12');
+  const A=ahoAnio(cy,hasta), mm=A.byM[mk]||{fondo:0,largo:0};
+  const total=x.renta+x.ahorro;
+  const row=(lbl,v,col,sub)=>`<div class="ahrow"><span class="ahp"><span><i class="ahdot" style="background:${col}"></i>${lbl}</span>${sub?`<small>${sub}</small>`:''}</span><b class="num">${fmtCRC(Math.round(v))}${ahoUSD(v)}</b></div>`;
+  const cierres=x.cierres.map(m=>{ const part=x.ing?crc(m)/x.ing:0; return `<div class="ahrow"><span class="ahp">${m.propiedad||m.categoria}<small>cobrado ${fmtCRC(crc(m))} · ${Math.round(part*100)}% de lo cobrado del mes</small></span><b class="num">${fmtCRC(Math.round(total*part))}${ahoUSD(total*part)}</b></div>`; }).join('');
+  let body='';
+  if(!x.cierres.length && x.saldo<=0){
+    body=`<p class="ahempty">Todavía no hay cierres cobrados en ${fmtMesAno(mk)}. Cuando registres uno, aquí verás cuánto apartar.</p>`;
+  } else if(x.saldo<=0){
+    body=`<div class="mtip">El saldo de ${fmtMesAno(mk)} es <b>${fmtCRC(Math.round(x.saldo))}</b>: los gastos superaron lo cobrado, así que este mes no hay ahorro sugerido. Para eso existe el fondo de emergencia.</div>`;
+  } else {
+    body=`
+    <div class="ahhero"><div class="ahk">Este mes apartá</div><div class="ahv num">${fmtCRC(Math.round(total))}${ahoUSD(total)}</div>
+      <div class="ahs">sobre tu saldo real de ${fmtCRC(Math.round(x.saldo))} (cobrado ${fmtCRC(Math.round(x.ing))} menos todos los gastos del mes)</div></div>
+    <div class="ahlist">
+      ${row('Reserva para renta',x.renta,'#8E8E93',c.renta+'% del saldo · para Hacienda, no es ahorro').replace('class="ahrow"','class="ahrow ren"')}
+      ${mm.fondo>0?row('Fondo de emergencia',mm.fondo,'#1C3D60','primera meta del ahorro hasta completar '+fmtCRC(Math.round(A.meta))):''}
+      ${mm.largo>0?row('Ahorro de largo plazo',mm.largo,'#15805A',mm.fondo>0?'lo que sobra después de completar el fondo':'el fondo de emergencia ya está completo'):''}
+    </div>
+    <div class="ahbar" role="img" aria-label="Distribución del saldo del mes">
+      <i style="flex:${Math.max(.001,x.renta)};background:#8E8E93"></i><i style="flex:${Math.max(.001,x.nec)};background:#5E7FA3"></i><i style="flex:${Math.max(.001,x.gus)};background:#A8803A"></i><i style="flex:${Math.max(.001,x.ahorro)};background:#15805A"></i>
+    </div>
+    <div class="ahleg"><span><i style="background:#8E8E93"></i>Renta ${fmtC(x.renta)}</span><span><i style="background:#5E7FA3"></i>Necesidades ${fmtC(x.nec)} (50%)</span><span><i style="background:#A8803A"></i>Gustos ${fmtC(x.gus)} (30%)</span><span><i style="background:#15805A"></i>Ahorro ${fmtC(x.ahorro)} (${c.pct}%)</span></div>
+    ${cierres?`<div class="ahlist"><div class="ahlh">Lo que aporta cada cierre a lo que apartás</div>${cierres}</div>`:''}`;
+  }
+  const yt=A.ren+A.fon+A.lar;
   return `<div class="section ahorro">
     <h3>Ahorro sugerido <span class="small">${fmtMesAno(mk)}</span></h3>
-    ${x.cs.length?`
-    <div class="ahhero"><div><div class="ahk">Este mes apartá para ahorro</div><div class="ahv num">${fmtCRC(Math.round(t.total))}</div>
-      <div class="ahs">${x.cs.length} cierre${x.cs.length===1?'':'s'} · neto ${fmtCRC(Math.round(x.neto))} · reserva renta ${fmtCRC(Math.round(x.renta))}</div></div></div>
-    <div class="ahbar" role="img" aria-label="Distribución sugerida">
-      <i style="flex:${Math.max(.001,x.renta)};background:#8E8E93"></i><i style="flex:${Math.max(.001,nec)};background:#1C3D60"></i><i style="flex:${Math.max(.001,gus)};background:#A8803A"></i><i style="flex:${Math.max(.001,x.ahorro+t.extra)};background:#15805A"></i>
-    </div>
-    <div class="ahleg"><span><i style="background:#8E8E93"></i>Renta ${fmtC(x.renta)}</span><span><i style="background:#1C3D60"></i>Necesidades ${fmtC(nec)}</span><span><i style="background:#A8803A"></i>Gustos ${fmtC(gus)}</span><span><i style="background:#15805A"></i>Ahorro ${fmtC(x.ahorro+t.extra)}</span></div>
-    <div class="ahlist"><div class="ahlh">Por cada cierre (${c.pct}% después de renta)</div>${rows}</div>
-    ${t.extra>0?`<div class="mtip">📈 Mes por encima de tu ritmo normal: ganaste ${fmtCRC(Math.round(t.exc))} más que tu piso mensual. Ahorrá también la mitad: <b>${fmtCRC(Math.round(t.extra))}</b> (ya incluido arriba).</div>`:''}
-    `:`<p style="color:var(--muted);font-size:14px;margin:0 0 10px">Todavía no hay cierres cobrados en ${fmtMesAno(mk)}. Cuando registres uno, aquí verás cuánto apartar.</p>`}
+    ${body}
     <div class="ahytd">
-      <div><span>Deberías llevar ahorrado en ${cy}</span><b class="num">${fmtCRC(Math.round(ytd))}</b><small>suma de lo sugerido de enero a ${fmtMesAno(mk>lastMk?mk:lastMk)} · informativo</small></div>
-      <div><span>Fondo de emergencia recomendado</span><b class="num">${fmtCRC(Math.round(fondo))}</b><small>6 meses de necesidades · con ingreso por comisión, ideal 6 a 9 meses</small></div>
+      <div class="ahyh">Deberías llevar apartado en ${cy} <small>enero a ${fmtMesAno(hasta)} · informativo</small></div>
+      <div class="ahyg">
+        <div><span>Reserva para renta</span><b class="num">${fmtCRC(Math.round(A.ren))}${ahoUSD(A.ren)}</b></div>
+        <div><span>Fondo de emergencia</span><b class="num">${fmtCRC(Math.round(A.fon))}${ahoUSD(A.fon)}</b><small>meta ${fmtCRC(Math.round(A.meta))} · ${A.meta?Math.min(100,Math.round(A.fon/A.meta*100)):0}% cubierto</small></div>
+        <div><span>Ahorro de largo plazo</span><b class="num">${fmtCRC(Math.round(A.lar))}${ahoUSD(A.lar)}</b></div>
+        <div class="tot"><span>Total apartado</span><b class="num">${fmtCRC(Math.round(yt))}${ahoUSD(yt)}</b></div>
+      </div>
     </div>
     <div class="ahcfg">
       <label>Reserva para renta <input class="miniInput num" inputmode="decimal" value="${c.renta}" onchange="ahoSet('renta',this.value)"> %</label>
       <label>Ahorro <input class="miniInput num" inputmode="decimal" value="${c.pct}" onchange="ahoSet('pct',this.value)"> %</label>
     </div>
-    <p class="ahnote">Guía general basada en la regla 50/30/20 (50% necesidades, 30% gustos, 20% ahorro) adaptada a ingresos por comisión: primero se apartan los impuestos, se ahorra un % fijo de cada cierre y, en los meses buenos, la mitad de lo que supera tu promedio. Ajustá el % de renta con tu contador. No es asesoría financiera personalizada.</p>
+    <p class="ahnote">Se calcula sobre el saldo real de cada mes (lo cobrado menos todos los gastos, incluidas las comisiones compartidas). Regla 50/30/20: de lo que queda después de la renta, 50% necesidades, 30% gustos y 20% ahorro. El ahorro llena primero el fondo de emergencia (6 meses de necesidades) y lo demás es ahorro de largo plazo. Los meses con saldo negativo no suman. Dólares al tipo de cambio de Ajustes (₡${SET.tc||0}). Ajustá el % de renta con tu contador. Guía general, no asesoría financiera personalizada.</p>
   </div>`;
 }
 
@@ -4200,15 +4231,14 @@ function renderManual(){
     <div class="mtip">Lo editás una vez y queda guardado (viaja en el respaldo). Aparece también una <b>tarjeta-gancho</b> al final del Resumen con los 3 números.</div>
 
     <div class="mh2"><span>10.2</span> Ahorro sugerido (Finanzas → Resumen)</div>
-    <p>Cuadro debajo de la meta anual que te dice cuánto apartar para ahorro de lo cobrado en el mes, cierre por cierre. Se basa en la regla <b>50/30/20</b> (50% necesidades, 30% gustos, 20% ahorro, sobre el ingreso después de impuestos), adaptada a ingresos por comisión.</p>
+    <p>Cuadro debajo de la meta anual que te dice cuánto apartar cada mes. Se calcula sobre tu <b>saldo real del mes</b>: lo cobrado menos <b>todos</b> los gastos (comisiones compartidas con colegas, referidos, IVA y gastos del negocio). Si el saldo del mes es negativo, ese mes no hay ahorro sugerido.</p>
     <ul class="mul">
-      <li><b>Neto de cada cierre:</b> la comisión cobrada menos lo vinculado a ese cierre (comisión al colega, referido e IVA).</li>
-      <li><b>Reserva para renta:</b> 10% del neto por defecto, editable en el mismo cuadro. Ajustala con tu contador.</li>
-      <li><b>Ahorro:</b> 20% de lo que queda después de la renta, editable. La lista muestra cuánto ahorrar de cada cierre.</li>
-      <li><b>Meses buenos:</b> si el mes supera tu ritmo normal (80% de tu promedio de los últimos 12 meses), suma además la <b>mitad del excedente</b>.</li>
-      <li><b>Distribución:</b> barra con renta, necesidades, gustos y ahorro del mes.</li>
-      <li><b>Deberías llevar ahorrado en el año:</b> suma de lo sugerido de enero a la fecha. Solo informativo.</li>
-      <li><b>Fondo de emergencia recomendado:</b> 6 meses de necesidades; con ingresos por comisión lo ideal es de 6 a 9 meses.</li>
+      <li><b>Reserva para renta:</b> 10% del saldo por defecto, editable. Es plata para Hacienda, no ahorro. Ajustá el % con tu contador.</li>
+      <li><b>Regla 50/30/20</b> sobre lo que queda después de la renta: 50% necesidades, 30% gustos y <b>20% ahorro</b> (el % de ahorro es editable).</li>
+      <li><b>Destino del ahorro:</b> primero llena el <b>fondo de emergencia</b> (meta: 6 meses de necesidades, o sea 50% de tu ingreso disponible promedio × 6). Cuando está completo, el resto es <b>ahorro de largo plazo</b>.</li>
+      <li><b>Este mes apartá:</b> el total del mes (renta + ahorro), desglosado en reserva para renta, fondo de emergencia y ahorro de largo plazo, más lo que aporta cada cierre según su parte de lo cobrado.</li>
+      <li><b>Deberías llevar apartado en el año:</b> de enero a la fecha, separado en renta, fondo de emergencia (con el % de la meta cubierto) y ahorro de largo plazo. Solo informativo.</li>
+      <li><b>Dólares:</b> cada monto muestra entre paréntesis su equivalente en US$, al tipo de cambio de Ajustes.</li>
       <li><b>Qué mes usa:</b> si el período es de un solo mes, ese mes; si es de varios meses, el mes actual.</li>
     </ul>
     <div class="mtip">No registra movimientos ni cambia tus cifras: es una guía general, no asesoría financiera personalizada.</div>
