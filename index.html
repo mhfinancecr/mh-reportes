@@ -1245,6 +1245,14 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
     header .addbtn .pl{font-size:20px;line-height:1;font-weight:600}
     header .searchbtn,header .calcbtn,header .gearbtn{width:34px!important;height:34px!important;margin-left:0}
   }
+  /* iOS/iPadOS 26 aplica su propio difuminado en la franja de la hora y un poco más abajo.
+     El contenido del encabezado arranca por debajo de esa zona (en Mac no cambia nada). */
+  header{padding-top:calc(env(safe-area-inset-top,0px) * 1.5 + 14px)!important}
+  .subseg{position:relative!important;top:auto!important}
+  /* Barra superior sólida como Facebook/Instagram: la zona de la hora y la isla dinámica queda
+     siempre en azul; al hacer scroll el contenido pasa por debajo y se oculta (sin difuminado visible). */
+  body::before{display:block!important;content:"";position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) * 1.5);background:#1C3D60!important;z-index:35;pointer-events:none}
+  html[data-theme="dark"] body::before{background:#132C46!important}
 </style>
 </head>
 <body>
