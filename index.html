@@ -1327,6 +1327,28 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
   .dist .ahp small{font-size:12px;color:var(--lbl3);font-weight:400;line-height:1.35}
   .dist .ahrow b{font-size:15px;white-space:nowrap;text-align:right}
   .dist .ahusd{display:block;font-size:12px;font-weight:500;color:var(--lbl3);text-align:right}
+  .dist .dmes{display:flex;align-items:center;justify-content:space-between;margin:-2px 0 10px}
+  .dist .dmes b{font-size:15px;font-weight:600}
+  .dist .dmes button{width:36px;height:36px;border-radius:50%;border:none;background:var(--fillg);color:var(--tint);font-size:20px;font-weight:600;line-height:1}
+  .dist .dchips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;margin:0 -2px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .dist .dchips::-webkit-scrollbar{display:none}
+  .dist .dchip{flex:0 0 auto;max-width:230px;text-align:left;border:1.5px solid var(--sep);background:var(--card);border-radius:12px;padding:9px 12px;display:flex;flex-direction:column;gap:2px;color:var(--lbl)}
+  .dist .dchip b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dist .dchip small{font-size:11.5px;color:var(--lbl3);white-space:nowrap}
+  .dist .dchip.on{border-color:var(--tint);background:var(--tint-soft)}
+  .dist .dchip.on b{color:var(--tint)}
+  .dist .dsplit{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 4px}
+  .dist .dsplit>div{background:var(--fillg);border-radius:12px;padding:10px 12px;min-width:0}
+  .dist .dsplit span{display:block;font-size:12px;color:var(--lbl2);font-weight:500}
+  .dist .dsplit b{display:block;font-size:18px;font-weight:700;margin:2px 0}
+  .dist .dsplit small{font-size:11.5px;color:var(--lbl3)}
+  .dist .dtag{align-self:flex-start;font-style:normal;font-size:11px;font-weight:600;border-radius:999px;padding:2px 8px;margin:2px 0}
+  .dist .dtag.conv{background:rgba(28,61,96,.1);color:var(--tint)}
+  .dist .dtag.usd{background:rgba(21,128,90,.12);color:#15805A}
+  .dist .dtag.pay{background:rgba(142,142,147,.16);color:var(--lbl2)}
+  .dist .dcfg{margin-top:12px;border-top:1px solid var(--sep);padding-top:10px}
+  .dist .dcfg summary{font-size:14px;font-weight:600;color:var(--tint);cursor:pointer;padding:4px 0 10px}
+  [data-theme="dark"] .dist .dtag.usd{color:#4CC38A}
 </style>
 </head>
 <body>
@@ -2736,10 +2758,14 @@ function ahorroHTML(){
 }
 
 /* ---------- Distribución por cuentas (Más → Cuentas) ----------
-   Calculadora para el día que entra una comisión + reparto del mes según el saldo real.
-   Usa los mismos % del cuadro «Ahorro sugerido» (SET.ahorro). Solo informativo: no guarda movimientos. */
-let DIST={rec:'',col:'',fact:true,tc:null,op:null};
-function distCfg(){ if(!SET.dist) SET.dist={}; return SET.dist; }
+   Toma los ingresos COBRADOS del mes (de fichas de colocación / pipeline o registrados a mano)
+   con su IVA, comisión al colega y referidos ligados (lid), y reparte cada uno entre cuentas.
+   Regla de moneda: se convierte a colones solo lo que se gasta en colones (IVA, mitad de la renta,
+   fondo en ₡ hasta 3 meses, presupuesto del negocio y gasto personal del mes); lo demás queda en dólares.
+   Las comisiones se reparten en orden de fecha: el presupuesto del negocio y el personal del mes
+   los cubren las primeras; las siguientes ya no lo repiten. Solo informativo: no guarda movimientos. */
+let DIST={mk:null,sel:null,rec:'',col:'',fact:true,tc:null};
+function distCfg(){ const d=SET.dist||(SET.dist={}); if(d.rentaUsd==null) d.rentaUsd=50; return d; }
 function distLids(){ const s=new Set(); DATA.forEach(m=>{ if(m.tipo==='ingreso') s.add(m.lid||m.id); }); return s; }
 function distGastoNegocioMes(mk){ // gastos del negocio del mes, sin los vinculados a un cierre (colega, referido, IVA)
   const L=distLids();
@@ -2751,96 +2777,187 @@ function distPresupuesto(){ // promedio de gastos del negocio de los últimos 6 
   return t/6;
 }
 function distNum(v){ v=parseFloat(String(v==null?'':v).replace(/[^\d.,-]/g,'').replace(',','.')); return isNaN(v)?0:v; }
+function distTC(){ return distNum(DIST.tc)||+SET.tc||0; }
+function distOp(){ const d=distCfg(); return d.op!=null?d.op:Math.round(distPresupuesto()); }
+function distPrevMk(mk){ const d=new Date(+mk.slice(0,4),+mk.slice(5,7)-2,1); return mkLocal(d); }
+/* Un ingreso cobrado → cifras en dólares */
+function distFromIngreso(m,tc){
+  const toU=(x,mon,t)=>mon==='USD'?x:(tc?x/tc:0);
+  const fac=m.factura==='si'?(+m.iva||0):0;
+  const rec=toU((+m.monto||0)+fac,m.moneda,m.tc), iva=toU(fac,m.moneda,m.tc);
+  const lid=m.lid||m.id;
+  const linked=DATA.filter(g=>g.tipo==='gasto'&&!g.virt&&g.lid===lid&&!isIvaGasto(g)&&/^Pago de comisiones/.test(g.categoria||''));
+  let col=0, ref=0, cobrador='';
+  if(linked.length){ linked.forEach(g=>{ const v=toU(+g.monto||0,g.moneda,g.tc); if(g.categoria==='Pago de comisiones por referidos') ref+=v; else col+=v; }); }
+  else { col=m.coloc==='comp'?toU(+m.colegaMonto||0,m.moneda,m.tc):0; ref=toU(+m.refMonto||0,m.moneda,m.tc); }
+  return {id:m.id,nombre:m.propiedad||m.categoria||'Ingreso',fecha:m.fecha,mon:m.moneda,rec,iva,col,ref,corredor:m.corredor||'',refNombre:m.refNombre||'',manualReg:!m.origenPipe};
+}
+function distIngresosMes(mk){
+  return DATA.filter(m=>m.tipo==='ingreso'&&m.cobro!=='pend'&&mkey(m.fecha)===mk).sort((a,b)=>(a.fecha<b.fecha?-1:a.fecha>b.fecha?1:a.id-b.id));
+}
+/* Estado al inicio del mes: fondo de emergencia (₡ y $), presupuesto del negocio y personal por cubrir */
+function distEstado(mk,tc){
+  const d=distCfg(), meta=ahoFondoMeta();
+  let fC, fU, est=false;
+  if(d.fC!=null||d.fU!=null){ fC=+d.fC||0; fU=+d.fU||0; }
+  else { // estimado: lo que deberías llevar apartado hasta el mes anterior, primero en ₡ hasta 3 meses
+    est=true; const cy=+mk.slice(0,4), pm=distPrevMk(mk);
+    const fon=(+pm.slice(0,4)===cy)?ahoAnio(cy,pm).fon:0;
+    fC=Math.min(fon,meta/2); fU=tc?(fon-fC)/tc:0;
+  }
+  return {meta,est,fC,fU,opLeft:distOp(),persLeft:d.pers?+d.pers:null};
+}
+/* Reparte un ingreso (en $) y avanza el estado */
+function distSplit(x,S,tc){
+  const c=ahoCfg(), ru=Math.max(0,Math.min(100,+distCfg().rentaUsd||0))/100;
+  const out=x.col+x.ref;
+  const neto=Math.max(0,x.rec-x.iva-out);
+  const renta=neto*c.renta/100, rentaU=renta*ru, rentaC=renta-rentaU;
+  const ahorro=(neto-renta)*c.pct/100;
+  const metaC=S.meta/2, metaU=tc?(S.meta/2)/tc:0;
+  const toC=tc?Math.min(ahorro,Math.max(0,metaC-S.fC)/tc):0; S.fC+=toC*tc;
+  let rem=ahorro-toC; const toU=Math.min(rem,Math.max(0,metaU-S.fU)); S.fU+=toU; rem-=toU;
+  const largo=rem;
+  const resto=neto-renta-ahorro;
+  const op=tc?Math.min(resto,Math.max(0,S.opLeft)/tc):0; S.opLeft-=op*tc;
+  const mario=resto-op;
+  let pers=mario, colchon=0;
+  if(S.persLeft!=null){ pers=tc?Math.min(mario,Math.max(0,S.persLeft)/tc):0; S.persLeft-=pers*tc; colchon=mario-pers; }
+  return {neto,out,iva:x.iva,col:x.col,ref:x.ref,renta,rentaU,rentaC,ahorro,toC,toU,largo,op,pers,colchon,fC:S.fC,fU:S.fU};
+}
+function distAdd(a,b){ const r={}; Object.keys(b).forEach(k=>{ r[k]=(a[k]||0)+(typeof b[k]==='number'?b[k]:0); }); return r; }
+function distStepsHTML(R,tc,info){
+  const c=ahoCfg(), d=distCfg();
+  const usd=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(Math.round(n));
+  const cF=n=>tc?fmtCRC(Math.round(n*tc)):'';
+  const tag={conv:'<em class="dtag conv">Convertir a ₡</em>',usd:'<em class="dtag usd">Queda en $</em>',pay:'<em class="dtag pay">Pagar en $</em>'};
+  const step=(acc,what,amt,kind,note)=>amt>0.5?`<div class="dstep"><div class="dn"></div><div class="dt"><b>${acc}</b><span>${what}</span>${tag[kind]}${note?`<small>${note}</small>`:''}</div><div class="da num">${kind==='conv'?cF(amt):usd(amt)}<small>${kind==='conv'?usd(amt):(tc?'≈ '+cF(amt):'')}</small></div></div>`:'';
+  const conv=R.iva+R.rentaC+R.toC+R.op+R.pers, keep=R.rentaU+R.toU+R.largo+R.colchon;
+  const metaC=R.meta/2;
+  return `
+    <div class="dsum"><span>${info.titulo}</span><b class="num">${usd(R.neto)}</b><small>${info.sub}</small></div>
+    <div class="dsplit"><div><span>Convertís a colones</span><b class="num">${cF(conv)}</b><small>${usd(conv)}</small></div><div><span>Queda en dólares</span><b class="num">${usd(keep)}</b><small>${tc?'≈ '+cF(keep):''}</small></div></div>
+    ${step('Multimoney $ (1) → colega'+(info.corredor?' · '+info.corredor:''),'Comisión compartida',R.col,'pay')}
+    ${step('Multimoney $ (1) → referido'+(info.refNombre?' · '+info.refNombre:''),'Comisión por referido',R.ref,'pay')}
+    ${step('Promérica · Gastos contabilidad y asesoría comercial','IVA'+(R.iva?' '+usd(R.iva):'')+(R.iva?' + ':'')+(100-d.rentaUsd)+'% de la reserva de renta ('+usd(R.rentaC)+')',R.iva+R.rentaC,'conv','Plata de Hacienda: no se toca. El IVA se paga cada mes.')}
+    ${step('Promérica · MH Finance $','El otro '+d.rentaUsd+'% de la reserva de renta ('+c.renta+'% en total)',R.rentaU,'usd','Convertilo y pasalo a Gastos contabilidad cuando se acerque el pago de la renta anual.')}
+    ${step('Multimoney ₡ (1) · Fondo de emergencia en ₡','Ahorro '+c.pct+'% hasta tener 3 meses en colones',R.toC,'conv','Lleva '+fmtCRC(Math.round(R.fC))+' de '+fmtCRC(Math.round(metaC))+'.')}
+    ${step('BAC $ · Fondo de emergencia en $','Ahorro '+c.pct+'%: los otros 3 meses, en dólares',R.toU,'usd',tc?'Lleva '+usd(R.fU)+' de '+usd(metaC/tc)+'.':'')}
+    ${step('Multimoney $ (2) · Ahorro de largo plazo','Ahorro '+c.pct+'% (el fondo de emergencia ya está completo)',R.largo,'usd','No se convierte.')}
+    ${step('Promérica · MH Finance ₡ · Operación','Presupuesto del negocio que falta cubrir este mes',R.op,'conv',R.opNote||'')}
+    ${step('Promérica · Mario H ₡','Gasto personal'+(d.pers?' que falta cubrir este mes':' (convertí solo lo que vas a usar)'),R.pers,'conv','')}
+    ${step('Multimoney $ (1) · Colchón','Lo que sobra después de cubrir el mes',R.colchon,'usd','Para meses sin cierres. En meses muy buenos, una parte puede ir a Capitalización.')}
+    ${info.crcNote?`<p class="dhint">${info.crcNote}</p>`:''}`;
+}
 function distSetF(k,v){ DIST[k]=v; distCalc(); }
-function distSetOp(v){ const n=distNum(v); distCfg().op=n||null; persist(); distCalc(); }
+function distSel(v){ DIST.sel=v; renderCuentas(); }
+function distMes(delta){ const mk=DIST.mk||thisMonth(); const d=new Date(+mk.slice(0,4),+mk.slice(5,7)-1+delta,1); DIST.mk=mkLocal(d); DIST.sel=null; renderCuentas(); }
+function distSetCfg(k,v){ const d=distCfg(); const s=String(v).trim(); if(s===''){ if(k==='rentaUsd') d[k]=50; else d[k]=null; } else { let n=distNum(s); if(k==='rentaUsd') n=Math.max(0,Math.min(100,n)); d[k]=n; } persist(); renderCuentas(); }
 function distCalc(){
   const out=document.getElementById('distOut'); if(!out) return;
-  const c=ahoCfg(), tc=distNum(DIST.tc)||+SET.tc||0;
-  const rec=distNum(DIST.rec), col=distNum(DIST.col);
-  const tuyo=Math.max(0,rec-col);
-  const iva=DIST.fact?tuyo*0.13/1.13:0;
-  const neto=tuyo-iva;
-  const renta=neto*c.renta/100, ahorro=(neto-renta)*c.pct/100;
-  const A=ahoAnio(+thisMonth().slice(0,4),thisMonth());
-  const fondoFalta=Math.max(0,A.meta-A.fon);
-  const aFondo=tc?Math.min(ahorro,fondoFalta/tc):ahorro, aLargo=ahorro-aFondo;
-  const resto=neto-renta-ahorro;
-  const opBudget=distCfg().op!=null?distCfg().op:Math.round(distPresupuesto());
-  const opUsd=tc?Math.min(resto,opBudget/tc):0;
-  const mario=resto-opUsd;
+  const tc=distTC(), mk=DIST.mk||thisMonth();
+  const L=distIngresosMes(mk);
+  const S=distEstado(mk,tc);
+  const opIni=S.opLeft;
   const usd=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(Math.round(n));
-  const crcF=n=>tc?fmtCRC(Math.round(n*tc)):'';
-  const step=(acc,what,amt,cur,note)=>amt>0.5?`<div class="dstep"><div class="dn"></div><div class="dt"><b>${acc}</b><span>${what}</span>${note?`<small>${note}</small>`:''}</div><div class="da num">${cur==='usd'?usd(amt):crcF(amt)}<small>${cur==='usd'?(tc?'≈ '+crcF(amt):''):usd(amt)}</small></div></div>`:'';
-  if(!rec){ out.innerHTML='<p class="dhint">Escribí cuánto te entró para ver cuánto mandar a cada cuenta.</p>'; return; }
-  out.innerHTML=`
-    <div class="dsum"><span>Tu parte neta</span><b class="num">${usd(neto)}</b><small>${crcF(neto)} · recibido ${usd(rec)}${col?' − colega '+usd(col):''}${iva?' − IVA '+usd(iva):''}</small></div>
-    ${step('Multimoney $ (1) → colega','Pago de la comisión compartida',col,'usd')}
-    ${step('Promérica · Gastos contabilidad y asesoría comercial','IVA'+(iva?' '+usd(iva):'')+' + reserva de renta '+c.renta+'% ('+usd(renta)+')',iva+renta,'crc','Convertí a colones. Es plata de Hacienda: no se toca.')}
-    ${aFondo>0.5?step('Multimoney ₡ (1) · Fondo de emergencia','Ahorro '+c.pct+'% de lo que queda después de la renta',aFondo,'crc','Faltan '+fmtCRC(Math.round(fondoFalta))+' para completar la meta de '+fmtCRC(Math.round(A.meta))+'.'):''}
-    ${aLargo>0.5?step('Multimoney $ (2) · Ahorro de largo plazo',aFondo>0.5?'Lo que sobra del ahorro después de completar el fondo':'Ahorro '+c.pct+'% (el fondo de emergencia ya está completo)',aLargo,'usd','Se queda en dólares, sin convertir.'):''}
-    ${step('Promérica · MH Finance ₡ · Operación','Gastos del negocio del mes',opUsd,'crc','Presupuesto mensual '+fmtCRC(opBudget)+'. Si ya lo cubriste este mes, poné 0 arriba y todo va a Mario H.')}
-    ${step('Promérica · Mario H ₡','Tus gastos personales (necesidades y gustos)',mario,'crc','Convertí solo lo que vas a usar; lo demás puede esperar en Multimoney $ (1).')}
-  `;
+  let R=null, info=null;
+  const items=L.map(m=>{ const x=distFromIngreso(m,tc); const r=distSplit(x,S,tc); return {m,x,r}; });
+  if(DIST.sel==='man'){
+    const rec=distNum(DIST.rec), col=distNum(DIST.col);
+    if(!rec){ out.innerHTML='<p class="dhint">Escribí cuánto te entró para ver cuánto mandar a cada cuenta.</p>'; return; }
+    const tuyo=Math.max(0,rec-col), iva=DIST.fact?tuyo*0.13/1.13:0;
+    R=distSplit({rec,iva,col,ref:0},S,tc);
+    info={titulo:'Tu parte neta',sub:'recibido '+usd(rec)+(col?' − colega '+usd(col):'')+(iva?' − IVA '+usd(iva):'')+(items.length?' · después de las '+items.length+' comisiones ya registradas este mes':'')};
+  } else if(DIST.sel==='all'){
+    if(!items.length){ out.innerHTML=''; return; }
+    R=items.reduce((a,it)=>distAdd(a,it.r),{}); R.fC=S.fC; R.fU=S.fU;
+    const rec=items.reduce((a,it)=>a+it.x.rec,0);
+    info={titulo:'Tu parte neta del mes ('+items.length+' '+(items.length===1?'comisión':'comisiones')+')',sub:'cobrado '+usd(rec)+' − colegas y referidos '+usd(R.out)+' − IVA '+usd(R.iva),crcNote:items.some(it=>it.x.mon!=='USD')?'Algún ingreso entró en colones: esa parte no hay que convertirla, ya está en ₡.':''};
+  } else {
+    const it=items.find(i=>String(i.m.id)===String(DIST.sel))||items[items.length-1];
+    if(!it){ out.innerHTML=''; return; }
+    R=it.r; const x=it.x;
+    info={titulo:'Tu parte neta · '+x.nombre,sub:'cobrado '+usd(x.rec)+(x.col?' − colega '+usd(x.col):'')+(x.ref?' − referido '+usd(x.ref):'')+(x.iva?' − IVA '+usd(x.iva):''),corredor:x.corredor,refNombre:x.refNombre,crcNote:x.mon!=='USD'?'Este ingreso entró en colones: no hay que convertir. Lo marcado «Queda en $» podés dejarlo en Multimoney ₡ (2) o comprar dólares si el tipo de cambio te conviene.':''};
+  }
+  R.meta=S.meta;
+  const gNeg=distGastoNegocioMes(mk);
+  R.opNote='Presupuesto '+fmtCRC(opIni)+'/mes · registrado en '+fmtMesAno(mk)+': '+fmtCRC(Math.round(gNeg))+'.';
+  out.innerHTML=distStepsHTML(R,tc,info);
 }
 function renderCuentas(){
-  const c=ahoCfg(); if(DIST.tc==null) DIST.tc=SET.tc||'';
-  const mk=thisMonth(), x=ahoMes(mk), A=ahoAnio(+mk.slice(0,4),mk), mm=A.byM[mk]||{fondo:0,largo:0};
-  const gNeg=distGastoNegocioMes(mk), pres=distCfg().op!=null?distCfg().op:Math.round(distPresupuesto());
-  const usd=n=>ahoUSD(n);
-  const mrow=(acc,what,v)=>`<div class="ahrow"><span class="ahp">${acc}<small>${what}</small></span><b class="num">${fmtCRC(Math.round(v))}${usd(v)}</b></div>`;
-  const ivaMes=(SET.ivaPag&&SET.ivaPag[mk]!=null&&SET.ivaPag[mk]!=='')?+SET.ivaPag[mk]:ivaCalcMonth(mk);
+  const c=ahoCfg(), d=distCfg(); if(DIST.tc==null) DIST.tc=SET.tc||'';
+  const mk=DIST.mk||(DIST.mk=thisMonth()), tc=distTC();
+  const L=distIngresosMes(mk);
+  const pend=DATA.filter(m=>m.tipo==='ingreso'&&m.cobro==='pend'&&mkey(m.fecha)===mk).length;
+  if(DIST.sel==null) DIST.sel=L.length?String(L[L.length-1].id):'man';
+  if(DIST.sel!=='man'&&DIST.sel!=='all'&&!L.some(m=>String(m.id)===String(DIST.sel))) DIST.sel=L.length?String(L[L.length-1].id):'man';
+  const usd=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(Math.round(n));
+  const chip=(v,t,s)=>`<button class="dchip${String(DIST.sel)===String(v)?' on':''}" onclick="distSel('${v}')"><b>${t}</b>${s?`<small>${s}</small>`:''}</button>`;
+  const chips=L.map(m=>{ const x=distFromIngreso(m,tc); return chip(m.id,x.nombre,m.fecha.split('-').reverse().slice(0,2).join('/')+' · '+usd(x.rec)+(x.col+x.ref?' · colega '+usd(x.col+x.ref):'')+(m.origenPipe?'':' · manual')); }).join('');
+  const est=distEstado(mk,tc);
+  const S=distEstado(mk,tc);
   document.getElementById('view').innerHTML=`
   <div class="section dist">
-    <h3>Al recibir una comisión <span class="small">calculadora</span></h3>
-    <div class="dform">
+    <h3>Repartir comisiones <span class="small">de tus registros</span></h3>
+    <div class="dmes"><button onclick="distMes(-1)" aria-label="Mes anterior">‹</button><b>${fmtMesAno(mk)}</b><button onclick="distMes(1)" aria-label="Mes siguiente">›</button></div>
+    <div class="dchips">
+      ${chips}
+      ${L.length>1?chip('all','Todo el mes',L.length+' comisiones cobradas'):''}
+      ${chip('man','Otro monto','escribirlo a mano')}
+    </div>
+    ${!L.length?`<p class="dhint">No hay comisiones cobradas registradas en ${fmtMesAno(mk)}${pend?` (hay ${pend} por cobrar: se reparten cuando las marqués como cobradas)`:''}. Podés escribir un monto a mano.</p>`:(pend?`<p class="dhint">${pend} ${pend===1?'comisión está':'comisiones están'} por cobrar en ${fmtMesAno(mk)}: aparecen aquí cuando las marqués como cobradas.</p>`:'')}
+    ${DIST.sel==='man'?`<div class="dform">
       <label>Te entró en Multimoney $ (1)<input class="num" inputmode="decimal" placeholder="US$" value="${DIST.rec}" oninput="distSetF('rec',this.value)"></label>
       <label>Comisión al colega<input class="num" inputmode="decimal" placeholder="US$ · 0 si no es compartida" value="${DIST.col}" oninput="distSetF('col',this.value)"></label>
       <label class="dck"><input type="checkbox" ${DIST.fact?'checked':''} onchange="distSetF('fact',this.checked)"> Facturada: lo recibido incluye IVA 13%</label>
-      <div class="drow2">
-        <label>Tipo de cambio<input class="num" inputmode="decimal" value="${DIST.tc}" oninput="distSetF('tc',this.value)"></label>
-        <label>Presupuesto del negocio (₡/mes)<input class="num" inputmode="decimal" value="${pres}" onchange="distSetOp(this.value)"></label>
-      </div>
-    </div>
+    </div>`:''}
     <div id="distOut"></div>
-  </div>
-
-  <div class="section dist">
-    <h3>Reparto de ${fmtMesAno(mk)} <span class="small">según tu saldo real</span></h3>
-    ${x.saldo>0?`
-    ${mrow('Promérica · Gastos contabilidad y asesoría comercial','IVA del mes + reserva de renta '+c.renta+'%',ivaMes+x.renta)}
-    ${mm.fondo>0?mrow('Multimoney ₡ (1) · Fondo de emergencia','ahorro del mes hacia la meta de '+fmtCRC(Math.round(A.meta)),mm.fondo):''}
-    ${mm.largo>0?mrow('Multimoney $ (2) · Ahorro de largo plazo','ahorro del mes después de completar el fondo',mm.largo):''}
-    ${mrow('Promérica · MH Finance ₡ · Operación','gastos del negocio registrados este mes',gNeg)}
-    ${mrow('Promérica · Mario H ₡','necesidades 50% + gustos 30% de lo que queda después de la renta',x.nec+x.gus)}
-    <p class="dhint">Si ya repartiste comisión por comisión, compará con esto al final del mes y ajustá la diferencia.</p>`:
-    `<div class="mtip">El saldo de este mes es ${fmtCRC(Math.round(x.saldo))}. Sin saldo positivo no hay reparto sugerido; los gastos se cubren desde Multimoney ₡ (2) y, si hace falta, desde el fondo de emergencia.</div>`}
+    <details class="dcfg">
+      <summary>Ajustes del reparto</summary>
+      <div class="dform">
+        <div class="drow2">
+          <label>Tipo de cambio de hoy<input class="num" inputmode="decimal" value="${DIST.tc}" oninput="distSetF('tc',this.value)"></label>
+          <label>Presupuesto del negocio (₡/mes)<input class="num" inputmode="decimal" value="${distOp()}" onchange="distSetCfg('op',this.value)"></label>
+        </div>
+        <div class="drow2">
+          <label>Gasto personal (₡/mes)<input class="num" inputmode="decimal" placeholder="opcional" value="${d.pers!=null?d.pers:''}" onchange="distSetCfg('pers',this.value)"></label>
+          <label>Renta que guardás en $ (%)<input class="num" inputmode="decimal" value="${d.rentaUsd}" onchange="distSetCfg('rentaUsd',this.value)"></label>
+        </div>
+        <div class="drow2">
+          <label>Fondo que ya tenés en ₡ (1.º del mes)<input class="num" inputmode="decimal" placeholder="${est.est?'estimado '+Math.round(est.fC):''}" value="${d.fC!=null?d.fC:''}" onchange="distSetCfg('fC',this.value)"></label>
+          <label>Fondo que ya tenés en BAC $ (1.º del mes)<input class="num" inputmode="decimal" placeholder="${est.est?'estimado '+Math.round(est.fU):''}" value="${d.fU!=null?d.fU:''}" onchange="distSetCfg('fU',this.value)"></label>
+        </div>
+      </div>
+      <p class="dhint">El presupuesto del negocio sale por defecto del promedio de tus gastos de los últimos 6 meses (sin colegas, referidos ni IVA). Con gasto personal vacío, todo lo que queda va a Mario H; si lo llenás, lo que sobre se queda en dólares como colchón. Si no escribís los saldos del fondo, la app los estima con lo que deberías llevar ahorrado este año. Meta del fondo: ${fmtCRC(Math.round(S.meta))} (6 meses de necesidades): mitad en ₡, mitad en $.</p>
+    </details>
   </div>
 
   <div class="section dist">
     <h3>Para qué es cada cuenta</h3>
     <div class="dmap">
-      <div><b>Multimoney $ (1)</b><span>Entrada: recibís las comisiones y pagás a colegas.</span></div>
-      <div><b>Multimoney $ (2)</b><span>Ahorro de largo plazo, en dólares.</span></div>
-      <div><b>Multimoney ₡ (1)</b><span>Fondo de emergencia (6 meses de necesidades).</span></div>
-      <div><b>Multimoney ₡ (2)</b><span>Colchón para meses sin cierres.</span></div>
-      <div><b>Promérica · Gastos contabilidad y asesoría comercial ₡</b><span>IVA, reserva de renta y contador. Desde aquí pagás a Hacienda.</span></div>
+      <div><b>Multimoney $ (1)</b><span>Entrada: recibís las comisiones y pagás a colegas y referidos. Lo que sobra del mes se queda aquí, en dólares, como colchón.</span></div>
+      <div><b>Multimoney $ (2)</b><span>Ahorro de largo plazo, en dólares. No se convierte.</span></div>
+      <div><b>Multimoney ₡ (1)</b><span>Fondo de emergencia en colones: 3 meses de necesidades.</span></div>
+      <div><b>BAC $</b><span>Fondo de emergencia en dólares: los otros 3 meses. Al estar en otro banco, te cubre si bloquean una cuenta.</span></div>
+      <div><b>Promérica · Gastos contabilidad y asesoría comercial ₡</b><span>IVA, la parte de la renta en colones y el contador. Desde aquí pagás a Hacienda.</span></div>
+      <div><b>Promérica · MH Finance $</b><span>La parte de la reserva de renta que guardás en dólares hasta la fecha de pago.</span></div>
       <div><b>Promérica · MH Finance ₡</b><span>Operación del negocio, con tarjeta.</span></div>
       <div><b>Promérica · Mario H ₡</b><span>Tus gastos personales, con tarjeta.</span></div>
-      <div><b>Promérica · Capitalización ₡</b><span>Reinversión: equipo, campañas extra, mejoras. Solo en meses buenos o con el fondo completo.</span></div>
-      <div><b>Promérica · MH Finance $</b><span>Pagos del negocio en dólares.</span></div>
-      <div><b>BAC ₡ y $</b><span>Respaldo si algún banco bloquea una cuenta.</span></div>
+      <div><b>Promérica · Capitalización ₡</b><span>Reinversión: equipo, campañas extra, mejoras. Convertí solo cuando tengás la compra concreta.</span></div>
+      <div><b>Multimoney ₡ (2) y BAC ₡</b><span>Respaldo con saldo mínimo; sin uso fijo.</span></div>
     </div>
   </div>
 
   <div class="section dist">
     <h3>Paso a paso</h3>
     <ol class="dsteps">
-      <li>Entra la comisión en <b>Multimoney $ (1)</b> y le pagás al colega.</li>
-      <li>IVA (si facturaste) + ${c.renta}% de renta → <b>Promérica · Gastos contabilidad</b>, en colones.</li>
-      <li>${c.pct}% de lo que queda → <b>Multimoney ₡ (1)</b> hasta completar el fondo de emergencia; después a <b>Multimoney $ (2)</b>.</li>
-      <li>Presupuesto del negocio del mes → <b>Promérica · MH Finance ₡</b>.</li>
-      <li>Lo demás → <b>Promérica · Mario H</b>, convirtiendo solo lo que vas a usar.</li>
-      <li>En meses buenos, lo que sobre después de cubrir el mes → <b>Multimoney ₡ (2)</b> (colchón) o <b>Capitalización</b>.</li>
+      <li>Registrá la comisión en la app (o cerrala desde el pipeline) y marcala como cobrada. Aquí aparece sola.</li>
+      <li>Entra en <b>Multimoney $ (1)</b>: pagás en dólares al colega y al referido.</li>
+      <li>IVA + ${100-d.rentaUsd}% de la reserva de renta → convertís a <b>Promérica · Gastos contabilidad</b>. El otro ${d.rentaUsd}% → <b>Promérica · MH Finance $</b>.</li>
+      <li>${c.pct}% de ahorro → <b>Multimoney ₡ (1)</b> hasta 3 meses en colones; después <b>BAC $</b> hasta otros 3 meses; después <b>Multimoney $ (2)</b>.</li>
+      <li>Lo que falte del presupuesto del negocio del mes → convertís a <b>Promérica · MH Finance ₡</b>.</li>
+      <li>Lo que necesitás para tus gastos del mes → convertís a <b>Promérica · Mario H</b>. Lo demás queda en dólares.</li>
+      <li>Antes de convertir, compará el tipo de cambio de compra de Multimoney, Promérica y BAC y vendé donde te paguen más.</li>
       <li>Guardá la factura o el contrato de cada comisión por si un banco te pide justificar un depósito.</li>
     </ol>
     <p class="ahnote">Los % de renta y ahorro son los mismos del cuadro «Ahorro sugerido» (Finanzas → Resumen). Guía de organización, no asesoría financiera ni tributaria: revisá con tu contador cómo registrar los traslados a Mario H.</p>
@@ -4392,12 +4509,13 @@ function renderManual(){
     <div class="mtip">No registra movimientos ni cambia tus cifras: es una guía general, no asesoría financiera personalizada.</div>
 
     <div class="mh2"><span>10.3</span> Cuentas (Más → Cuentas)</div>
-    <p>Apartado para repartir la plata entre las cuentas de la sociedad, con los mismos % del Ahorro sugerido.</p>
+    <p>Apartado para repartir cada comisión entre las cuentas de la sociedad, con los mismos % del Ahorro sugerido. <b>Toma los datos de tus registros</b>: no hay que digitar nada.</p>
     <ul class="mul">
-      <li><b>Al recibir una comisión (calculadora):</b> escribís cuánto entró en Multimoney $ (1), la comisión del colega y si fue facturada (IVA 13% incluido). Te dice cuánto mandar a cada cuenta, en dólares y colones: colega; IVA + reserva de renta a Promérica «Gastos contabilidad y asesoría comercial»; ahorro a Multimoney ₡ (1) mientras falte completar el fondo de emergencia y después a Multimoney $ (2); presupuesto del negocio a Promérica MH Finance ₡; y el resto a Promérica Mario H.</li>
-      <li><b>Presupuesto del negocio:</b> por defecto es tu promedio de gastos del negocio de los últimos 6 meses (sin comisiones a colegas ni IVA). Lo podés cambiar; si ya cubriste el mes, poné 0.</li>
-      <li><b>Reparto del mes:</b> lo mismo, calculado sobre el saldo real del mes, para comparar al cierre y ajustar diferencias.</li>
-      <li><b>Para qué es cada cuenta</b> y el <b>paso a paso</b>, incluido guardar la factura o contrato de cada comisión.</li>
+      <li><b>Repartir comisiones:</b> aparecen solas las comisiones <b>cobradas</b> del mes, tanto las cerradas desde el pipeline o la ficha de colocación como los ingresos que registraste a mano, con su IVA, la comisión al colega y al referido. Tocás una para ver su reparto, o <b>Todo el mes</b> para el total. Con ‹ › cambiás de mes. Las que están por cobrar aparecen cuando las marcás como cobradas. <b>Otro monto</b> sirve para algo que todavía no registraste.</li>
+      <li><b>Qué se convierte y qué queda en dólares:</b> cada paso dice <i>Convertir a ₡</i>, <i>Queda en $</i> o <i>Pagar en $</i>, y arriba ves el total a convertir y el total que queda en dólares. Se convierte solo lo que se gasta en colones: IVA y parte de la renta (Promérica · Gastos contabilidad), el fondo de emergencia en colones (Multimoney ₡ 1, hasta 3 meses), lo que falte del presupuesto del negocio (Promérica · MH Finance ₡) y tu gasto personal (Promérica · Mario H). Queda en dólares: la otra parte de la renta (Promérica · MH Finance $), el fondo en dólares (BAC $, los otros 3 meses), el ahorro de largo plazo (Multimoney $ 2) y el colchón (Multimoney $ 1).</li>
+      <li><b>En orden de fecha:</b> la primera comisión del mes cubre el presupuesto del negocio y el personal; las siguientes ya no lo repiten y lo que sobra queda en dólares.</li>
+      <li><b>Ajustes del reparto:</b> tipo de cambio de hoy, presupuesto del negocio (por defecto el promedio de 6 meses de gastos sin colegas, referidos ni IVA), gasto personal por mes (opcional), % de la renta que guardás en dólares (50% por defecto) y lo que ya tenés en el fondo en ₡ y en BAC $ (si no lo escribís, la app lo estima).</li>
+      <li><b>Para qué es cada cuenta</b> y el <b>paso a paso</b>, incluido comparar el tipo de cambio de los tres bancos antes de vender y guardar la factura o contrato de cada comisión.</li>
     </ul>
     <div class="mtip">No mueve dinero ni registra movimientos: es una guía de organización, no asesoría financiera ni tributaria.</div>
 
