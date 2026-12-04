@@ -1095,6 +1095,128 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
   html:not([data-theme="dark"]) body{background-image:linear-gradient(180deg,#FFFDF9 0,#F5F3EE 260px),linear-gradient(#F5F3EE,#F5F3EE) !important;background-repeat:no-repeat,repeat !important}
   html[data-theme="dark"],html[data-theme="dark"] body{background-color:#132C46 !important}
   html[data-theme="dark"] body{background-image:linear-gradient(var(--ink),var(--ink)) !important}
+  /* ==========================================================================
+     ESTILO TIPO APPLE (iOS) — misma lógica que MH Portadas, con el azul de MH Gestión
+     Fondo agrupado gris, tarjetas blancas planas, letra del sistema, títulos en
+     oración (sin mayúsculas espaciadas), controles nativos y botones llenos/teñidos.
+     Los PDF no cambian: conservan su tipografía de marca.
+     ========================================================================== */
+  :root{
+    --sys:-apple-system,BlinkMacSystemFont,'SF Pro Text','Plus Jakarta Sans',system-ui,sans-serif;
+    --sysd:-apple-system,BlinkMacSystemFont,'SF Pro Display','Plus Jakarta Sans',system-ui,sans-serif;
+    --bg:#F2F2F7; --card:#FFFFFF; --fillg:rgba(118,118,128,.12); --fill2:#E9E9EB; --sep:rgba(60,60,67,.12);
+    --lbl:#1C1C1E; --lbl2:#6E6E73; --lbl3:#8E8E93; --tint:#1C3D60; --tint-soft:rgba(28,61,96,.10);
+    --ink:var(--bg); --surface:var(--card); --surface2:#F2F2F7; --line:var(--sep); --line2:rgba(60,60,67,.2);
+    --paper:var(--lbl); --muted:var(--lbl2); --muted2:var(--lbl3);
+  }
+  html[data-theme="dark"]{
+    --bg:#000000; --card:#1C1C1E; --fillg:rgba(118,118,128,.24); --fill2:#2C2C2E; --sep:rgba(84,84,88,.55);
+    --lbl:#FFFFFF; --lbl2:#AEAEB2; --lbl3:#8E8E93; --tint:#6FA0D6; --tint-soft:rgba(111,160,214,.16);
+    --surface2:#2C2C2E; --line2:rgba(84,84,88,.8);
+  }
+  /* letra del sistema en toda la interfaz (no en los PDF) */
+  header,header *,#view,#view *,nav,nav *,.subseg,.subseg *,.sheet,.sheet *,#lock,#lock *,.overlay *,#searchOverlay *{font-family:var(--sys)!important}
+  #view svg text{font-family:var(--sys)!important}
+  html:not([data-theme="dark"]) body{background-image:linear-gradient(var(--bg),var(--bg))!important}
+  html[data-theme="dark"] body{background-image:linear-gradient(var(--bg),var(--bg))!important}
+
+  /* encabezado: azul sólido y plano (cubre la barra de estado), sin adornos */
+  header::after{display:none}
+  header .brand .sub{text-transform:none;letter-spacing:.01em;font-size:13px;font-weight:500;color:rgba(255,255,255,.7)}
+  header .searchbtn,header .calcbtn,header .gearbtn{border:none;border-radius:50%;width:36px;height:36px;background:rgba(255,255,255,.14)}
+  header .addbtn,html[data-theme="dark"] header .addbtn{font-size:15px;font-weight:600;letter-spacing:0;padding:8px 15px;box-shadow:none}
+  header .addbtn::first-letter{color:inherit}
+
+  /* sub-pestañas: control segmentado de iOS */
+  .subseg{background:var(--fillg);border:none;border-radius:10px;padding:2px;box-shadow:none;gap:2px}
+  .subseg button{font-size:13px;font-weight:500;color:var(--lbl);border-radius:8px;padding:7px 2px;letter-spacing:0}
+  .subseg button.on,html[data-theme="dark"] .subseg button.on{background:var(--card);color:var(--lbl);font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+  html[data-theme="dark"] .subseg button.on{background:#636366}
+
+  /* tarjetas y secciones planas */
+  .section,.periodbar,.card,.hmc,.fctier,.rcard,.mov,.pipe,.rent,.fcescstrip button{background:var(--card);border:none!important;box-shadow:none!important}
+  .section,.periodbar{border-radius:14px;padding:16px}
+  .card{border-radius:14px}
+  .section h3{font-size:20px;font-weight:700;letter-spacing:-.01em;color:var(--lbl)}
+  .section h3::before{display:none}
+  .section h3 .small{font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--lbl3)}
+  .scr-title,.hoyhead .scr-title{font-family:var(--sysd)!important;font-size:30px;font-weight:700;letter-spacing:-.02em}
+  .mov,.pipe,.rent{border-radius:12px}
+  .mov:hover,.pipe:hover,.rent:hover{transform:none}
+
+  /* etiquetas: en oración, gris, sin mayúsculas espaciadas */
+  .card .k,.stat .sk,.periodbar .lbl,.rangewrap .field span,.formrow label,.hmc .hk,.hsec,.fcesc-l,.rrgrp,.metagrow,.metainfo,.brand .sub,.rcard .rcd,.mov .meta,.pipe .pmeta{text-transform:none!important;letter-spacing:0!important}
+  .card .k,.stat .sk,.periodbar .lbl,.rangewrap .field span,.hmc .hk,.fcesc-l,.rrgrp{font-size:13px!important;font-weight:500!important;color:var(--lbl2)!important}
+  .formrow label{font-size:13px;font-weight:500;color:var(--lbl2)}
+  .hsec{font-size:20px!important;font-weight:700!important;color:var(--lbl)!important}
+
+  /* cifras: letra del sistema, números tabulares */
+  .card .v,.stat .sv,.hmc .hv,.fcescstrip button b,.pipe .pamt,.mov .amt{font-family:var(--sysd)!important;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .card .v{font-size:28px;font-weight:700}
+  .stat{background:var(--fillg);border:none;box-shadow:none;border-radius:12px}
+
+  /* saldo: tarjeta azul plana */
+  .card.net{background:var(--tint)!important;box-shadow:none!important}
+  html[data-theme="dark"] .card.net{background:#1C3D60!important}
+  .card.net::before{display:none}
+  .hprio{background:#1C3D60;box-shadow:none}
+  .hprio::before{display:none}
+
+  /* campos: rellenos grises sin borde, 17 px como iOS */
+  .formrow input,.formrow select,.formrow textarea,.rangewrap .field input,.miniInput,.wheelfield,#searchOverlay input,.fcir input{background:var(--fillg)!important;border:none!important;border-radius:10px!important;font-size:17px;color:var(--lbl)}
+  .wheelfield{font-size:16px}
+  input:focus,select:focus,textarea:focus{border-color:transparent!important;box-shadow:0 0 0 2px var(--tint)!important}
+
+  /* control segmentado de los formularios */
+  .seg{background:var(--fillg)!important;border:none!important;border-radius:10px;padding:2px;gap:2px}
+  .seg button{border-radius:8px;color:var(--lbl);font-weight:500}
+  .seg button.on{background:var(--card)!important;color:var(--lbl)!important;font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)!important}
+  html[data-theme="dark"] .seg button.on{background:#636366!important}
+  .gtoggle button,.fcmodeseg button{border:none;background:var(--fillg);color:var(--lbl);border-radius:8px}
+  .gtoggle button.on,.fcmodeseg button.on,html[data-theme="dark"] .gtoggle button.on,html[data-theme="dark"] .fcmodeseg button.on{background:var(--tint);color:#fff}
+
+  /* chips de período */
+  .presets button{border:none!important;background:var(--fillg);color:var(--lbl);font-size:14px;font-weight:500;border-radius:999px}
+  .presets button.active,html[data-theme="dark"] .presets button.active{background:var(--tint);color:#fff}
+
+  /* botones: lleno (principal) y teñido (secundario) */
+  .saveBtn,html[data-theme="dark"] .saveBtn{background:var(--tint);color:#fff;border:none;border-radius:12px;font-size:17px;font-weight:600;letter-spacing:0;box-shadow:none;padding:14px}
+  .delBtn{background:rgba(255,59,48,.1);color:#FF3B30;border:none;border-radius:12px;font-size:17px;font-weight:600}
+  .ghostbtn,.pdfbtn,.rcard button,.rrpre button{background:var(--tint-soft)!important;color:var(--tint)!important;border:none!important;border-radius:12px;font-weight:600;box-shadow:none}
+  .rcard button.sec{background:var(--fillg)!important;color:var(--lbl)!important}
+  .pdfbtn:hover,.rcard button:hover,html[data-theme="dark"] .pdfbtn:hover,html[data-theme="dark"] .rcard button:hover{background:var(--tint-soft)!important;color:var(--tint)!important;opacity:.8}
+  button:active{opacity:.6}
+  .rcard .rct{font-size:17px;font-weight:600}
+
+  /* avisos */
+  .mtip{background:var(--fillg);border:none;border-radius:12px;color:var(--lbl2)}
+  .fcbanner{background:var(--card);border:none;border-radius:12px;box-shadow:none}
+
+  /* barra de pestañas inferior (iOS 26): cápsula flotante translúcida, sin dorado */
+  nav{background:rgba(255,255,255,.78);backdrop-filter:saturate(1.8) blur(20px);-webkit-backdrop-filter:saturate(1.8) blur(20px);border:none;box-shadow:0 8px 30px -10px rgba(0,0,0,.25),0 0 0 .5px rgba(0,0,0,.06)}
+  html[data-theme="dark"] nav{background:rgba(30,30,32,.78);box-shadow:0 8px 30px -10px rgba(0,0,0,.6),0 0 0 .5px rgba(255,255,255,.08)}
+  nav button{color:var(--lbl3);font-size:10px;font-weight:500;letter-spacing:0}
+  nav button.active{color:var(--tint);background:var(--fillg)}
+  nav button.active::before{display:none}
+
+  /* hojas (formularios emergentes) */
+  .sheet{background:var(--bg);border:none}
+  .sheet h2{font-family:var(--sysd)!important;font-size:22px;font-weight:700;letter-spacing:-.01em}
+
+  /* pantalla de acceso a juego con el interior */
+  #lock .lock-t{font-family:var(--sysd)!important;font-size:30px;font-weight:700;letter-spacing:-.01em}
+  #lock .lock-s{font-size:15px;color:rgba(255,255,255,.8)}
+  #lock input{background:rgba(255,255,255,.16)!important;border:none!important;border-radius:12px!important;padding:15px 16px!important;font-size:17px!important;letter-spacing:0!important}
+  #lock input:focus{box-shadow:0 0 0 2px rgba(255,255,255,.85)!important;background:rgba(255,255,255,.22)!important}
+  #lock .lock-btn{background:#fff!important;color:#1C3D60!important;font-size:17px;font-weight:600;letter-spacing:0;border-radius:12px;box-shadow:none}
+  #lock .lockbox::after{content:"MH Finance Costa Rica";font-size:12px;letter-spacing:.02em;text-transform:none;color:rgba(255,255,255,.6);font-weight:500}
+  /* todas las etiquetas pequeñas: en oración (antes iban en mayúsculas espaciadas) */
+  .afield label,.alertbar .ah,.card .k,.cc-body h5,.ccard .ck,.cghead,.cgt .cgh,.chistttl,.citareps .crlbl,.cmpk,.cmprow.head,.efeccita .ef-k,.effsplit>.h,.fcesc-l,.fcescstrip button span,.fcg3 .l,.fcsc .l,.fctier .l,.formrow label,.hmc .hk,.hsec,.hz .hk,.ipchead,.ivarow.ivahead,.metalbl,.periodbar .lbl,.pipe .pmonths span,.pjhero .k,.rangewrap .field span,.rent-grid span,.rentsub,.rentttl,.rrgrp,.runrate .rr-l,.section h3 .small,.stat .sk,.vsem span,.vsemttl{text-transform:none!important;letter-spacing:0!important}
+  .afield label::first-letter,.alertbar .ah::first-letter,.card .k::first-letter,.cc-body h5::first-letter,.ccard .ck::first-letter,.cghead::first-letter,.cgt .cgh::first-letter,.chistttl::first-letter,.citareps .crlbl::first-letter,.cmpk::first-letter,.cmprow.head::first-letter,.efeccita .ef-k::first-letter,.effsplit>.h::first-letter,.fcesc-l::first-letter,.fcescstrip button span::first-letter,.fcg3 .l::first-letter,.fcsc .l::first-letter,.fctier .l::first-letter,.formrow label::first-letter,.hmc .hk::first-letter,.hsec::first-letter,.hz .hk::first-letter,.ipchead::first-letter,.ivarow.ivahead::first-letter,.metalbl::first-letter,.periodbar .lbl::first-letter,.pipe .pmonths span::first-letter,.pjhero .k::first-letter,.rangewrap .field span::first-letter,.rent-grid span::first-letter,.rentsub::first-letter,.rentttl::first-letter,.rrgrp::first-letter,.runrate .rr-l::first-letter,.section h3 .small::first-letter,.stat .sk::first-letter,.vsem span::first-letter,.vsemttl::first-letter{text-transform:uppercase}
+  .metalbl,.vsemttl,.rentttl,.chistttl,.ipchead,.cghead,.alertbar .ah{font-size:13px!important;font-weight:600!important;color:var(--lbl2)!important}
+  .card .v{font-size:clamp(21px,6.2vw,28px)}
+  .card.net .v{font-size:clamp(28px,8.5vw,34px)}
+  .card.net .k{color:rgba(255,255,255,.72)!important}
 </style>
 </head>
 <body>
@@ -1111,7 +1233,7 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
 <header>
   <div class="brand">
     <span class="logo" id="hdrLogo"></span>
-    <span class="sub">Gestión de Negocios</span>
+    <span class="sub">Gestión de negocios</span>
   </div>
   <button class="addbtn" onclick="fabAdd()">＋ Nuevo</button>
   <button class="searchbtn" onclick="openSearch()" aria-label="Buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
