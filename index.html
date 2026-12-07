@@ -1368,6 +1368,17 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
   .pfrow:last-child{border-bottom:none}
   .pfrow b{display:block;font-size:15px;font-weight:600}
   .pfrow small{display:block;font-size:12.5px;color:var(--lbl3);margin-top:2px}
+  .raud h3 .small{color:var(--tint)}
+  .raudsum{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 4px}
+  .raudchip{display:inline-block;font-size:11.5px;font-weight:600;border-radius:999px;padding:3px 9px;background:var(--fillg);color:var(--lbl2)}
+  .raudchip.cancel{background:rgba(184,81,56,.12);color:#B85138}
+  .raudchip.pipe{background:rgba(185,138,47,.16);color:#8A6420}
+  .raudchip.nombre,.raudchip.doble{background:rgba(28,61,96,.1);color:var(--tint)}
+  .raudrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--sep)}
+  .raudrow b{display:block;font-size:15px;font-weight:600;margin-top:4px}
+  .raudrow small{display:block;font-size:12.5px;color:var(--lbl2);margin-top:2px;line-height:1.45}
+  .raudrow button{flex:0 0 auto;border:none;background:var(--tint);color:#fff;font-weight:600;font-size:13px;border-radius:999px;padding:8px 14px;white-space:nowrap}
+  @media (max-width:520px){ .raudrow{flex-direction:column;align-items:stretch} .raudrow button{align-self:flex-start} }
   .dist .dcfg{margin-top:12px;border-top:1px solid var(--sep);padding-top:10px}
   .dist .dcfg summary{font-size:14px;font-weight:600;color:var(--tint);cursor:pointer;padding:4px 0 10px}
   [data-theme="dark"] .dist .dtag.usd{color:#4CC38A}
@@ -3706,18 +3717,74 @@ function rentIncrease(m){
 }
 
 /* ---------- Vista ALQUILERES ---------- */
+/* Clave de propiedad tolerante a variantes del nombre:
+   sin tildes, mayúsculas, signos ni palabras genéricas (condominio, residencial, torre(s), urbanización, apto, de/del/la/los…),
+   y con el código de unidad normalizado (51D = D51). «Fuentes del Sol 88» = «Condominio Fuentes del Sol 88». */
+const PROP_STOP=new Set(['condominio','condominios','residencial','residenciales','urbanizacion','torre','torres','edificio','apartamento','apartamentos','apto','apt','casa','no','nro','numero','de','del','la','las','el','los','y']);
+function propKey(n){
+  const t=String(n||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[#.,;:()\/_-]+/g,' ').split(/\s+/).filter(w=>w&&!PROP_STOP.has(w))
+    .map(w=>{ const m=w.match(/^(\d+)([a-z])$/); return m?m[2]+m[1]:w; });
+  return t.join(' ')||String(n||'').trim().toLowerCase();
+}
 function rentPortfolio(){
   const props={};
-  rentList().forEach(m=>{ if(m.coloc==='colega')return; const k=(m.propiedad||'').trim().toLowerCase(); if(!k||props[k])return;
+  rentList().forEach(m=>{ if(m.coloc==='colega')return; const k=propKey(m.propiedad); if(!k)return;
+    if(props[k]){ const o=props[k]; const nm=(m.propiedad||'').trim(); if(nm&&nm!==o.name&&o.alias.indexOf(nm)<0) o.alias.push(nm); return; }
     const a=m.alquiler||{};
-    props[k]={name:m.propiedad,estado:a.estado==='cancelado'?'desocupada':'vigente',mon:(a.cuota&&a.cuotaMon)?a.cuotaMon:m.moneda,id:m.id,ult:a.estado==='cancelado'?(a.vencimiento||m.fecha):'',aviso:a.estado==='aviso',ten:a.tenName||''};
+    props[k]={name:(m.propiedad||'').trim(),alias:[],estado:a.estado==='cancelado'?'desocupada':'vigente',mon:(a.cuota&&a.cuotaMon)?a.cuotaMon:m.moneda,id:m.id,ult:a.estado==='cancelado'?(a.salida?'Entregada el '+fmtFecha(a.salida):'Contrato cancelado (comisión de '+fmtFecha(m.fecha)+')'):'',sinDatos:!m.alquiler||!m.alquiler.estado,aviso:a.estado==='aviso',ten:a.tenName||''};
   });
-  PIPE.forEach(p=>{ if(!/alquiler/i.test(p.concepto||''))return; if(p.coloc==='colega')return; const k=(p.propiedad||'').trim().toLowerCase(); if(!k||props[k])return;
-    props[k]={name:p.propiedad,estado:'desocupada',mon:p.moneda,pipe:true,pid:p.id,etapa:p.etapa||''};
+  PIPE.forEach(p=>{ if(!/alquiler/i.test(p.concepto||''))return; if(p.coloc==='colega')return; const k=propKey(p.propiedad); if(!k)return;
+    if(props[k]){ if(props[k].estado==='desocupada'){ props[k].enPipe=true; props[k].pid=p.id; } return; }
+    props[k]={name:p.propiedad,alias:[],estado:'desocupada',mon:p.moneda,pipe:true,pid:p.id,etapa:p.etapa||''};
   });
   const all=Object.values(props), vig=all.filter(x=>x.estado==='vigente'), des=all.filter(x=>x.estado==='desocupada');
   const usdN=vig.filter(x=>x.mon==='USD').length, crcN=vig.length-usdN;
   return {all,vig,des,crcN,usdN};
+}
+/* ---------- Revisión del portafolio de alquileres ----------
+   Cruza contratos (vigentes, cancelados, sin estado) con el pipeline y avisa lo que probablemente está mal cargado.
+   No cambia nada por su cuenta: cada aviso tiene un botón para abrir el registro, y «Unificar nombre» renombra solo si lo confirmás. */
+let RENTAUD=false;
+function rentAudit(){
+  const out=[]; const today=new Date(); const days=f=>f?Math.floor((today-new Date(f+'T12:00:00'))/864e5):0;
+  const G={}; rentList().slice().reverse().forEach(m=>{ if(m.coloc==='colega')return; const k=propKey(m.propiedad); if(!k)return; (G[k]=G[k]||[]).push(m); }); // viejo → nuevo
+  const est=m=>(m.alquiler&&m.alquiler.estado)||'';
+  Object.values(G).forEach(L=>{
+    const last=L[L.length-1], ln=(last.propiedad||'').trim();
+    // 1) mismo inmueble con nombres distintos
+    const otros=[...new Set(L.map(m=>(m.propiedad||'').trim()).filter(n=>n&&n!==ln))];
+    if(otros.length) out.push({t:'nombre',ord:3,tit:ln,txt:'También está registrada como «'+otros.join('», «')+'». Unificá el nombre para que todos los reportes la traten como una sola propiedad.',btn:`<button onclick="rentUnify('${encodeURIComponent(JSON.stringify(otros))}','${encodeURIComponent(ln)}')">Unificar nombre</button>`});
+    // 2) cancelado sin fecha de entrega y colocado hace menos de un año
+    if(est(last)==='cancelado'&&!(last.alquiler.salida)&&days(last.fecha)<365) out.push({t:'cancel',ord:1,tit:ln,txt:'Marcada como cancelada sin fecha de entrega, colocada hace '+Math.round(days(last.fecha)/30)+' meses ('+fmtFecha(last.fecha)+'). Si sigue alquilada, cambiá el estado a Vigente; si se fue, poné la fecha de entrega.',btn:`<button onclick="openForm(${last.id})">Abrir contrato</button>`});
+    // 3) más de un contrato sin cancelar
+    const act=L.filter(m=>est(m)!=='cancelado'); if(act.length>1) out.push({t:'doble',ord:4,tit:ln,txt:act.length+' contratos sin cancelar ('+act.map(m=>fmtFecha(m.fecha)).join(', ')+'). Si uno reemplazó al otro, cancelá el viejo; si son unidades distintas, poneles nombres distintos.',btn:`<button onclick="openForm(${act[0].id})">Abrir el más viejo</button>`});
+    // 4) sin estado ni fechas
+    if(!est(last)&&!(last.alquiler&&last.alquiler.vencimiento)) out.push({t:'sin',ord:5,tit:ln,txt:'Contrato sin estado ni fechas (comisión de '+fmtFecha(last.fecha)+'): la app asume que sigue vigente. Completá inicio y vencimiento, o marcalo cancelado si ya terminó.',btn:`<button onclick="openForm(${last.id})">Abrir contrato</button>`});
+  });
+  // 5) alquiler en pipeline al 100% que no se cerró
+  PIPE.forEach(p=>{ if(!/alquiler/i.test(p.concepto||'')||p.coloc==='colega')return;
+    const L=G[propKey(p.propiedad)]||[], last=L[L.length-1];
+    if(last&&est(last)!=='cancelado'){ out.push({t:'pipe',ord:2,tit:(p.propiedad||'').trim(),txt:'Está en el pipeline pero ya tiene un contrato vigente. Si es la misma colocación, sacala del pipeline.',btn:`<button onclick="openPipe(${p.id})">Abrir en pipeline</button>`}); return; }
+    if((+p.prob||0)>=100) out.push({t:'pipe',ord:2,tit:(p.propiedad||'').trim(),txt:'En el pipeline al 100% desde '+(p.creado?fmtFecha(String(p.creado).slice(0,10)):'hace tiempo')+' y sin contrato'+(last?' nuevo (el último está cancelado)':'')+'. Si ya la alquilaste, cerrala desde el pipeline como comisión cobrada.',btn:`<button onclick="openPipe(${p.id})">Cerrar en pipeline</button>`});
+  });
+  return out.sort((a,b)=>a.ord-b.ord||a.tit.localeCompare(b.tit,'es'));
+}
+function rentUnify(oldsEnc,newEnc){
+  const olds=JSON.parse(decodeURIComponent(oldsEnc)), nn=decodeURIComponent(newEnc);
+  if(!confirm('¿Renombrar «'+olds.join('», «')+'» como «'+nn+'» en contratos, movimientos, pipeline y citas?')) return;
+  let n=0; [DATA,PIPE,CITAS].forEach(arr=>arr.forEach(x=>{ if(olds.indexOf((x.propiedad||'').trim())>=0){ x.propiedad=nn; n++; } }));
+  persist(); toast(n+' registro'+(n===1?'':'s')+' renombrado'+(n===1?'':'s')); renderAlquileres();
+}
+function toggleRentAudit(){ RENTAUD=!RENTAUD; renderAlquileres(); }
+function rentAuditHTML(){
+  const A=rentAudit(); if(!A.length) return '';
+  const lbl={cancel:'Cancelada sin entrega',pipe:'Pipeline sin cerrar',nombre:'Nombre duplicado',doble:'Dos contratos activos',sin:'Sin estado ni fechas'};
+  const cnt={}; A.forEach(x=>cnt[x.t]=(cnt[x.t]||0)+1);
+  return `<div class="section raud">
+    <h3 onclick="toggleRentAudit()" style="cursor:pointer">Revisar portafolio <span class="small">${A.length} ${A.length===1?'aviso':'avisos'} · ${RENTAUD?'ocultar':'ver'}</span></h3>
+    <div class="raudsum">${Object.keys(lbl).filter(k=>cnt[k]).map(k=>`<span class="raudchip ${k}">${lbl[k]}: ${cnt[k]}</span>`).join('')}</div>
+    ${RENTAUD?A.map(x=>`<div class="raudrow"><div><span class="raudchip ${x.t}">${lbl[x.t]}</span><b>${x.tit}</b><small>${x.txt}</small></div>${x.btn}</div>`).join(''):''}
+  </div>`;
 }
 function rentStatBtn(k,n,lbl,col){ const on=RENTEST===k||(k==='all'&&!RENTEST&&false);
   return `<div class="stat statf${on?' on':''}" role="button" tabindex="0" onclick="setRentEst('${k}')"><div class="sv num"${col?` style="color:${col}"`:''}>${n}</div><div class="sk">${lbl}</div></div>`; }
@@ -3726,7 +3793,7 @@ function rentPropRowsHTML(k){
   if(!L.length) return '<div class="empty">Sin propiedades en este grupo.</div>';
   return `<div class="section pflist">${L.map(x=>{
     const est=x.estado==='vigente'?(x.aviso?'<span class="estchip aviso">En aviso</span>':'<span class="estchip on">Alquilada</span>'):(x.pipe?'<span class="estchip off">En pipeline</span>':'<span class="estchip off">Desocupada</span>');
-    const sub=[x.mon==='USD'?'$ USD':'₡ CRC', x.ten&&x.estado==='vigente'?'Inquilino: '+x.ten:'', x.ult?'Último contrato: '+fmtFecha(x.ult):'', x.pipe&&x.etapa?'Etapa: '+x.etapa:''].filter(Boolean).join(' · ');
+    const sub=[x.mon==='USD'?'$ USD':'₡ CRC', x.ten&&x.estado==='vigente'?'Inquilino: '+x.ten:'', x.ult||'', x.estado==='vigente'&&x.sinDatos?'Sin estado ni fechas en el contrato: se asume vigente':'', x.pipe?'Solo en pipeline, sin contrato registrado':'', x.enPipe?'De nuevo en el pipeline':'', x.alias&&x.alias.length?'También registrada como: '+x.alias.join(', '):''].filter(Boolean).join(' · ');
     const go=x.pipe?`openPipe(${x.pid})`:`openForm(${x.id})`;
     return `<div class="pfrow" onclick="${go}"><div><b>${x.name}</b><small>${sub}</small></div>${est}</div>`; }).join('')}</div>`;
 }
@@ -3839,6 +3906,7 @@ function renderAlquileres(keepFocus){
   document.getElementById('view').innerHTML=`
    ${vencSemaforoHTML()}
    ${rentPortfolioHTML()}
+   ${rentAuditHTML()}
    <div class="statstrip" style="margin-top:4px">
      ${rentStatBtn('all',all.length,'Contratos','')}
      ${rentStatBtn('vig',vig.length,'Vigentes','var(--ingreso)')}
@@ -4499,6 +4567,7 @@ function renderManual(){
     <ul class="mul">
       <li>Un ingreso de categoría <b>alquiler</b> habilita el contrato: inicio, vencimiento, día de pago, estado, cuota, datos de <b>propietario e inquilino</b> (con cédula) e IBAN.</li>
       <li><b>Estado del contrato:</b> <span class="mok">Vigente</span> · <b style="color:#B5651D">En aviso de salida</b> (el inquilino avisó la salida — ponés la <b>fecha de entrega</b>; sigue contando como activo y sale del semáforo de vencimientos) · <span class="mno">Cancelado</span>. Un recuadro <b>En aviso</b> en la cejilla cuenta y filtra esos contratos.</li>
+      <li><b>Revisar portafolio:</b> debajo de Portafolio propio, la app cruza contratos vigentes, cancelados y sin estado con el pipeline y te avisa lo que probablemente está mal cargado: <b>canceladas sin fecha de entrega</b> colocadas hace menos de un año, <b>alquileres al 100% en el pipeline sin cerrar</b>, <b>el mismo inmueble con nombres distintos</b>, <b>dos contratos activos</b> de la misma propiedad y <b>contratos sin estado ni fechas</b>. Cada aviso trae un botón para abrir el contrato o la ficha del pipeline. <b>Unificar nombre</b> renombra el inmueble en contratos, movimientos, pipeline y citas, y te pide confirmación antes. La app no cambia nada por su cuenta.</li>
       <li><b>Recuadros como filtros:</b> todos los recuadros de Alquileres se pueden tocar. <b>Propiedades</b>, <b>Alquileres vigentes</b> y <b>Desocupadas</b> (Portafolio propio) muestran la lista de esas propiedades con su estado, moneda e inquilino o fecha del último contrato; tocá una para abrir su contrato o su ficha del pipeline. <b>Vigentes</b>, <b>En aviso</b> y <b>Cancelados</b> filtran las tarjetas de contratos; <b>Contratos</b> o <b>✕ Ver todos</b> quitan el filtro. Volvé a tocar el mismo recuadro para quitarlo.</li>
       <li><b>Recibí el apartamento:</b> en un contrato «En aviso» tocás <b>✓ Recibí el apartamento</b> (antes o después de la fecha) → el contrato pasa a <b>Cancelado</b> y la propiedad <b>vuelve sola al Pipeline</b> para volver a gestionarla, heredando corredor, colocación y precio. El historial se conserva. Si el dueño no te da la correduría de nuevo, la <b>borrás del Pipeline</b>.</li>
       <li><b>Botones de cada tarjeta:</b> ⎙ Ficha resumen · 📄 Gestión · 🏆 Desempeño (los de reporte aparecen según haya citas o cierre) · menú <b>⋯</b> con ⌂ Historial y 🧾 Recibo de pago.</li>
