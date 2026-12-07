@@ -1357,6 +1357,17 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
   .dist .dibanin{display:flex;gap:8px;align-items:center;margin-top:6px}
   .dist .dibanin input{flex:1;min-width:0;background:var(--fillg);border:none;border-radius:10px;padding:10px 12px;color:var(--lbl)}
   .dist .dibanbad{color:#B85138;font-size:12px}
+  .stat.statf{cursor:pointer;transition:box-shadow .15s,transform .1s;-webkit-tap-highlight-color:transparent}
+  .stat.statf:active{transform:scale(.98)}
+  .stat.statf.on{box-shadow:inset 0 0 0 2px var(--tint);background:var(--tint-soft)}
+  .rentfilt{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 2px 10px;font-size:14px;color:var(--lbl2)}
+  .rentfilt b{color:var(--lbl)}
+  .rentfilt button{border:none;background:var(--fillg);color:var(--tint);font-weight:600;font-size:13px;border-radius:999px;padding:6px 12px;white-space:nowrap}
+  .pflist{padding:4px 16px}
+  .pfrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--sep);cursor:pointer}
+  .pfrow:last-child{border-bottom:none}
+  .pfrow b{display:block;font-size:15px;font-weight:600}
+  .pfrow small{display:block;font-size:12.5px;color:var(--lbl3);margin-top:2px}
   .dist .dcfg{margin-top:12px;border-top:1px solid var(--sep);padding-top:10px}
   .dist .dcfg summary{font-size:14px;font-weight:600;color:var(--tint);cursor:pointer;padding:4px 0 10px}
   [data-theme="dark"] .dist .dtag.usd{color:#4CC38A}
@@ -3699,14 +3710,25 @@ function rentPortfolio(){
   const props={};
   rentList().forEach(m=>{ if(m.coloc==='colega')return; const k=(m.propiedad||'').trim().toLowerCase(); if(!k||props[k])return;
     const a=m.alquiler||{};
-    props[k]={name:m.propiedad,estado:a.estado==='cancelado'?'desocupada':'vigente',mon:(a.cuota&&a.cuotaMon)?a.cuotaMon:m.moneda};
+    props[k]={name:m.propiedad,estado:a.estado==='cancelado'?'desocupada':'vigente',mon:(a.cuota&&a.cuotaMon)?a.cuotaMon:m.moneda,id:m.id,ult:a.estado==='cancelado'?(a.vencimiento||m.fecha):'',aviso:a.estado==='aviso',ten:a.tenName||''};
   });
   PIPE.forEach(p=>{ if(!/alquiler/i.test(p.concepto||''))return; if(p.coloc==='colega')return; const k=(p.propiedad||'').trim().toLowerCase(); if(!k||props[k])return;
-    props[k]={name:p.propiedad,estado:'desocupada',mon:p.moneda,pipe:true};
+    props[k]={name:p.propiedad,estado:'desocupada',mon:p.moneda,pipe:true,pid:p.id,etapa:p.etapa||''};
   });
   const all=Object.values(props), vig=all.filter(x=>x.estado==='vigente'), des=all.filter(x=>x.estado==='desocupada');
   const usdN=vig.filter(x=>x.mon==='USD').length, crcN=vig.length-usdN;
   return {all,vig,des,crcN,usdN};
+}
+function rentStatBtn(k,n,lbl,col){ const on=RENTEST===k||(k==='all'&&!RENTEST&&false);
+  return `<div class="stat statf${on?' on':''}" role="button" tabindex="0" onclick="setRentEst('${k}')"><div class="sv num"${col?` style="color:${col}"`:''}>${n}</div><div class="sk">${lbl}</div></div>`; }
+function rentPropRowsHTML(k){
+  const pf=rentPortfolio(); const L=(k==='pf_vig'?pf.vig:k==='pf_des'?pf.des:pf.all).slice().sort((a,b)=>a.name.localeCompare(b.name,'es'));
+  if(!L.length) return '<div class="empty">Sin propiedades en este grupo.</div>';
+  return `<div class="section pflist">${L.map(x=>{
+    const est=x.estado==='vigente'?(x.aviso?'<span class="estchip aviso">En aviso</span>':'<span class="estchip on">Alquilada</span>'):(x.pipe?'<span class="estchip off">En pipeline</span>':'<span class="estchip off">Desocupada</span>');
+    const sub=[x.mon==='USD'?'$ USD':'₡ CRC', x.ten&&x.estado==='vigente'?'Inquilino: '+x.ten:'', x.ult?'Último contrato: '+fmtFecha(x.ult):'', x.pipe&&x.etapa?'Etapa: '+x.etapa:''].filter(Boolean).join(' · ');
+    const go=x.pipe?`openPipe(${x.pid})`:`openForm(${x.id})`;
+    return `<div class="pfrow" onclick="${go}"><div><b>${x.name}</b><small>${sub}</small></div>${est}</div>`; }).join('')}</div>`;
 }
 function rentPortfolioHTML(){
   const pf=rentPortfolio();
@@ -3716,9 +3738,9 @@ function rentPortfolioHTML(){
   return `<div class="section" style="margin:4px 0 14px">
     <h3>Portafolio propio <span class="small">propiedades de tu cartera en alquiler · incluye pipeline</span></h3>
     <div class="statstrip" style="margin-bottom:0">
-      <div class="stat"><div class="sv num">${pf.all.length}</div><div class="sk">Propiedades</div></div>
-      <div class="stat"><div class="sv num" style="color:var(--ingreso)">${pf.vig.length}</div><div class="sk">Alquileres vigentes</div></div>
-      <div class="stat"><div class="sv num" style="color:var(--gasto)">${pf.des.length}</div><div class="sk">Desocupadas</div></div>
+      ${rentStatBtn('pf_all',pf.all.length,'Propiedades','')}
+      ${rentStatBtn('pf_vig',pf.vig.length,'Alquileres vigentes','var(--ingreso)')}
+      ${rentStatBtn('pf_des',pf.des.length,'Desocupadas','var(--gasto)')}
     </div>
     ${pf.vig.length?`<div class="monsplit"><span>Colocadas en <b>₡ CRC: ${pf.crcN}</b> (${pCrc}%)</span><span>·</span><span>en <b>$ USD: ${pf.usdN}</b> (${pUsd}%)</span></div>`:''}
   </div>`;
@@ -3743,8 +3765,11 @@ function alqCardBtns(m){
   </div>`;
   return b;
 }
-let RENTQ='', RENTCRIT='todos', RENTMONTH=null, RENTVENC='', RENTAVISO=false;
-function setRentAviso(){RENTAVISO=!RENTAVISO; if(RENTAVISO)RENTVENC=''; renderAlquileres();}
+let RENTQ='', RENTCRIT='todos', RENTMONTH=null, RENTVENC='', RENTAVISO=false, RENTEST='';
+/* Filtro por recuadro: contratos (vig, aviso, can) o portafolio (pf_all, pf_vig, pf_des) */
+function setRentEst(k){ RENTEST=(RENTEST===k||k==='all')?'':k; RENTAVISO=RENTEST==='aviso'; if(RENTEST)RENTVENC=''; renderAlquileres(); if(RENTEST){ const t=document.getElementById('rentListTop'); if(t) t.scrollIntoView({behavior:'smooth',block:'start'}); } }
+function setRentAviso(){ setRentEst('aviso'); }
+const RENTEST_LBL={vig:'Contratos vigentes',aviso:'Contratos en aviso de salida',can:'Contratos cancelados',pf_all:'Propiedades del portafolio',pf_vig:'Propiedades alquiladas',pf_des:'Propiedades desocupadas'};
 function recibirApto(id){
   const m=DATA.find(x=>x.id===id); if(!m||!m.alquiler||m.alquiler.estado!=='aviso'){return;}
   const a=m.alquiler;
@@ -3758,7 +3783,7 @@ function recibirApto(id){
   persist();render();toast(dup?'✓ Apto recibido · contrato cancelado':'✓ Recibido · de vuelta en el pipeline');
 }
 function setRentCrit(c){RENTCRIT=c;renderAlquileres(true);}
-function setRentVenc(k){ RENTVENC=(RENTVENC===k)?'':k; renderAlquileres(); }
+function setRentVenc(k){ RENTVENC=(RENTVENC===k)?'':k; if(RENTVENC){RENTEST='';RENTAVISO=false;} renderAlquileres(); }
 function vencBucket(m){
   if(!(m.tipo==='ingreso'&&m.alquiler&&m.alquiler.estado==='vigente'&&m.alquiler.vencimiento)) return null;
   const today=new Date(); today.setHours(0,0,0,0);
@@ -3775,7 +3800,10 @@ function renderAlquileres(keepFocus){
   const q=(RENTQ||'').trim().toLowerCase();
   let list = all;
   if(RENTVENC) list = list.filter(m=>vencBucket(m)===RENTVENC);
-  if(RENTAVISO) list = list.filter(m=>m.alquiler && m.alquiler.estado==='aviso');
+  if(RENTEST==='aviso') list = list.filter(m=>m.alquiler && m.alquiler.estado==='aviso');
+  if(RENTEST==='vig') list = list.filter(m=>!m.alquiler || (m.alquiler.estado!=='cancelado' && m.alquiler.estado!=='aviso'));
+  if(RENTEST==='can') list = list.filter(m=>m.alquiler && m.alquiler.estado==='cancelado');
+  const pfMode=RENTEST.indexOf('pf_')===0;
   if(RENTMONTH) list = list.filter(m=> RENTMONTH.indexOf('-')>=0 ? mkey(m.fecha)===RENTMONTH : m.fecha.slice(0,4)===RENTMONTH);
   if(q) list = list.filter(m=>{const prop=(m.propiedad||'').toLowerCase();const notes=(m.detalle||'').toLowerCase(); if(RENTCRIT==='propiedad')return prop.indexOf(q)>=0; if(RENTCRIT==='propietario'||RENTCRIT==='inquilino')return notes.indexOf(q)>=0; return prop.indexOf(q)>=0||notes.indexOf(q)>=0;});
   const aviso=all.filter(m=>m.alquiler && m.alquiler.estado==='aviso');
@@ -3812,10 +3840,10 @@ function renderAlquileres(keepFocus){
    ${vencSemaforoHTML()}
    ${rentPortfolioHTML()}
    <div class="statstrip" style="margin-top:4px">
-     <div class="stat"><div class="sv num">${all.length}</div><div class="sk">Contratos</div></div>
-     <div class="stat"><div class="sv num" style="color:var(--ingreso)">${vig.length}</div><div class="sk">Vigentes</div></div>
-     <div class="stat" onclick="setRentAviso()" style="cursor:pointer${RENTAVISO?';outline:2px solid #B5651D;outline-offset:-2px;border-radius:12px':''}"><div class="sv num" style="color:#B5651D">${aviso.length}</div><div class="sk">En aviso</div></div>
-     <div class="stat"><div class="sv num" style="color:var(--gasto)">${can.length}</div><div class="sk">Cancelados</div></div>
+     ${rentStatBtn('all',all.length,'Contratos','')}
+     ${rentStatBtn('vig',vig.length,'Vigentes','var(--ingreso)')}
+     ${rentStatBtn('aviso',aviso.length,'En aviso','#B5651D')}
+     ${rentStatBtn('can',can.length,'Cancelados','var(--gasto)')}
    </div>
    <div class="section">
      <h3>Alquileres <span class="small">contratos y estado</span></h3>
@@ -3834,8 +3862,10 @@ function renderAlquileres(keepFocus){
      </div>
      <button class="pdfbtn" style="margin:6px 0 2px" onclick="printRentReport()">⎙  Generar PDF · cartera de alquileres (incluye IPC)</button>
    </div>
-   ${(q||RENTMONTH)?`<div class="rentres">${list.length} resultado${list.length===1?'':'s'}${RENTMONTH?' · '+rentFiltLabel():''}${q&&RENTCRIT!=='todos'?' · '+RENTCRIT:''}</div>`:''}
-   ${cards}`;
+   <div id="rentListTop"></div>
+   ${RENTEST?`<div class="rentfilt"><span>Mostrando: <b>${RENTEST_LBL[RENTEST]}</b>${pfMode?'':' · '+list.length}</span><button onclick="setRentEst('')">✕ Ver todos</button></div>`:''}
+   ${pfMode?rentPropRowsHTML(RENTEST):`${(q||RENTMONTH)?`<div class="rentres">${list.length} resultado${list.length===1?'':'s'}${RENTMONTH?' · '+rentFiltLabel():''}${q&&RENTCRIT!=='todos'?' · '+RENTCRIT:''}</div>`:''}
+   ${cards}`}`;
   if(keepFocus){var si=document.getElementById('rentSearch'); if(si){si.focus(); var v2=si.value; si.value=''; si.value=v2;}}
 }
 
@@ -4469,6 +4499,7 @@ function renderManual(){
     <ul class="mul">
       <li>Un ingreso de categoría <b>alquiler</b> habilita el contrato: inicio, vencimiento, día de pago, estado, cuota, datos de <b>propietario e inquilino</b> (con cédula) e IBAN.</li>
       <li><b>Estado del contrato:</b> <span class="mok">Vigente</span> · <b style="color:#B5651D">En aviso de salida</b> (el inquilino avisó la salida — ponés la <b>fecha de entrega</b>; sigue contando como activo y sale del semáforo de vencimientos) · <span class="mno">Cancelado</span>. Un recuadro <b>En aviso</b> en la cejilla cuenta y filtra esos contratos.</li>
+      <li><b>Recuadros como filtros:</b> todos los recuadros de Alquileres se pueden tocar. <b>Propiedades</b>, <b>Alquileres vigentes</b> y <b>Desocupadas</b> (Portafolio propio) muestran la lista de esas propiedades con su estado, moneda e inquilino o fecha del último contrato; tocá una para abrir su contrato o su ficha del pipeline. <b>Vigentes</b>, <b>En aviso</b> y <b>Cancelados</b> filtran las tarjetas de contratos; <b>Contratos</b> o <b>✕ Ver todos</b> quitan el filtro. Volvé a tocar el mismo recuadro para quitarlo.</li>
       <li><b>Recibí el apartamento:</b> en un contrato «En aviso» tocás <b>✓ Recibí el apartamento</b> (antes o después de la fecha) → el contrato pasa a <b>Cancelado</b> y la propiedad <b>vuelve sola al Pipeline</b> para volver a gestionarla, heredando corredor, colocación y precio. El historial se conserva. Si el dueño no te da la correduría de nuevo, la <b>borrás del Pipeline</b>.</li>
       <li><b>Botones de cada tarjeta:</b> ⎙ Ficha resumen · 📄 Gestión · 🏆 Desempeño (los de reporte aparecen según haya citas o cierre) · menú <b>⋯</b> con ⌂ Historial y 🧾 Recibo de pago.</li>
       <li><b>Ficha PDF:</b> contrato, cuota, cédulas, IBAN, aumento por IPC, fotos de inspección (6 por página) y checklist. Solo para tu portafolio (no en "De colega").</li>
