@@ -3731,7 +3731,7 @@ function rentPortfolio(){
   rentList().forEach(m=>{ if(m.coloc==='colega')return; const k=propKey(m.propiedad); if(!k)return;
     if(props[k]){ const o=props[k]; const nm=(m.propiedad||'').trim(); if(nm&&nm!==o.name&&o.alias.indexOf(nm)<0) o.alias.push(nm); return; }
     const a=m.alquiler||{};
-    props[k]={name:(m.propiedad||'').trim(),alias:[],estado:a.estado==='cancelado'?'desocupada':'vigente',mon:(a.cuota&&a.cuotaMon)?a.cuotaMon:m.moneda,id:m.id,ult:a.estado==='cancelado'?(a.salida?'Entregada el '+fmtFecha(a.salida):'Contrato cancelado (comisión de '+fmtFecha(m.fecha)+')'):'',sinDatos:!m.alquiler||!m.alquiler.estado,aviso:a.estado==='aviso',ten:a.tenName||''};
+    props[k]={name:(m.propiedad||'').trim(),alias:[],estado:a.estado==='cancelado'?'desocupada':'vigente',mon:(a.cuota&&a.cuotaMon)?a.cuotaMon:m.moneda,id:m.id,ult:a.estado==='cancelado'?((a.salida||a.cancelado)?'Entregada el '+fmtFecha(a.salida||a.cancelado):'Contrato cancelado (comisión de '+fmtFecha(m.fecha)+')'):'',sinDatos:!m.alquiler||!m.alquiler.estado,aviso:a.estado==='aviso',ten:a.tenName||''};
   });
   PIPE.forEach(p=>{ if(!/alquiler/i.test(p.concepto||''))return; if(p.coloc==='colega')return; const k=propKey(p.propiedad); if(!k)return;
     if(props[k]){ if(props[k].estado==='desocupada'){ props[k].enPipe=true; props[k].pid=p.id; } return; }
@@ -3755,7 +3755,7 @@ function rentAudit(){
     const otros=[...new Set(L.map(m=>(m.propiedad||'').trim()).filter(n=>n&&n!==ln))];
     if(otros.length) out.push({t:'nombre',ord:3,tit:ln,txt:'También está registrada como «'+otros.join('», «')+'». Unificá el nombre para que todos los reportes la traten como una sola propiedad.',btn:`<button onclick="rentUnify('${encodeURIComponent(JSON.stringify(otros))}','${encodeURIComponent(ln)}')">Unificar nombre</button>`});
     // 2) cancelado sin fecha de entrega y colocado hace menos de un año
-    if(est(last)==='cancelado'&&!(last.alquiler.salida)&&days(last.fecha)<365) out.push({t:'cancel',ord:1,tit:ln,txt:'Marcada como cancelada sin fecha de entrega, colocada hace '+Math.round(days(last.fecha)/30)+' meses ('+fmtFecha(last.fecha)+'). Si sigue alquilada, cambiá el estado a Vigente; si se fue, poné la fecha de entrega.',btn:`<button onclick="openForm(${last.id})">Abrir contrato</button>`});
+    if(est(last)==='cancelado'&&!(last.alquiler.salida||last.alquiler.cancelado)&&days(last.fecha)<365) out.push({t:'cancel',ord:1,tit:ln,txt:'Marcada como cancelada sin fecha de entrega, colocada hace '+Math.round(days(last.fecha)/30)+' meses ('+fmtFecha(last.fecha)+'). Si sigue alquilada, cambiá el estado a Vigente; si se fue, poné la fecha de entrega.',btn:`<button onclick="openForm(${last.id})">Abrir contrato</button>`});
     // 3) más de un contrato sin cancelar
     const act=L.filter(m=>est(m)!=='cancelado'); if(act.length>1) out.push({t:'doble',ord:4,tit:ln,txt:act.length+' contratos sin cancelar ('+act.map(m=>fmtFecha(m.fecha)).join(', ')+'). Si uno reemplazó al otro, cancelá el viejo; si son unidades distintas, poneles nombres distintos.',btn:`<button onclick="openForm(${act[0].id})">Abrir el más viejo</button>`});
     // 4) sin estado ni fechas
