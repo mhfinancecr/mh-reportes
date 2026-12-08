@@ -1315,7 +1315,7 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
   .dist .dstep .dt small{font-size:12px;color:var(--lbl3);line-height:1.35}
   .dist .dstep .da{text-align:right;font-weight:700;font-size:16px;white-space:nowrap;color:var(--lbl)}
   .dist .dstep .da small{display:block;font-size:12px;font-weight:500;color:var(--lbl3)}
-  .dist .dhint{font-size:12.5px;color:var(--lbl3);margin:10px 0 0;line-height:1.45}
+  .dist .dhint,.dd .dhint,.pflist .dhint{font-size:12.5px;color:var(--lbl3);margin:10px 0 0;line-height:1.45}
   .dist .dmap{display:grid;gap:0}
   .dist .dmap>div{display:flex;flex-direction:column;gap:2px;padding:10px 0;border-bottom:1px solid var(--sep)}
   .dist .dmap b{font-size:14.5px;font-weight:600}
@@ -1387,6 +1387,57 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
   .admtgl{border:1px solid var(--sep);background:var(--card);color:var(--lbl2);font-size:11.5px;font-weight:600;border-radius:999px;padding:4px 10px;white-space:nowrap}
   .admtgl.no{background:rgba(142,142,147,.14);color:var(--lbl3);border-color:transparent}
   .admtgl.venc{background:rgba(185,138,47,.14);color:#8A6420;border-color:transparent}
+  .dist .dreg{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+  .dist .dreg small{font-size:12px;color:var(--lbl3)}
+  .dist .dreg.ok{flex-direction:row;align-items:center;justify-content:space-between;background:rgba(21,128,90,.1);border-radius:12px;padding:10px 12px;color:#15805A;font-weight:600;font-size:14px}
+  .dist .dreg.ok button{border:none;background:transparent;color:var(--tint);font-weight:600}
+  .dist .dbtn{border:none;background:var(--tint);color:#fff;font-weight:600;font-size:15px;border-radius:12px;padding:12px 14px;width:100%}
+  .dist .sd3{grid-template-columns:repeat(3,1fr)}
+  @media (max-width:520px){ .dist .sd3{grid-template-columns:1fr} }
+  .dist .sdrow,.dist .mvrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--sep)}
+  .dist .sdrow:last-child,.dist .mvrow:last-child{border-bottom:none}
+  .dist .sdrow b,.dist .mvrow b{display:block;font-size:14px;font-weight:600}
+  .dist .sdrow small,.dist .mvrow small{display:block;font-size:12px;color:var(--lbl3);margin-top:2px}
+  .dist .sdr{display:flex;align-items:center;gap:8px;flex:0 0 auto;text-align:right}
+  .dist .sdr .num{font-weight:700;font-size:15px}
+  .dist .sdr .num small{font-weight:500}
+  .dist .sdr button{border:none;background:var(--tint-soft);color:var(--tint);font-weight:600;font-size:12px;border-radius:999px;padding:5px 10px;white-space:nowrap}
+  .dist .sdr button.x{background:transparent;color:var(--lbl3);font-size:14px;padding:4px}
+  .dist .dform select{width:100%;background:var(--fillg);border:none;border-radius:10px;padding:10px 12px;font-size:15px;color:var(--lbl)}
+  .dd .dmes{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+  .dd .dmes select{background:var(--fillg);border:none;border-radius:10px;padding:8px 12px;font-size:15px;font-weight:600;color:var(--lbl)}
+  .dd .dmes small{color:var(--lbl3);font-size:13px}
+  .dd .statstrip{grid-template-columns:repeat(4,1fr)}
+  @media (max-width:520px){ .dd .statstrip{grid-template-columns:repeat(2,1fr)} }
+  .ddrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--sep);cursor:pointer}
+  .ddrow:last-child{border-bottom:none}
+  .ddrow.on{background:var(--tint-soft);margin:0 -16px;padding:12px 16px}
+  .ddrow b{display:block;font-size:15px;font-weight:600}
+  .ddrow small{display:block;font-size:12.5px;color:var(--lbl3);margin-top:2px}
+  .ddtags{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:0 0 auto}
+  .ddst{font-size:11.5px;font-weight:600;border-radius:999px;padding:3px 9px;white-space:nowrap;background:var(--fillg);color:var(--lbl2)}
+  .ddst.sin{background:rgba(184,81,56,.12);color:#B85138}
+  .ddst.inc{background:rgba(185,138,47,.16);color:#8A6420}
+  .ddst.ok,.ddst.r0{background:rgba(21,128,90,.12);color:#15805A}
+  .ddst.r1{background:rgba(185,138,47,.16);color:#8A6420}
+  .ddst.r2{background:rgba(184,81,56,.14);color:#B85138}
+  .dd .dform{display:flex;flex-direction:column;gap:10px}
+  .dd .dform label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--lbl2);font-weight:500}
+  .dd .dform input,.dd .dform select,.dd .dform textarea{background:var(--fillg);border:none;border-radius:10px;padding:10px 12px;font-size:15px;color:var(--lbl);font-family:inherit}
+  .dd .drow2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media (max-width:520px){ .dd .drow2{grid-template-columns:1fr} }
+  .dd .dck{flex-direction:row!important;align-items:center;gap:8px!important;font-size:14px!important;color:var(--lbl)!important}
+  .ddblk{border-top:1px solid var(--sep);padding-top:10px;display:flex;flex-direction:column;gap:10px}
+  .ddbt{font-size:13px;font-weight:700;color:var(--lbl);text-transform:none}
+  .ddsum{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+  .ddrisk{font-size:13px;font-weight:700;border-radius:999px;padding:4px 12px}
+  .ddfal{font-size:12.5px;color:#8A6420}
+  .ddok{font-size:12.5px;color:#15805A;font-weight:600}
+  .ddr{margin:4px 0 8px 18px;padding:0;font-size:13px;color:var(--lbl2)}
+  .ddwarn{background:rgba(184,81,56,.1);color:#B85138;border-radius:10px;padding:10px 12px;font-size:13px;margin:0}
+  .dd .dbtn{border:none;background:var(--tint);color:#fff;font-weight:600;font-size:15px;border-radius:12px;padding:12px 14px;width:100%}
+  .dd .dbtn.sec{background:var(--fillg);color:var(--tint)}
+  .dd .dcfg summary{font-size:14px;font-weight:600;color:var(--tint);cursor:pointer;padding:4px 0 10px}
   .dist .dcfg{margin-top:12px;border-top:1px solid var(--sep);padding-top:10px}
   .dist .dcfg summary{font-size:14px;font-weight:600;color:var(--tint);cursor:pointer;padding:4px 0 10px}
   [data-theme="dark"] .dist .dtag.usd{color:#4CC38A}
@@ -2325,9 +2376,9 @@ const NAVGROUPS=[
   ['finanzas','Finanzas',['resumen','movimientos','reportes','forecast','historico']],
   ['negocio','Negocio',['pipeline','citas','embudo']],
   ['alquileres','Alquileres',['alquileres']],
-  ['mas','Más',['cuentas','coaching','asistente','ajustes','manual']]
+  ['mas','Más',['cuentas','cumplimiento','coaching','asistente','ajustes','manual']]
 ];
-const SUBLABEL={cuentas:'Cuentas',hoy:'Hoy',ejecutivo:'Ejecutivo',resumen:'Resumen',graficos:'Gráficos',movimientos:'Movim.',reportes:'Reportes',forecast:'Forecast',historico:'Histórico',pipeline:'Pipeline',citas:'Citas',embudo:'Marketing',coaching:'Coaching',asistente:'Asistente',ajustes:'Ajustes',manual:'Manual'};
+const SUBLABEL={cuentas:'Cuentas',cumplimiento:'Cumplimiento',hoy:'Hoy',ejecutivo:'Ejecutivo',resumen:'Resumen',graficos:'Gráficos',movimientos:'Movim.',reportes:'Reportes',forecast:'Forecast',historico:'Histórico',pipeline:'Pipeline',citas:'Citas',embudo:'Marketing',coaching:'Coaching',asistente:'Asistente',ajustes:'Ajustes',manual:'Manual'};
 const SCREENGROUP={}; NAVGROUPS.forEach(g=>g[2].forEach(s=>SCREENGROUP[s]=g[0]));
 const LASTSCREEN={hoy:'hoy',finanzas:'resumen',negocio:'pipeline',alquileres:'alquileres',mas:'coaching'};
 const SCREEN_ALIAS={ejecutivo:'hoy',graficos:'reportes'}; // pantallas consolidadas
@@ -2359,6 +2410,7 @@ function render(){
   else if(CURRENT==='citas') renderCitas();
   else if(CURRENT==='embudo') renderEmbudo();
   else if(CURRENT==='cuentas') renderCuentas();
+  else if(CURRENT==='cumplimiento') renderCumplimiento();
   else if(CURRENT==='coaching') renderCoaching();
   else if(CURRENT==='asistente') renderAsistente();
   else if(CURRENT==='manual') renderManual();
@@ -2621,7 +2673,7 @@ function renderResumen(){
 const COLOC_NAMES={propia:'Propia · solo',comp:'Propia · 50/50',colega:'De colega'};
 function colocPropMap(){
   const map={};
-  DATA.forEach(x=>{ if(x.tipo==='ingreso'&&(x.coloc==='comp'||x.coloc==='colega')){const p=(x.propiedad||'').trim().toLowerCase(); if(p)map[p]=x.coloc;} });
+  DATA.forEach(x=>{ if(x.tipo==='ingreso'&&(x.coloc==='comp'||x.coloc==='colega')){const p=propKey(x.propiedad); if(p)map[p]=x.coloc;} });
   return map;
 }
 function colocBreak(list){
@@ -2630,7 +2682,7 @@ function colocBreak(list){
   const lcmap={}; DATA.forEach(x=>{ if(x.tipo==='ingreso'&&(x.coloc==='comp'||x.coloc==='colega')) lcmap[x.lid||x.id]=x.coloc; });
   list.forEach(m=>{if(m.virt)return;
     let c=(m.coloc==='comp'||m.coloc==='colega')?m.coloc:'propia';
-    if(m.tipo==='gasto'&&c==='propia'){ if(m.lid&&lcmap[m.lid])c=lcmap[m.lid]; else {const p=(m.propiedad||'').trim().toLowerCase(); if(p&&pmap[p])c=pmap[p];} }
+    if(m.tipo==='gasto'&&c==='propia'){ if(m.lid&&lcmap[m.lid])c=lcmap[m.lid]; else {const p=propKey(m.propiedad); if(p&&pmap[p])c=pmap[p];} }
     if(m.tipo==='ingreso'){r[c].n++; r[c].i+=crc(m); totI+=crc(m);}
     else { if(/^Pago de comisiones/i.test(m.categoria)) r[c].gc+=crc(m); else r[c].go+=crc(m); }});
   return {r,totI};
@@ -2662,19 +2714,19 @@ function findLinkedGasto(rec,pred,pK,creating){
   if(!creating){
     let r=DATA.find(x=>base(x)&&x.lid&&x.lid===rec.lid);
     if(r) return r;
-    return DATA.find(x=>base(x)&&!x.lid&&((pK&&(x.propiedad||'').trim().toLowerCase()===pK&&dayGap(x.fecha,rec.fecha)<=60)||(!pK&&x.fecha===rec.fecha)))||null;
+    return DATA.find(x=>base(x)&&!x.lid&&((pK&&propKey(x.propiedad)===pK&&dayGap(x.fecha,rec.fecha)<=60)||(!pK&&x.fecha===rec.fecha)))||null;
   }
-  return DATA.find(x=>base(x)&&!x.lid&&pK&&(x.propiedad||'').trim().toLowerCase()===pK&&dayGap(x.fecha,rec.fecha)<=60)||null;
+  return DATA.find(x=>base(x)&&!x.lid&&pK&&propKey(x.propiedad)===pK&&dayGap(x.fecha,rec.fecha)<=60)||null;
 }
 function corrBreak(list){
   const map={};
   const pmap={}, lmap={};
-  DATA.forEach(x=>{ if(x.tipo==='ingreso'&&(x.corredor||'').trim()){ const cn=x.corredor.trim(); const p=(x.propiedad||'').trim().toLowerCase(); if(p)pmap[p]=cn; lmap[x.lid||x.id]=cn; } });
+  DATA.forEach(x=>{ if(x.tipo==='ingreso'&&(x.corredor||'').trim()){ const cn=x.corredor.trim(); const p=propKey(x.propiedad); if(p)pmap[p]=cn; lmap[x.lid||x.id]=cn; } });
   list.forEach(m=>{ if(m.virt)return;
     let c=(m.corredor||'').trim();
     if(!c&&m.tipo==='gasto'){
       if(m.lid&&lmap[m.lid])c=lmap[m.lid];
-      else{const p=(m.propiedad||'').trim().toLowerCase(); if(p&&pmap[p])c=pmap[p];}
+      else{const p=propKey(m.propiedad); if(p&&pmap[p])c=pmap[p];}
     }
     if(!c)return; const k=c.toLowerCase();
     if(!map[k])map[k]={name:c,n:0,i:0,gc:0,giva:0};
@@ -2842,7 +2894,12 @@ function distIngresosMes(mk){
 function distEstado(mk,tc){
   const d=distCfg(), meta=ahoFondoMeta();
   let fC, fU, est=false;
-  if(d.fC!=null||d.fU!=null){ fC=+d.fC||0; fU=+d.fU||0; }
+  if(ctaTracked('mm_crc1')||ctaTracked('bac_usd')){ // saldos reales al cierre del mes anterior
+    const y=+mk.slice(0,4), mo=+mk.slice(5,7); const prev=new Date(y,mo-1,0); const h=prev.getFullYear()+'-'+String(prev.getMonth()+1).padStart(2,'0')+'-'+String(prev.getDate()).padStart(2,'0');
+    // los repartos registrados en el mes no se cuentan aquí: el cálculo los vuelve a sumar en orden
+    fC=ctaSaldo('mm_crc1',h); fU=ctaSaldo('bac_usd',h); est='real';
+  }
+  else if(d.fC!=null||d.fU!=null){ fC=+d.fC||0; fU=+d.fU||0; }
   else { // estimado: lo que deberías llevar apartado hasta el mes anterior, primero en ₡ hasta 3 meses
     est=true; const cy=+mk.slice(0,4), pm=distPrevMk(mk);
     const fon=(+pm.slice(0,4)===cy)?ahoAnio(cy,pm).fon:0;
@@ -2974,12 +3031,12 @@ function distCalc(){
     const rec=distNum(DIST.rec)*k, col=distNum(DIST.col)*k;
     if(!rec){ out.innerHTML='<p class="dhint">Escribí cuánto te entró para ver cuánto mandar a cada cuenta.</p>'; return; }
     const tuyo=Math.max(0,rec-col), iva=DIST.fact?tuyo*0.13/1.13:0;
-    R=distSplit({rec,iva,col,ref:0,mon:mm},S,tc);
+    R=distSplit({rec,iva,col,ref:0,mon:mm},S,tc); R.recU=rec; DIST.plan={R,tc,mon:mm,ing:'man',nombre:'Monto manual'};
     const fm=mm==='CRC'?(n=>fmtCRC(Math.round(n*tc))):usd;
     info={mon:mm,colMon:mm,refMon:mm,titulo:'Tu parte neta',sub:'recibido '+fm(rec)+(col?' − colega '+fm(col):'')+(iva?' − IVA '+fm(iva):'')+(items.length?' · después de las '+items.length+' comisiones ya registradas este mes':'')};
   } else if(DIST.sel==='all'){
     if(!items.length){ out.innerHTML=''; return; }
-    R=items.reduce((a,it)=>distAdd(a,it.r),{}); R.fC=S.fC; R.fU=S.fU;
+    R=items.reduce((a,it)=>distAdd(a,it.r),{}); R.fC=S.fC; R.fU=S.fU; DIST.plan=null;
     const rec=items.reduce((a,it)=>a+it.x.rec,0);
     const ms=new Set(items.map(it=>it.x.mon)), cs=new Set(items.filter(it=>it.x.col>0.5).map(it=>it.x.colMon)), rs=new Set(items.filter(it=>it.x.ref>0.5).map(it=>it.x.refMon));
     const u=st=>st.size===1?[...st][0]:(st.size?'mix':'USD');
@@ -2987,13 +3044,253 @@ function distCalc(){
   } else {
     const it=items.find(i=>String(i.m.id)===String(DIST.sel))||items[items.length-1];
     if(!it){ out.innerHTML=''; return; }
-    R=it.r; const x=it.x;
+    R=it.r; const x=it.x; R.recU=x.rec; DIST.plan={R,tc,mon:x.mon,ing:it.m.id,nombre:x.nombre};
     info={mon:x.mon,colMon:x.colMon,refMon:x.refMon,titulo:'Tu parte neta · '+x.nombre+(x.mon==='CRC'?' · cobrada en colones':' · cobrada en dólares'),sub:(f=>'cobrado '+f(x.rec)+(x.col?' − colega '+f(x.col):'')+(x.ref?' − referido '+f(x.ref):'')+(x.iva?' − IVA '+f(x.iva):''))(x.mon==='CRC'?(n=>fmtCRC(Math.round(n*tc))):usd),corredor:x.corredor,refNombre:x.refNombre,crcNote:x.mon!=='USD'?'Cobrada en colones: todo se queda en colones, incluido el ahorro. No hace falta comprar dólares.':(x.colMon==='CRC'?'La comisión al colega está registrada en colones: hay que convertir esa parte para pagarle.':'')};
   }
   R.meta=S.meta; info.opIni=opIni; info.mesTxt=fmtMesAno(mk);
   const gNeg=distGastoNegocioMes(mk);
   R.opNote='Presupuesto '+fmtCRC(opIni)+'/mes · registrado en '+fmtMesAno(mk)+': '+fmtCRC(Math.round(gNeg))+'.';
-  out.innerHTML=distStepsHTML(R,tc,info);
+  const hecho=DIST.plan&&DIST.plan.ing!=='man'&&(distCfg().hechos||{})[DIST.plan.ing];
+  const regBtn=DIST.sel==='all'?'<p class="dhint">Para registrar en tus saldos, abrí cada comisión y registrala por separado.</p>'
+    :hecho?`<div class="dreg ok"><span>✓ Reparto registrado el ${fmtFecha(hecho)}</span><button onclick="distDeshacer('${DIST.plan.ing}')">Deshacer</button></div>`
+    :`<div class="dreg"><button class="dbtn" onclick="distRegistrar()">✓ Ya lo hice: registrar en mis saldos</button><small>Crea los movimientos de cada paso con el tipo de cambio al que vendiste.</small></div>`;
+  out.innerHTML=distStepsHTML(R,tc,info)+regBtn;
+}
+/* ---------- Saldos y movimientos reales de las cuentas (Más → Cuentas) ----------
+   SET.ctaMov: [{id,f,de,a,mDe,mA,tc,tipo,ing,nota}]  de/a = clave de cuenta (DIST_ACC) o 'ext' (afuera).
+     mDe = monto que sale, en la moneda de la cuenta «de»; mA = monto que entra, en la moneda de la cuenta «a».
+   SET.ctaIni: {clave:{monto,f}}  saldo real a una fecha (Ajustar saldo); los movimientos anteriores a esa fecha no cuentan.
+   SET.dist.hechos: {idIngreso:fecha} repartos ya registrados. */
+const ACC_USD=new Set(['mm_usd1','mm_usd2','bac_usd','pr_mhf_usd']);
+function accCur(k){ return k==='ext'?null:(ACC_USD.has(k)?'USD':'CRC'); }
+function accName(k){ if(k==='ext') return 'Afuera'; const a=DIST_ACC.find(x=>x[0]===k); return a?a[1]:k; }
+function ctaMovs(){ return SET.ctaMov||(SET.ctaMov=[]); }
+function ctaIni(){ return SET.ctaIni||(SET.ctaIni={}); }
+function ctaTracked(k){ return !!ctaIni()[k] || ctaMovs().some(m=>m.de===k||m.a===k); }
+function ctaSaldo(k,hasta){ // saldo al final del día «hasta» (incluido); sin «hasta», hoy
+  const ini=ctaIni()[k]; let s=ini?+ini.monto||0:0; const desde=ini?ini.f:'';
+  ctaMovs().forEach(m=>{ if(hasta&&m.f>hasta) return; if(desde&&m.f<desde) return; if(m.a===k) s+=+m.mA||0; if(m.de===k) s-=+m.mDe||0; });
+  return s;
+}
+function fmtAcc(k,n){ return accCur(k)==='USD'?fmtUSD(n):fmtCRC(Math.round(n)); }
+function ctaAddMov(m){ m.id=m.id||Date.now()+Math.floor(Math.random()*1000); m.f=m.f||todayISO(); ctaMovs().push(m); }
+function todayISO(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function ctaDelMov(id){ if(!confirm('¿Borrar este movimiento?')) return; SET.ctaMov=ctaMovs().filter(m=>m.id!==id); persist(); renderCuentas(); }
+function ctaAjustar(k){
+  const cur=ctaSaldo(k); const v=prompt('Saldo real hoy en '+accName(k)+' ('+(accCur(k)==='USD'?'US$':'₡')+'):\n\nEscribilo tal como lo ves en el banco. Desde hoy, la app suma y resta tus movimientos a partir de este saldo.', ctaTracked(k)?String(Math.round(cur*100)/100):'');
+  if(v==null) return; const n=distNum(v); ctaIni()[k]={monto:n,f:todayISO()}; persist(); toast('✓ Saldo de '+accName(k)+' actualizado'); renderCuentas();
+}
+/* Registrar el reparto que se está viendo: crea los movimientos de cada paso */
+function distRegistrar(){
+  const P=DIST.plan; if(!P||!P.R) return; const R=P.R, tc=P.tc, enC=P.mon==='CRC';
+  if(!tc){ toast('Poné el tipo de cambio antes de registrar'); return; }
+  let t=tc; if(!enC){ const tcTxt=prompt('Tipo de cambio al que vendiste los dólares (si no vendiste, dejalo igual):', String(tc)); if(tcTxt==null) return; t=distNum(tcTxt)||tc; }
+  const f=todayISO(), ing=P.ing, nota=P.nombre||'Reparto';
+  // montos en $ del plan → movimientos en la moneda de cada cuenta
+  const mv=(a,usd,tipo)=>{ if(!(usd>0.5)) return; const curA=accCur(a);
+    if(enC){ ctaAddMov({f,de:'ext',a,mDe:0,mA:curA==='USD'?usd:usd*tc,tc:curA==='USD'?tc:null,tipo,ing,nota:nota+' (cobrada en ₡)'}); }
+    else { ctaAddMov({f,de:'mm_usd1',a,mDe:usd,mA:curA==='USD'?usd:usd*t,tc:curA==='USD'?null:t,tipo,ing,nota}); } };
+  if(!enC) ctaAddMov({f,de:'ext',a:'mm_usd1',mDe:0,mA:R.recU||0,tipo:'ingreso',ing,nota:nota+' · comisión recibida'});
+  if(!enC&&(R.col+R.ref)>0.5) ctaAddMov({f,de:'mm_usd1',a:'ext',mDe:R.col+R.ref,mA:0,tipo:'pago',ing,nota:nota+' · pago a colega/referido'});
+  mv('pr_gc',R.iva+R.rentaC,'reparto'); mv('pr_mhf_usd',R.rentaU,'reparto');
+  mv('mm_crc1',R.toC,'reparto'); mv('bac_usd',R.toU,'reparto'); mv('mm_crc2',(R.ahC2||0)+(enC?R.colchon:0),'reparto'); mv('mm_usd2',R.largo,'reparto');
+  mv('pr_mhf_crc',R.op,'reparto'); mv('pr_mario',R.pers,'reparto');
+  if(ing&&ing!=='man'){ const d=distCfg(); d.hechos=d.hechos||{}; d.hechos[ing]=f; }
+  persist(); toast('✓ Reparto registrado en tus saldos'); renderCuentas();
+}
+function distDeshacer(ing){
+  if(!confirm('¿Quitar el registro de este reparto? Se borran sus movimientos de los saldos.')) return;
+  SET.ctaMov=ctaMovs().filter(m=>String(m.ing)!==String(ing)); const d=distCfg(); if(d.hechos) delete d.hechos[ing];
+  persist(); toast('Registro quitado'); renderCuentas();
+}
+/* Movimiento manual: traslado, venta de dólares, pago (salida) o depósito (entrada) */
+let CTAF={de:'mm_usd1',a:'pr_mhf_crc',m:'',r:'',f:'',nota:''};
+function ctaSetF(k,v){ CTAF[k]=v; if(k==='de'||k==='a') renderCuentas(); }
+function ctaGuardarMov(){
+  const de=CTAF.de, a=CTAF.a; if(de===a){ toast('Elegí dos cuentas distintas'); return; }
+  const m=distNum(CTAF.m); if(!m){ toast('Escribí el monto'); return; }
+  const cd=accCur(de), ca=accCur(a); let mDe=de==='ext'?0:m, mA=0, tc=null;
+  if(de==='ext'){ mA=m; }
+  else if(a==='ext'){ mA=0; }
+  else if(cd===ca){ mA=m; }
+  else { const r=distNum(CTAF.r); if(!r){ toast('Escribí cuánto entró en '+accName(a)); return; } mA=r; tc=cd==='USD'?r/m:m/r; }
+  ctaAddMov({f:CTAF.f||todayISO(),de,a,mDe,mA,tc,tipo:de==='ext'?'deposito':a==='ext'?'pago':(cd!==ca?'cambio':'traslado'),nota:(CTAF.nota||'').trim()});
+  CTAF.m=''; CTAF.r=''; CTAF.nota=''; persist(); toast('✓ Movimiento guardado'); renderCuentas();
+}
+function ctaTcMes(mk){ // TC promedio al que vendiste dólares en el mes
+  let u=0,c=0; ctaMovs().forEach(m=>{ if(mkey(m.f)!==mk) return; if(accCur(m.de)==='USD'&&accCur(m.a)==='CRC'){ u+=+m.mDe||0; c+=+m.mA||0; } });
+  return u?{tc:c/u,usd:u,crc:c}:null;
+}
+function saldosHTML(){
+  const tc=distTC(), mk=DIST.mk||thisMonth();
+  const anyT=DIST_ACC.some(x=>ctaTracked(x[0]));
+  const val=k=>{ const s=ctaSaldo(k); return accCur(k)==='USD'?s*tc:s; };
+  const meta=ahoFondoMeta();
+  const fondo=val('mm_crc1')+val('bac_usd'), hac=val('pr_gc')+val('pr_mhf_usd'), lp=val('mm_usd2')+val('mm_crc2');
+  const tcm=ctaTcMes(mk);
+  const rows=DIST_ACC.map(([k,n])=>{ const t=ctaTracked(k), ini=ctaIni()[k];
+    return `<div class="sdrow"><div><b>${n}</b><small>${t?(ini?'Saldo real al '+fmtFecha(ini.f)+' ± movimientos':'Solo movimientos registrados (sin saldo inicial)'):'Sin saldo registrado'}</small></div><div class="sdr"><span class="num">${t?fmtAcc(k,ctaSaldo(k)):'—'}</span><button onclick="ctaAjustar('${k}')">${ini?'Ajustar':'Poner saldo'}</button></div></div>`; }).join('');
+  const opt=sel=>['ext'].concat(DIST_ACC.map(x=>x[0])).map(k=>`<option value="${k}"${k===sel?' selected':''}>${k==='ext'?'Afuera (pago o depósito)':accName(k)}</option>`).join('');
+  const cd=accCur(CTAF.de), ca=accCur(CTAF.a), dosMon=CTAF.de!=='ext'&&CTAF.a!=='ext'&&cd!==ca;
+  const movs=ctaMovs().filter(m=>mkey(m.f)===mk).slice().sort((a,b)=>b.f.localeCompare(a.f)||b.id-a.id);
+  const movRow=m=>`<div class="mvrow"><div><b>${accName(m.de)} → ${accName(m.a)}</b><small>${fmtFecha(m.f)}${m.nota?' · '+m.nota:''}${m.tc?' · TC '+(Math.round(m.tc*100)/100):''}</small></div><div class="sdr"><span class="num">${m.de==='ext'?fmtAcc(m.a,m.mA):fmtAcc(m.de,m.mDe)}${m.de!=='ext'&&m.a!=='ext'&&accCur(m.de)!==accCur(m.a)?`<small>→ ${fmtAcc(m.a,m.mA)}</small>`:''}</span><button class="x" onclick="ctaDelMov(${m.id})" aria-label="Borrar">✕</button></div></div>`;
+  return `
+  <div class="section dist">
+    <h3>Saldos <span class="small">${anyT?'según lo que registrás':'empezá poniendo el saldo real de cada cuenta'}</span></h3>
+    ${anyT?`<div class="dsplit sd3"><div><span>Fondo de emergencia</span><b class="num">${fmtCRC(Math.round(fondo))}</b><small>${meta?Math.round(fondo/meta*100)+'% de la meta '+fmtCRC(Math.round(meta)):''}</small></div><div><span>Apartado para Hacienda</span><b class="num">${fmtCRC(Math.round(hac))}</b><small>Gastos contabilidad + MH Finance $</small></div><div><span>Ahorro largo plazo</span><b class="num">${fmtCRC(Math.round(lp))}</b><small>Multimoney $ (2) y ₡ (2)</small></div></div>`:''}
+    ${tcm?`<p class="dhint">En ${fmtMesAno(mk)} vendiste ${fmtUSD(tcm.usd)} a un tipo de cambio promedio de <b>₡${(Math.round(tcm.tc*100)/100).toLocaleString('es-CR')}</b>.</p>`:''}
+    <div class="sdlist">${rows}</div>
+    <p class="dhint">«Poner saldo» toma el saldo real que ves en el banco; desde ahí la app suma los repartos y movimientos que registrás. Cuando el saldo de la app no coincida con el del banco (por gastos con tarjeta, intereses o comisiones), tocá «Ajustar» y escribí el real. Los montos en $ se suman a los totales con el tipo de cambio de hoy.</p>
+  </div>
+  <div class="section dist">
+    <h3>Movimientos <span class="small">${fmtMesAno(mk)}</span></h3>
+    <details class="dcfg" style="margin-top:0;border-top:none;padding-top:0"${CTAF.open?' open':''} ontoggle="CTAF.open=this.open">
+      <summary>+ Registrar un movimiento (traslado, venta de $, pago o depósito)</summary>
+      <div class="dform">
+        <div class="drow2">
+          <label>Sale de<select onchange="ctaSetF('de',this.value)">${opt(CTAF.de)}</select></label>
+          <label>Entra a<select onchange="ctaSetF('a',this.value)">${opt(CTAF.a)}</select></label>
+        </div>
+        <div class="drow2">
+          <label>${CTAF.de==='ext'?'Monto que entra':'Monto que sale'} (${(CTAF.de==='ext'?ca:cd)==='USD'?'US$':'₡'})<input class="num" inputmode="decimal" value="${CTAF.m}" oninput="CTAF.m=this.value"></label>
+          ${dosMon?`<label>Monto que entra (${ca==='USD'?'US$':'₡'})<input class="num" inputmode="decimal" value="${CTAF.r}" oninput="CTAF.r=this.value" placeholder="con eso calculo el TC"></label>`:`<label>Fecha<input type="date" value="${CTAF.f||todayISO()}" onchange="CTAF.f=this.value"></label>`}
+        </div>
+        ${dosMon?`<div class="drow2"><label>Fecha<input type="date" value="${CTAF.f||todayISO()}" onchange="CTAF.f=this.value"></label><label>Nota<input value="${CTAF.nota}" oninput="CTAF.nota=this.value" placeholder="opcional"></label></div>`:`<label>Nota<input value="${CTAF.nota}" oninput="CTAF.nota=this.value" placeholder="opcional · ej. pago IVA noviembre"></label>`}
+        <button class="dbtn" onclick="ctaGuardarMov()">Guardar movimiento</button>
+      </div>
+    </details>
+    ${movs.length?`<div class="mvlist">${movs.map(movRow).join('')}</div>`:'<p class="dhint">Sin movimientos registrados en este mes.</p>'}
+  </div>`;
+}
+/* ---------- Cumplimiento APNFD: debida diligencia por operación (Más → Cumplimiento) ----------
+   Expediente en el propio ingreso: m.dd = {cli:{...}, con:{...}, monto, mon, forma, efectivo, origen, docs:{}, riesgoMan, notas, f, ok}
+   Aplica a ventas (compraventa de inmuebles) y, si lo activás, también a alquileres. Umbral de efectivo configurable (SET.dd.umbral, US$).
+   Es una guía de registro: no reemplaza el manual de cumplimiento ni al oficial de cumplimiento. */
+let DDV={sel:null,y:null,f:'todas'};
+function ddCfg(){ const d=SET.dd||(SET.dd={}); if(d.umbral==null) d.umbral=10000; if(d.alq==null) d.alq=false; return d; }
+function ddOps(y){
+  const c=ddCfg();
+  return DATA.filter(m=>m.tipo==='ingreso'&&!m.virt&&(m.propiedad||'').trim()&&m.coloc!=='colega'&&(!y||m.fecha.slice(0,4)===String(y))&&(/venta/i.test(m.categoria||'')||(c.alq&&(m.alquiler||isAlquilerCat(m.categoria)))))
+    .sort((a,b)=>b.fecha.localeCompare(a.fecha));
+}
+const DD_DOCS=[['id','Identificación vigente verificada'],['fondos','Comprobante del origen de los fondos'],['pers','Personería jurídica (si es sociedad)'],['benef','Beneficiario final identificado (si es sociedad)'],['listas','Revisión en listas de sanciones y de PEP'],['contrato','Contrato u opción firmada']];
+const DD_FORMAS={transf:'Transferencia bancaria',fin:'Crédito / financiamiento bancario',cheque:'Cheque',efectivo:'Efectivo',mixto:'Mixto (incluye efectivo)',cripto:'Criptoactivos',otro:'Otro'};
+function ddOf(m){ const d=m.dd||{}; d.cli=d.cli||{}; d.con=d.con||{}; d.docs=d.docs||{}; return d; }
+function ddPrefill(m){ // datos que ya están en el contrato de alquiler
+  const d=ddOf(m), a=m.alquiler||{};
+  if(!d.cli.nombre&&a.tenName){ d.cli.nombre=a.tenName; d.cli.id=d.cli.id||a.tenCed||''; d.cli.rol='Inquilino'; }
+  if(!d.con.nombre&&a.ownName){ d.con.nombre=a.ownName; d.con.id=d.con.id||a.ownCed||''; d.con.rol='Propietario'; }
+  if(!d.monto){ d.monto=+(m.precioCierre||(a.cuota?a.cuota*12:0))||0; d.mon=m.precioCierre?(m.moneda||'USD'):(a.cuotaMon||'CRC'); }
+  return d;
+}
+function ddUSD(n,mon,m){ return mon==='USD'?+n||0:(+n||0)/((m&&m.tc)||SET.tc||1); }
+function ddRiesgo(m){
+  const d=ddOf(m), c=ddCfg(), r=[]; let lvl=0; const up=v=>{ if(v>lvl) lvl=v; };
+  const ef=ddUSD(d.efectivo,'USD');
+  if(d.cli.pep==='si'||d.con.pep==='si'){ r.push('Persona expuesta políticamente (PEP)'); up(2); }
+  if(ef>=c.umbral){ r.push('Pago en efectivo de '+fmtUSD(ef)+' (umbral '+fmtUSD(c.umbral)+')'); up(2); }
+  else if(ef>0){ r.push('Incluye efectivo'); up(1); }
+  if(d.forma==='cripto'){ r.push('Pago con criptoactivos'); up(2); }
+  if((d.cli.tipo==='jur'&&!d.docs.benef)||(d.con.tipo==='jur'&&!d.docs.benef)){ r.push('Sociedad sin beneficiario final identificado'); up(2); }
+  else if(d.cli.tipo==='jur'||d.con.tipo==='jur'){ r.push('Interviene una persona jurídica'); up(1); }
+  if(d.cli.nac&&!/costa ?rica|costarricense|^cr$/i.test(d.cli.nac)){ r.push('Cliente extranjero ('+d.cli.nac+')'); up(1); }
+  if(!String(d.origen||'').trim()){ r.push('Origen de los fondos sin documentar'); up(1); }
+  if(d.riesgoMan){ lvl={bajo:0,medio:1,alto:2}[d.riesgoMan]; r.push('Nivel asignado a mano'); }
+  return {lvl,txt:['Bajo','Medio','Alto'][lvl],r};
+}
+function ddFaltan(m){
+  const d=ddOf(m), f=[];
+  if(!d.cli.nombre) f.push('nombre del cliente'); if(!d.cli.id) f.push('identificación del cliente');
+  if(!d.cli.pep) f.push('si el cliente es PEP'); if(!d.forma) f.push('forma de pago'); if(!String(d.origen||'').trim()) f.push('origen de los fondos');
+  if(!d.docs.id) f.push('verificar identificación'); if(!d.docs.listas) f.push('revisión en listas');
+  if(d.cli.tipo==='jur'&&!d.docs.benef) f.push('beneficiario final');
+  return f;
+}
+function ddEstado(m){ if(!m.dd) return 'sin'; return ddFaltan(m).length?'inc':'ok'; }
+function ddSel(id){ DDV.sel=(DDV.sel===id)?null:id; renderCumplimiento(); if(DDV.sel){ setTimeout(()=>{ const e=document.getElementById('dded'); if(e) e.scrollIntoView({behavior:'smooth',block:'start'}); },60); } }
+function ddSet(id,path,val){ const m=DATA.find(x=>x.id===id); if(!m) return; const d=m.dd?ddOf(m):ddPrefill(m); m.dd=d;
+  const p=path.split('.'); let o=d; for(let i=0;i<p.length-1;i++){ o[p[i]]=o[p[i]]||{}; o=o[p[i]]; } o[p[p.length-1]]=val; d.f=todayISO(); persist(); }
+function ddSetR(id,path,val){ ddSet(id,path,val); renderCumplimiento(); }
+function ddCfgSet(k,v){ const c=ddCfg(); c[k]=k==='umbral'?(distNum(v)||10000):v; persist(); renderCumplimiento(); }
+function ddEditorHTML(m){
+  const d=m.dd?ddOf(m):ddPrefill(m); const mm=Object.assign({},m,{dd:d}); const R=ddRiesgo(mm), fal=ddFaltan(mm), c=ddCfg(), id=m.id;
+  const inp=(path,val,ph,t)=>`<input ${t?`type="${t}"`:''} value="${String(val==null?'':val).replace(/"/g,'&quot;')}" placeholder="${ph||''}" onchange="ddSet(${id},'${path}',this.value)">`;
+  const sel=(path,val,opts,re)=>`<select onchange="${re?'ddSetR':'ddSet'}(${id},'${path}',this.value)">${opts.map(o=>`<option value="${o[0]}"${String(val||'')===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>`;
+  const persona=(k,tit)=>{ const p=d[k]; return `<div class="ddblk"><div class="ddbt">${tit}</div>
+    <div class="drow2"><label>Nombre o razón social${inp(k+'.nombre',p.nombre,'')}</label><label>Tipo${sel(k+'.tipo',p.tipo,[['fis','Persona física'],['jur','Persona jurídica']],true)}</label></div>
+    <div class="drow2"><label>Identificación (cédula, DIMEX, pasaporte, cédula jurídica)${inp(k+'.id',p.id,'')}</label><label>Nacionalidad / domicilio${inp(k+'.nac',p.nac,'Costa Rica',null)}</label></div>
+    <div class="drow2"><label>Actividad u ocupación${inp(k+'.ocup',p.ocup,'')}</label><label>¿Es PEP?${sel(k+'.pep',p.pep,[['','— sin revisar'],['no','No'],['si','Sí']],true)}</label></div>
+    ${p.tipo==='jur'?`<label>Beneficiario final (persona física dueña o que controla la sociedad)${inp(k+'.benef',p.benef,'Nombre y cédula')}</label>`:''}
+  </div>`; };
+  const rcol=['#15805A','#B98A2F','#B85138'][R.lvl];
+  return `<div class="section dd" id="dded">
+    <h3>Expediente · ${m.propiedad} <span class="small">${fmtFecha(m.fecha)} · ${m.categoria}</span></h3>
+    <div class="ddsum"><span class="ddrisk" style="background:${rcol}1f;color:${rcol}">Riesgo ${R.txt}</span>${fal.length?`<span class="ddfal">Falta: ${fal.join(', ')}</span>`:'<span class="ddok">✓ Expediente completo</span>'}</div>
+    ${R.r.length?`<ul class="ddr">${R.r.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
+    <div class="dform">
+      ${persona('cli','Cliente ('+(m.alquiler?'inquilino':'comprador')+')')}
+      ${persona('con','Contraparte ('+(m.alquiler?'propietario':'vendedor')+')')}
+      <div class="ddblk"><div class="ddbt">La operación</div>
+        <div class="drow2"><label>Monto de la operación${inp('monto',d.monto,'precio de venta o renta anual')}</label><label>Moneda${sel('mon',d.mon||'USD',[['USD','US$'],['CRC','₡']])}</label></div>
+        <div class="drow2"><label>Forma de pago${sel('forma',d.forma,[['','— elegir']].concat(Object.entries(DD_FORMAS)),true)}</label><label>Monto en efectivo (US$)${`<input value="${d.efectivo||''}" placeholder="0" inputmode="decimal" onchange="ddSetR(${id},'efectivo',this.value)">`}</label></div>
+        <label>Origen de los fondos${inp('origen',d.origen,'ej. venta de otra propiedad, ahorros, crédito del Banco X')}</label>
+      </div>
+      <div class="ddblk"><div class="ddbt">Documentos y verificaciones</div>
+        ${DD_DOCS.map(([k,l])=>`<label class="dck"><input type="checkbox" ${d.docs[k]?'checked':''} onchange="ddSetR(${id},'docs.${k}',this.checked)"> ${l}</label>`).join('')}
+      </div>
+      <div class="ddblk"><div class="ddbt">Evaluación</div>
+        <div class="drow2"><label>Nivel de riesgo${sel('riesgoMan',d.riesgoMan,[['','Automático ('+['bajo','medio','alto'][ddRiesgo(Object.assign({},m,{dd:Object.assign({},d,{riesgoMan:''})})).lvl]+')'],['bajo','Bajo'],['medio','Medio'],['alto','Alto']],true)}</label><label>Revisado el${inp('f',d.f||todayISO(),'',"date")}</label></div>
+        <label>Notas (señales de alerta, decisiones, a quién se consultó)<textarea rows="3" onchange="ddSet(${id},'notas',this.value)">${(d.notas||'').replace(/</g,'&lt;')}</textarea></label>
+      </div>
+      ${ddUSD(d.efectivo,'USD')>=c.umbral?`<p class="ddwarn">Pago en efectivo igual o mayor a ${fmtUSD(c.umbral)}: revisá con tu oficial de cumplimiento si corresponde registrarlo o reportarlo según el Acuerdo SUGEF 13-19.</p>`:''}
+      <div class="drow2"><button class="dbtn" onclick="ddPDF(${id})">⎙ Expediente PDF</button><button class="dbtn sec" onclick="ddSel(${id})">Cerrar</button></div>
+    </div>
+  </div>`;
+}
+function renderCumplimiento(){
+  const c=ddCfg(); const yNow=new Date().getFullYear(); if(DDV.y==null) DDV.y=yNow;
+  const ops=ddOps(DDV.y==='todos'?null:DDV.y);
+  const cnt={sin:0,inc:0,ok:0,alto:0}; ops.forEach(m=>{ cnt[ddEstado(m)]++; if(m.dd&&ddRiesgo(m).lvl===2) cnt.alto++; });
+  const L=ops.filter(m=>DDV.f==='todas'||(DDV.f==='alto'?(m.dd&&ddRiesgo(m).lvl===2):ddEstado(m)===DDV.f));
+  const years=[...new Set(DATA.filter(m=>m.tipo==='ingreso').map(m=>m.fecha.slice(0,4)))].sort().reverse();
+  const stl={sin:'Sin expediente',inc:'Incompleto',ok:'Completo'};
+  const row=m=>{ const e=ddEstado(m), R=m.dd?ddRiesgo(m):null;
+    return `<div class="ddrow${DDV.sel===m.id?' on':''}" onclick="ddSel(${m.id})"><div><b>${m.propiedad}</b><small>${fmtFecha(m.fecha)} · ${m.categoria}${m.dd&&m.dd.cli&&m.dd.cli.nombre?' · '+m.dd.cli.nombre:''}</small></div><div class="ddtags"><span class="ddst ${e}">${stl[e]}</span>${R?`<span class="ddst r${R.lvl}">Riesgo ${R.txt.toLowerCase()}</span>`:''}</div></div>`; };
+  const fb=(k,n,l)=>`<div class="stat statf${DDV.f===k?' on':''}" onclick="DDV.f=DDV.f==='${k}'?'todas':'${k}';renderCumplimiento()"><div class="sv num">${n}</div><div class="sk">${l}</div></div>`;
+  const ed=DDV.sel?DATA.find(x=>x.id===DDV.sel):null;
+  document.getElementById('view').innerHTML=`
+  <div class="section dd">
+    <h3>Debida diligencia <span class="small">APNFD · Ley 7786, art. 15 bis</span></h3>
+    <div class="dmes"><select onchange="DDV.y=this.value==='todos'?'todos':+this.value;DDV.sel=null;renderCumplimiento()">${['todos'].concat(years).map(y=>`<option value="${y}"${String(DDV.y)===String(y)?' selected':''}>${y==='todos'?'Todos los años':y}</option>`).join('')}</select><small>${ops.length} ${ops.length===1?'operación':'operaciones'}${c.alq?' (ventas y alquileres)':' de venta'}</small></div>
+    <div class="statstrip">${fb('sin',cnt.sin,'Sin expediente')}${fb('inc',cnt.inc,'Incompletos')}${fb('ok',cnt.ok,'Completos')}${fb('alto',cnt.alto,'Riesgo alto')}</div>
+  </div>
+  ${ed?ddEditorHTML(ed):''}
+  <div class="section dd">
+    ${L.length?L.map(row).join(''):'<div class="empty">No hay operaciones en este grupo.</div>'}
+  </div>
+  <div class="section dd">
+    <details class="dcfg" style="margin-top:0;border-top:none;padding-top:0"><summary>Ajustes de cumplimiento</summary>
+      <div class="dform">
+        <div class="drow2"><label>Umbral de efectivo (US$)<input class="num" inputmode="decimal" value="${c.umbral}" onchange="ddCfgSet('umbral',this.value)"></label>
+        <label>¿Incluir alquileres?<select onchange="ddCfgSet('alq',this.value==='si')"><option value="no"${c.alq?'':' selected'}>No, solo ventas</option><option value="si"${c.alq?' selected':''}>Sí, también alquileres</option></select></label></div>
+      </div>
+    </details>
+    <p class="dhint">Cada operación de compraventa en la que intervenís lleva su expediente: quiénes son las partes, si alguna es PEP, quién es el beneficiario final si es una sociedad, de dónde salen los fondos y cómo se paga, con los documentos que revisaste. La app calcula un nivel de riesgo y te avisa si el efectivo llega al umbral. Es una guía para ordenar tu registro: los criterios y plazos que aplican son los de tu manual de cumplimiento y la normativa SUGEF vigente; confirmalos con tu oficial de cumplimiento. El expediente queda en tus respaldos .json.</p>
+  </div>`;
+}
+function ddPDF(id){
+  const m=DATA.find(x=>x.id===id); if(!m) return; const d=m.dd?ddOf(m):ddPrefill(m); const mm=Object.assign({},m,{dd:d}); const R=ddRiesgo(mm), fal=ddFaltan(mm);
+  const row=(l,v)=>'<tr><td class="fl">'+l+'</td><td class="fv">'+(v?String(v).replace(/</g,'&lt;'):'—')+'</td></tr>';
+  const per=p=>'<table class="ftbl">'+row('Nombre o razón social',p.nombre)+row('Tipo',p.tipo==='jur'?'Persona jurídica':'Persona física')+row('Identificación',p.id)+row('Nacionalidad / domicilio',p.nac)+row('Actividad u ocupación',p.ocup)+row('¿PEP?',p.pep==='si'?'Sí':p.pep==='no'?'No':'Sin revisar')+(p.tipo==='jur'?row('Beneficiario final',p.benef):'')+'</table>';
+  const S=bizSecMaker();
+  const inner=bizHead('Cumplimiento APNFD','Expediente de debida diligencia',m.propiedad+' · '+fmtFecha(m.fecha))
+    +S('Operación')+'<table class="ftbl">'+row('Tipo',m.categoria)+row('Monto',d.monto?(d.mon==='CRC'?fmtCRC(d.monto):fmtUSD(+d.monto)):'')+row('Forma de pago',DD_FORMAS[d.forma]||'')+row('Monto en efectivo',d.efectivo?fmtUSD(+d.efectivo):'Ninguno')+row('Origen de los fondos',d.origen)+'</table>'
+    +S('Cliente ('+(m.alquiler?'inquilino':'comprador')+')')+per(d.cli)
+    +S('Contraparte ('+(m.alquiler?'propietario':'vendedor')+')')+per(d.con)
+    +S('Documentos y verificaciones')+'<table class="ftbl">'+DD_DOCS.map(([k,l])=>row(l,d.docs[k]?'✓ Sí':'No')).join('')+'</table>'
+    +S('Evaluación')+'<table class="ftbl">'+row('Nivel de riesgo',R.txt)+row('Factores',R.r.join(' · ')||'Ninguno')+row('Pendiente',fal.join(', ')||'Nada: expediente completo')+row('Revisado el',d.f?fmtFecha(d.f):'')+row('Notas',d.notas)+'</table>'
+    +bizFoot('Expediente de debida diligencia','Confidencial · uso interno');
+  bizPrint('Debida diligencia '+m.propiedad,inner);
 }
 function renderCuentas(){
   const c=ahoCfg(), d=distCfg(); if(DIST.tc==null) DIST.tc=SET.tc||'';
@@ -3004,7 +3301,8 @@ function renderCuentas(){
   if(DIST.sel!=='man'&&DIST.sel!=='all'&&!L.some(m=>String(m.id)===String(DIST.sel))) DIST.sel=L.length?String(L[L.length-1].id):'man';
   const usd=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(Math.round(n));
   const chip=(v,t,s)=>`<button class="dchip${String(DIST.sel)===String(v)?' on':''}" onclick="distSel('${v}')"><b>${t}</b>${s?`<small>${s}</small>`:''}</button>`;
-  const chips=L.map(m=>{ const x=distFromIngreso(m,tc); return chip(m.id,x.nombre,m.fecha.split('-').reverse().slice(0,2).join('/')+' · '+(x.mon==='CRC'?fmtCRC(Math.round(x.rec*tc)):usd(x.rec))+(x.col+x.ref?' · colega '+usd(x.col+x.ref):'')+(m.origenPipe?'':' · manual')); }).join('');
+  const _hechos=distCfg().hechos||{};
+  const chips=L.map(m=>{ const x=distFromIngreso(m,tc); return chip(m.id,(_hechos[m.id]?'✓ ':'')+x.nombre,m.fecha.split('-').reverse().slice(0,2).join('/')+' · '+(x.mon==='CRC'?fmtCRC(Math.round(x.rec*tc)):usd(x.rec))+(x.col+x.ref?' · colega '+usd(x.col+x.ref):'')+(m.origenPipe?'':' · manual')); }).join('');
   const est=distEstado(mk,tc);
   const S=distEstado(mk,tc);
   document.getElementById('view').innerHTML=`
@@ -3036,13 +3334,14 @@ function renderCuentas(){
           <label>Renta que guardás en $ (%)<input class="num" inputmode="decimal" value="${d.rentaUsd}" onchange="distSetCfg('rentaUsd',this.value)"></label>
         </div>
         <div class="drow2">
-          <label>Fondo que ya tenés en ₡ (1.º del mes)<input class="num" inputmode="decimal" placeholder="${est.est?'estimado '+Math.round(est.fC):''}" value="${d.fC!=null?d.fC:''}" onchange="distSetCfg('fC',this.value)"></label>
-          <label>Fondo que ya tenés en BAC $ (1.º del mes)<input class="num" inputmode="decimal" placeholder="${est.est?'estimado '+Math.round(est.fU):''}" value="${d.fU!=null?d.fU:''}" onchange="distSetCfg('fU',this.value)"></label>
+          ${est.est==='real'?'':`<label>Fondo que ya tenés en ₡ (1.º del mes)<input class="num" inputmode="decimal" placeholder="${est.est?'estimado '+Math.round(est.fC):''}" value="${d.fC!=null?d.fC:''}" onchange="distSetCfg('fC',this.value)"></label>`}
+          ${est.est==='real'?'<p class="dhint" style="grid-column:1/-1">El fondo de emergencia se toma de tus <b>Saldos</b> reales (Multimoney ₡ (1) y BAC $).</p>':`<label>Fondo que ya tenés en BAC $ (1.º del mes)<input class="num" inputmode="decimal" placeholder="${est.est?'estimado '+Math.round(est.fU):''}" value="${d.fU!=null?d.fU:''}" onchange="distSetCfg('fU',this.value)"></label>`}
         </div>
       </div>
       <p class="dhint">El presupuesto del negocio sale por defecto del promedio de tus gastos de los últimos 6 meses (sin colegas, referidos ni IVA). Con gasto personal vacío, todo lo que queda va a Mario H; si lo llenás, lo que sobre se queda en dólares como colchón. Si no escribís los saldos del fondo, la app los estima con lo que deberías llevar ahorrado este año. Meta del fondo: ${fmtCRC(Math.round(S.meta))} (6 meses de necesidades): mitad en ₡, mitad en $.</p>
     </details>
   </div>
+  ${saldosHTML()}
 
   <div class="section dist">
     <h3>Tus cuentas <span class="small">IBAN guardado solo en este dispositivo</span></h3>
@@ -3275,9 +3574,9 @@ function pipeEffHTML(){
 }
 function propFicha(name){
   name=(name||'').trim(); if(!name){toast('Esta transacción no tiene propiedad');return;}
-  const key=name.toLowerCase();
-  const txs=DATA.filter(m=>(m.propiedad||'').trim().toLowerCase()===key).sort((a,b)=>b.fecha.localeCompare(a.fecha));
-  const pipes=PIPE.filter(p=>(p.propiedad||'').trim().toLowerCase()===key);
+  const key=propKey(name);
+  const txs=DATA.filter(m=>propKey(m.propiedad)===key).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  const pipes=PIPE.filter(p=>propKey(p.propiedad)===key);
   let i=0,g=0,pend=0;
   txs.forEach(m=>{ if(m.cobro==='pend'){pend+=crc(m);return;} if(m.tipo==='ingreso')i+=crc(m); else g+=crc(m); });
   const rows=txs.map(m=>{const c=m.tipo==='ingreso'?'var(--ingreso)':'var(--gasto)';const s=m.tipo==='ingreso'?'+':'−';
@@ -3310,7 +3609,7 @@ function propFicha(name){
     <div style="font-size:12px;color:var(--muted);margin-bottom:12px">${txs.length} ${txs.length===1?'transacción':'transacciones'} · Neto <b style="color:var(--neto)">${fmtCRC(i-g)}</b>${pend?` · Por cobrar <b style="color:var(--gold)">${fmtCRC(pend)}</b>`:''}</div>
     ${priceLine}
     ${rentInfo}${rows}${pipeRows}
-    ${CITAS.some(c=>(c.propiedad||'').trim().toLowerCase()===key)?`<button class="ghostbtn" style="width:100%;margin-top:14px;border-color:var(--gold);color:var(--gold)" onclick="closePropFicha();reporteGestion('${name.replace(/'/g,"\\'")}')">📄 Reporte de gestión</button>`:''}
+    ${CITAS.some(c=>propKey(c.propiedad)===key)?`<button class="ghostbtn" style="width:100%;margin-top:14px;border-color:var(--gold);color:var(--gold)" onclick="closePropFicha();reporteGestion('${name.replace(/'/g,"\\'")}')">📄 Reporte de gestión</button>`:''}
     ${txClosed?`<button class="ghostbtn" style="width:100%;margin-top:10px;border-color:var(--ingreso);color:var(--ingreso)" onclick="closePropFicha();reporteDesempeno('${name.replace(/'/g,"\\'")}')">🏆 Reporte de desempeño (cierre)</button>`:''}
     <button class="ghostbtn" style="width:100%;margin-top:10px" onclick="closePropFicha()">Cerrar</button>`;
   document.getElementById('propOverlay').classList.add('open');
@@ -3729,9 +4028,9 @@ function rentIncrease(m){
 /* Clave de propiedad tolerante a variantes del nombre:
    sin tildes, mayúsculas, signos ni palabras genéricas (condominio, residencial, torre(s), urbanización, apto, de/del/la/los…),
    y con el código de unidad normalizado (51D = D51). «Fuentes del Sol 88» = «Condominio Fuentes del Sol 88». */
-const PROP_STOP=new Set(['condominio','condominios','residencial','residenciales','urbanizacion','torre','torres','edificio','apartamento','apartamentos','apto','apt','casa','no','nro','numero','de','del','la','las','el','los','y']);
+function propStop(){ return propStop._s||(propStop._s=new Set(['condominio','condominios','residencial','residenciales','urbanizacion','torre','torres','edificio','apartamento','apartamentos','apto','apt','casa','no','nro','numero','de','del','la','las','el','los','y'])); }
 function propKey(n){
-  const t=String(n||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[#.,;:()\/_-]+/g,' ').split(/\s+/).filter(w=>w&&!PROP_STOP.has(w))
+  const t=String(n||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[#.,;:()\/_-]+/g,' ').split(/\s+/).filter(w=>w&&!propStop().has(w))
     .map(w=>{ const m=w.match(/^(\d+)([a-z])$/); return m?m[2]+m[1]:w; });
   return t.join(' ')||String(n||'').trim().toLowerCase();
 }
@@ -3847,9 +4146,9 @@ function rentPortfolioHTML(){
 function fmtDiaPago(p){ if(!p)return '\u2014'; if(typeof p==='string'&&p.indexOf('-')>=0)p=p.split('-')[2]||''; return p?('D\u00eda '+p):'\u2014'; }
 function rentList(){ return DATA.filter(m=>m.tipo==='ingreso' && (m.alquiler || isAlquilerCat(m.categoria))).sort((a,b)=>b.fecha.localeCompare(a.fecha)); }
 function alqCardBtns(m){
-  const prop=(m.propiedad||'').trim(); const pe=prop.replace(/'/g,"\\'"); const key=prop.toLowerCase();
-  const hasCitas=CITAS.some(c=>(c.propiedad||'').trim().toLowerCase()===key);
-  const hasClosed=!!m.origenPipe || DATA.some(x=>x.origenPipe&&(x.propiedad||'').trim().toLowerCase()===key);
+  const prop=(m.propiedad||'').trim(); const pe=prop.replace(/'/g,"\\'"); const key=propKey(prop);
+  const hasCitas=CITAS.some(c=>propKey(c.propiedad)===key);
+  const hasClosed=!!m.origenPipe || DATA.some(x=>x.origenPipe&&propKey(x.propiedad)===key);
   let b='';
   b+=`<button class="fichabtn" onclick="event.stopPropagation();fichaPDF(${m.id})">⎙ Ficha resumen</button>`;
   if(hasCitas) b+=`<button class="fichabtn" onclick="event.stopPropagation();reporteGestion('${pe}')">📄 Gestión</button>`;
@@ -4327,7 +4626,7 @@ function saveMov(){
   let extraToast='';
   if(rec.tipo==='ingreso' && rec.cobro!=='pend' && rec.coloc==='comp' && rec.colegaMonto>0){
     const fmtX=rec.moneda==='USD'?fmtUSD:fmtCRC;
-    const pKc=(rec.propiedad||'').trim().toLowerCase();
+    const pKc=propKey(rec.propiedad);
     let exCol=findLinkedGasto(rec,x=>/^Pago de comisiones/.test(x.categoria)&&x.categoria!=='Pago de comisiones por referidos'&&!isIvaGasto(x),pKc,!editId);
     if(exCol&&!editId&&!confirm('Ya existe un gasto por comisión para esta propiedad ('+(exCol.moneda==='USD'?fmtUSD(exCol.monto):fmtCRC(exCol.monto))+' del '+exCol.fecha.split('-').reverse().join('/')+').\n\n¿Vincular ese gasto a este ingreso en lugar de crear uno duplicado?')) exCol=null;
     if(exCol){
@@ -4341,7 +4640,7 @@ function saveMov(){
     }
   }
   if(rec.tipo==='ingreso' && rec.cobro!=='pend' && rec.factura==='si' && rec.iva>0){
-    const pKey=(rec.propiedad||'').trim().toLowerCase();
+    const pKey=propKey(rec.propiedad);
     let exIva=findLinkedGasto(rec,x=>isIvaGasto(x),pKey,!editId);
     if(exIva&&!editId&&!confirm('Ya existe un gasto de IVA para esta propiedad ('+(exIva.moneda==='USD'?fmtUSD(exIva.monto):fmtCRC(exIva.monto))+' del '+exIva.fecha.split('-').reverse().join('/')+').\n\n¿Vincularlo a este ingreso en lugar de crear uno duplicado?')) exIva=null;
     if(exIva){
@@ -4354,7 +4653,7 @@ function saveMov(){
     }
   }
   if(rec.tipo==='ingreso' && rec.cobro!=='pend' && rec.refMonto>0){
-    const pKr=(rec.propiedad||'').trim().toLowerCase();
+    const pKr=propKey(rec.propiedad);
     let exRef=findLinkedGasto(rec,x=>x.categoria==='Pago de comisiones por referidos',pKr,!editId);
     if(exRef&&!editId&&!confirm('Ya existe un gasto por referido para esta propiedad ('+(exRef.moneda==='USD'?fmtUSD(exRef.monto):fmtCRC(exRef.monto))+' del '+exRef.fecha.split('-').reverse().join('/')+').\n\n¿Vincularlo a este ingreso en lugar de crear uno duplicado?')) exRef=null;
     if(exRef){
@@ -4367,10 +4666,10 @@ function saveMov(){
     }
   }
   if(rec.tipo==='gasto'){
-    const pG=(rec.propiedad||'').trim().toLowerCase();
+    const pG=propKey(rec.propiedad);
     if(pG||rec.lid){
       const findIng=f=>{ let r=rec.lid?DATA.find(x=>x.tipo==='ingreso'&&f(x)&&(x.lid||x.id)===rec.lid):null;
-        if(!r&&pG) r=DATA.find(x=>x.tipo==='ingreso'&&f(x)&&(x.propiedad||'').trim().toLowerCase()===pG&&dayGap(x.fecha,rec.fecha)<=60);
+        if(!r&&pG) r=DATA.find(x=>x.tipo==='ingreso'&&f(x)&&propKey(x.propiedad)===pG&&dayGap(x.fecha,rec.fecha)<=60);
         return r||null; };
       if(rec.ivaAuto||rec.subcat==='IVA'||/IVA 13%/i.test(rec.detalle||'')){
         const n=findIng(x=>x.factura==='si'); if(n&&n.moneda===rec.moneda&&n.iva!==rec.monto){n.iva=rec.monto; extraToast+=' · IVA del ingreso sincronizado';}
@@ -4607,6 +4906,7 @@ function renderManual(){
       <li><b>¿La administrás?</b> Cada propiedad tiene uno de tres estados, que se cambia en el contrato (campo «¿Administrás esta propiedad?») o con el botón de cada fila en la lista de propiedades (cada toque pasa al siguiente): <b>La administro</b> (por defecto: cuenta en tu Portafolio propio, en el semáforo de vencimientos, en «por vencer» y en «Revisar portafolio», y al cancelarse el contrato la app te pregunta si la devuelve al pipeline); <b>Solo vencimientos</b> (no la administrás, como las de J&amp;R, pero su contrato sigue en el semáforo y en «por vencer»; no cuenta en el portafolio ni vuelve al pipeline); <b>No la administro</b> (sin seguimiento: fuera del portafolio, del semáforo, de los avisos y del pipeline). Las colocadas por un colega en su portafolio nunca entran al semáforo. Las dos últimas se ven en <b>No administradas por vos</b>.</li>
 
       <li><b>Revisar portafolio:</b> debajo de Portafolio propio, la app cruza contratos vigentes, cancelados y sin estado con el pipeline y te avisa lo que probablemente está mal cargado: <b>canceladas sin fecha de entrega</b> colocadas hace menos de un año, <b>alquileres al 100% en el pipeline sin cerrar</b>, <b>el mismo inmueble con nombres distintos</b>, <b>dos contratos activos</b> de la misma propiedad y <b>contratos sin estado ni fechas</b>. Cada aviso trae un botón para abrir el contrato o la ficha del pipeline. <b>Unificar nombre</b> renombra el inmueble en contratos, movimientos, pipeline y citas, y te pide confirmación antes. La app no cambia nada por su cuenta.</li>
+      <li><b>Nombres tolerantes:</b> en toda la app (fichas de propiedad, reportes de gestión y desempeño, citas, pipeline, gastos ligados a un cierre) «Condominio Fuentes del Sol 88» y «Fuentes del Sol 88», o «Malaga 51D» y «Malaga D51», se tratan como el mismo inmueble: no distingue mayúsculas, tildes, signos ni palabras como Condominio, Residencial, Torre o Apto. El embudo de marketing mantiene sus propios nombres.</li>
       <li><b>Recuadros como filtros:</b> todos los recuadros de Alquileres se pueden tocar. <b>Propiedades</b>, <b>Alquileres vigentes</b> y <b>Desocupadas</b> (Portafolio propio) muestran la lista de esas propiedades con su estado, moneda e inquilino o fecha del último contrato; tocá una para abrir su contrato o su ficha del pipeline. <b>Vigentes</b>, <b>En aviso</b> y <b>Cancelados</b> filtran las tarjetas de contratos; <b>Contratos</b> o <b>✕ Ver todos</b> quitan el filtro. Volvé a tocar el mismo recuadro para quitarlo.</li>
       <li><b>Recibí el apartamento:</b> en un contrato «En aviso» tocás <b>✓ Recibí el apartamento</b> (antes o después de la fecha) → el contrato pasa a <b>Cancelado</b> y la propiedad <b>vuelve sola al Pipeline</b> para volver a gestionarla, heredando corredor, colocación y precio. El historial se conserva. Si el dueño no te da la correduría de nuevo, la <b>borrás del Pipeline</b>.</li>
       <li><b>Botones de cada tarjeta:</b> ⎙ Ficha resumen · 📄 Gestión · 🏆 Desempeño (los de reporte aparecen según haya citas o cierre) · menú <b>⋯</b> con ⌂ Historial y 🧾 Recibo de pago.</li>
@@ -4728,8 +5028,22 @@ function renderManual(){
       <li><b>Ajustes del reparto:</b> tipo de cambio de hoy, presupuesto del negocio (por defecto el promedio de 6 meses de gastos sin colegas, referidos ni IVA), gasto personal por mes (opcional), % de la renta que guardás en dólares (50% por defecto) y lo que ya tenés en el fondo en ₡ y en BAC $ (si no lo escribís, la app lo estima).</li>
       <li><b>Tus cuentas (IBAN):</b> junto a cada cuenta podés escribir su IBAN. Queda guardado solo en tu dispositivo (y en tus respaldos .json), nunca en el archivo de GitHub, y aparece con un botón <b>Copiar</b> en cada paso del reparto para hacer la transferencia. Si el formato no es CR + 20 números, te avisa. No guardes claves, PIN ni números de tarjeta.</li>
       <li>El <b>paso a paso</b>, incluido comparar el tipo de cambio de los tres bancos antes de vender y guardar la factura o contrato de cada comisión.</li>
+      <li><b>Registrar el reparto:</b> cuando ya hiciste las transferencias de una comisión, tocá <b>«✓ Ya lo hice: registrar en mis saldos»</b>. La app te pide el tipo de cambio al que vendiste y crea un movimiento por cada paso. La comisión queda marcada con ✓ y se puede deshacer.</li>
+      <li><b>Saldos:</b> tocá <b>Poner saldo</b> en cada cuenta y escribí el saldo real del banco; desde ahí la app suma los repartos y movimientos que registrás. Arriba ves el fondo de emergencia (contra la meta), lo apartado para Hacienda y el ahorro de largo plazo, más el tipo de cambio promedio al que vendiste en el mes. Si el saldo de la app deja de coincidir con el banco (gastos con tarjeta, intereses), tocá <b>Ajustar</b>. Cuando Multimoney ₡ (1) o BAC $ tienen saldo, el reparto usa ese fondo real en lugar de estimarlo.</li>
+      <li><b>Movimientos:</b> para registrar un traslado entre cuentas, una venta de dólares (pide cuánto salió y cuánto entró, y calcula el tipo de cambio), un pago (por ejemplo, el IVA a Hacienda desde Gastos contabilidad) o un depósito. Se ven los del mes y se pueden borrar.</li>
     </ul>
-    <div class="mtip">No mueve dinero ni registra movimientos: es una guía de organización, no asesoría financiera ni tributaria.</div>
+    <div class="mtip">La app no mueve dinero: solo anota lo que vos hacés en el banco. Es una guía de organización, no asesoría financiera ni tributaria.</div>
+
+    <div class="mh2"><span>10.4</span> Cumplimiento APNFD (Más → Cumplimiento)</div>
+    <p>Expediente de debida diligencia por cada operación de compraventa en la que intervenís (y, si lo activás en Ajustes de cumplimiento, también por alquiler).</p>
+    <ul class="mul">
+      <li><b>Lista por año</b> con cuatro recuadros que filtran: sin expediente, incompletos, completos y riesgo alto.</li>
+      <li><b>Expediente:</b> tocá una operación y completá cliente y contraparte (física o jurídica, identificación, nacionalidad, actividad, si es PEP y, si es sociedad, el beneficiario final), el monto, la forma de pago, el efectivo y el origen de los fondos, y marcá los documentos y verificaciones que hiciste. En alquileres toma los datos de inquilino y propietario del contrato. Se guarda solo, al cambiar cada campo.</li>
+      <li><b>Riesgo:</b> la app lo calcula (alto si hay PEP, efectivo igual o mayor al umbral, criptoactivos o sociedad sin beneficiario final; medio si hay efectivo menor, sociedad, cliente extranjero u origen de fondos sin documentar) y lo podés fijar a mano. Arriba dice qué falta para que el expediente esté completo.</li>
+      <li><b>Efectivo:</b> si llega al umbral (US$10 000 por defecto, configurable), te avisa que revisés con tu oficial de cumplimiento si corresponde registrarlo o reportarlo.</li>
+      <li><b>Expediente PDF</b> con el formato de los reportes de MH Finance, marcado como confidencial.</li>
+    </ul>
+    <div class="mtip">Es una guía para ordenar tu registro: los criterios y plazos que aplican son los de tu manual de cumplimiento y la normativa SUGEF vigente. Los expedientes quedan en tus respaldos .json: guardalos en un lugar privado.</div>
 
     <div class="mh2"><span>11.</span> Coaching y Asistente (IA)</div>
     <p>En el grupo <b>Más</b>. Usan tu suscripción <b>Claude Pro</b> con un puente seguro de copiar/pegar — nada se envía solo y los <b>datos de clientes nunca salen</b>.</p>
@@ -4790,7 +5104,7 @@ function pipeRow(p,venc){
     <button class="closebtn" onclick="openClose(${p.id})"><span class="ck"></span> Negocio cerrado</button>
     <button class="lostbtn" onclick="markLost(${p.id})">✕ Negocio perdido</button>
     ${p.coloc==='colega'?'':`<button class="citabtn" onclick="agendarDesdePipe(${p.id})">📅 Agendar cita</button>`}
-    ${(p.coloc!=='colega' && p.propiedad && CITAS.some(c=>(c.propiedad||'').trim().toLowerCase()===(p.propiedad||'').trim().toLowerCase()))?`<button class="citabtn" style="border-color:var(--gold);color:var(--gold)" onclick="event.stopPropagation();reporteGestion('${(p.propiedad||'').trim().replace(/'/g,"\\'")}')">📄 Reporte de gestión</button>`:''}
+    ${(p.coloc!=='colega' && p.propiedad && CITAS.some(c=>propKey(c.propiedad)===propKey(p.propiedad)))?`<button class="citabtn" style="border-color:var(--gold);color:var(--gold)" onclick="event.stopPropagation();reporteGestion('${(p.propiedad||'').trim().replace(/'/g,"\\'")}')">📄 Reporte de gestión</button>`:''}
   </div>`;
 }
 function lostRow(p){
@@ -4824,7 +5138,7 @@ function pipeHealthHTML(active,venc){
   if(!active.length && !venc.length) return '';
   const aging=active.map(p=>daysSince(pipeCreado(p))||0);
   const oldPct=aging.length?Math.round(aging.filter(d=>d>60).length/aging.length*100):0;
-  const riskN=active.filter(p=>{const d=daysSince(pipeCreado(p))||0; const cs=CITAS.filter(c=>(c.propiedad||'').trim().toLowerCase()===(p.propiedad||'').trim().toLowerCase()); return d>45 && cs.length===0;}).length;
+  const riskN=active.filter(p=>{const d=daysSince(pipeCreado(p))||0; const cs=CITAS.filter(c=>propKey(c.propiedad)===propKey(p.propiedad)); return d>45 && cs.length===0;}).length;
   const vencPct=(active.length+venc.length)?Math.round(venc.length/(active.length+venc.length)*100):0;
   let score=100 - oldPct*0.4 - vencPct*0.4 - (active.length?Math.round(riskN/active.length*100):0)*0.2;
   score=Math.max(0,Math.min(100,Math.round(score)));
@@ -5187,8 +5501,8 @@ function renderCitas(){
   const s=citaStats(periodList);
   const props=[...new Set(periodList.map(c=>c.propiedad).filter(Boolean))];
   const cerradas=[...new Set(DATA.filter(m=>m.origenPipe).map(m=>m.propiedad).filter(Boolean))];
-  const cerradasKey=cerradas.map(p=>p.trim().toLowerCase());
-  const propsAbiertas=props.filter(p=>cerradasKey.indexOf(p.trim().toLowerCase())<0);
+  const cerradasKey=cerradas.map(p=>propKey(p));
+  const propsAbiertas=props.filter(p=>cerradasKey.indexOf(propKey(p))<0);
   const repBtns=propsAbiertas.length?`<div class="citareps"><div class="crlbl">Reporte de gestión por propiedad</div>${propsAbiertas.map(p=>`<button onclick="reporteGestion('${p.replace(/'/g,"\\'")}')">📄 ${p}</button>`).join('')}</div>`:'';
   const desempBtns=cerradas.length?`<div class="citareps"><div class="crlbl">Negocios cerrados · abrí la ficha para sus reportes</div>${cerradas.map(p=>`<button style="border-color:var(--ingreso);color:var(--ingreso)" onclick="propFicha('${p.replace(/'/g,"\\'")}')">⌂ ${p}</button>`).join('')}</div>`:'';
   const cmpOn=SET.citasCmp;
@@ -5604,11 +5918,11 @@ function priceJourney(tx,pipe,isAlq){
 }
 function reporteGestion(prop){
   prop=(prop||'').trim();
-  const cs=CITAS.filter(c=>(c.propiedad||'').trim().toLowerCase()===prop.toLowerCase());
+  const cs=CITAS.filter(c=>propKey(c.propiedad)===propKey(prop));
   if(!cs.length){toast('Sin citas registradas para esta propiedad');return;}
   cs.sort((a,b)=>(a.ingreso||a.fecha||'').localeCompare(b.ingreso||b.fecha||''));
-  const pipe=PIPE.concat(LOST).find(p=>(p.propiedad||'').trim().toLowerCase()===prop.toLowerCase());
-  const tx=DATA.find(m=>(m.propiedad||'').trim().toLowerCase()===prop.toLowerCase() && m.origenPipe);
+  const pipe=PIPE.concat(LOST).find(p=>propKey(p.propiedad)===propKey(prop));
+  const tx=DATA.find(m=>propKey(m.propiedad)===propKey(prop) && m.origenPipe);
   const s=citaStats(cs);
   const cerro=cs.filter(c=>c.estado==='cerro').length;
   const espera=cs.filter(c=>c.estado==='espera').length;
@@ -5687,9 +6001,9 @@ function reporteGestion(prop){
 /* ----- Reporte de desempeño / cierre (PDF para el propietario) ----- */
 function reporteDesempeno(prop){
   prop=(prop||'').trim();
-  const tx=DATA.find(m=>(m.propiedad||'').trim().toLowerCase()===prop.toLowerCase() && m.origenPipe);
+  const tx=DATA.find(m=>propKey(m.propiedad)===propKey(prop) && m.origenPipe);
   if(!tx){toast('Esta propiedad aún no tiene negocio cerrado');return;}
-  const cs=CITAS.filter(c=>(c.propiedad||'').trim().toLowerCase()===prop.toLowerCase());
+  const cs=CITAS.filter(c=>propKey(c.propiedad)===propKey(prop));
   cs.sort((a,b)=>(a.ingreso||a.fecha||'').localeCompare(b.ingreso||b.fecha||''));
   const ingreso=(tx.origenPipe&&tx.origenPipe.creado)||'';
   const cierre=tx.fecha||'';
