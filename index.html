@@ -1426,13 +1426,16 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
   .dd .dform input,.dd .dform select,.dd .dform textarea{background:var(--fillg);border:none;border-radius:10px;padding:10px 12px;font-size:15px;color:var(--lbl);font-family:inherit}
   .dd .drow2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   @media (max-width:520px){ .dd .drow2{grid-template-columns:1fr} }
-  .dd .dck{flex-direction:row!important;align-items:center;gap:8px!important;font-size:14px!important;color:var(--lbl)!important}
+  .dd .dck{flex-direction:row!important;align-items:center;justify-content:flex-start;gap:10px!important;font-size:14px!important;color:var(--lbl)!important;text-align:left}
+  .dd .dform .dck input{flex:0 0 auto;width:20px;height:20px;padding:0;margin:0;background:none;accent-color:var(--tint)}
   .ddblk{border-top:1px solid var(--sep);padding-top:10px;display:flex;flex-direction:column;gap:10px}
   .ddbt{font-size:13px;font-weight:700;color:var(--lbl);text-transform:none}
   .ddsum{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
   .ddrisk{font-size:13px;font-weight:700;border-radius:999px;padding:4px 12px}
   .ddfal{font-size:12.5px;color:#8A6420}
   .ddok{font-size:12.5px;color:#15805A;font-weight:600}
+  .partehint{font-size:12px;color:var(--muted);margin:4px 0 0;line-height:1.4}
+  .ddauto{font-style:normal;font-size:10.5px;font-weight:600;color:#15805A;background:rgba(21,128,90,.1);border-radius:999px;padding:1px 7px;align-self:flex-start}
   .ddr{margin:4px 0 8px 18px;padding:0;font-size:13px;color:var(--lbl2)}
   .ddwarn{background:rgba(184,81,56,.1);color:#B85138;border-radius:10px;padding:10px 12px;font-size:13px;margin:0}
   .dd .dbtn{border:none;background:var(--tint);color:#fff;font-weight:600;font-size:15px;border-radius:12px;padding:12px 14px;width:100%}
@@ -1601,6 +1604,32 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
       <label>Detalle</label>
       <textarea id="fDet" placeholder="Concepto, inquilino/comprador, observaciones…"></textarea>
     </div>
+    <div id="ventaBlock" class="rentblock hide">
+      <div class="rentttl">Partes de la venta</div>
+      <div class="rentsub">Vendedor / propietario</div>
+      <div class="twocol">
+        <div class="formrow"><label>Nombre o razón social</label><input type="text" id="fVenName" placeholder="Nombre completo"></div>
+        <div class="formrow"><label>Cédula</label><input type="text" id="fVenCed" placeholder="0-0000-0000"></div>
+      </div>
+      <div class="twocol">
+        <div class="formrow"><label>Teléfono</label><input type="tel" id="fVenTel" placeholder="0000-0000"></div>
+        <div class="formrow"><label>Correo</label><input type="email" id="fVenMail" placeholder="correo@ejemplo.com"></div>
+      </div>
+      <div class="rentsub">Comprador</div>
+      <div class="twocol">
+        <div class="formrow"><label>Nombre o razón social</label><input type="text" id="fComName" placeholder="Nombre completo"></div>
+        <div class="formrow"><label>Cédula</label><input type="text" id="fComCed" placeholder="0-0000-0000"></div>
+      </div>
+      <div class="twocol">
+        <div class="formrow"><label>Teléfono</label><input type="tel" id="fComTel" placeholder="0000-0000"></div>
+        <div class="formrow"><label>Correo</label><input type="email" id="fComMail" placeholder="correo@ejemplo.com"></div>
+      </div>
+      <div class="twocol">
+        <div class="formrow"><label>Precio de venta</label><input type="number" inputmode="decimal" id="fVenPrecio" placeholder="0"></div>
+        <div class="formrow"><label>Moneda del precio</label><select id="fVenPrecioMon"><option value="USD">$ USD</option><option value="CRC">₡ CRC</option></select></div>
+      </div>
+      <p class="partehint" id="ventaHint"></p>
+    </div>
     <div id="rentBlock" class="rentblock hide">
       <div class="rentttl">Contrato de alquiler</div>
       <div class="twocol">
@@ -1755,6 +1784,15 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
       <label>Cierre estimado</label>
       <div class="seg" id="pSegMeses"></div>
     </div>
+    <div class="rentsub" style="margin-top:4px">Propietario / vendedor</div>
+    <div class="twocol">
+      <div class="formrow"><label>Nombre o razón social</label><input type="text" id="pOwnName" placeholder="Nombre completo"></div>
+      <div class="formrow"><label>Cédula</label><input type="text" id="pOwnCed" placeholder="0-0000-0000"></div>
+    </div>
+    <div class="twocol">
+      <div class="formrow"><label>Teléfono</label><input type="tel" id="pOwnTel" placeholder="0000-0000"></div>
+      <div class="formrow"><label>Correo</label><input type="email" id="pOwnMail" placeholder="correo@ejemplo.com"></div>
+    </div>
     <div class="formrow">
       <label>Detalle</label>
       <textarea id="pDet" placeholder="Cliente, etapa, notas…"></textarea>
@@ -1815,6 +1853,11 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
     <div class="formrow"><label>Propiedad</label><input type="text" id="citaProp" list="propsList" placeholder="Nombre de la propiedad"></div>
     <datalist id="propsList"></datalist>
     <div class="formrow"><label>Cliente / prospecto</label><input type="text" id="citaCli" placeholder="Nombre del comprador o inquilino"></div>
+    <div class="twocol">
+      <div class="formrow"><label>Cédula del cliente <small style="font-weight:500;text-transform:none;letter-spacing:0">· opcional</small></label><input type="text" id="citaCed" placeholder="0-0000-0000"></div>
+      <div class="formrow"><label>Teléfono</label><input type="tel" id="citaTel" placeholder="0000-0000"></div>
+    </div>
+    <div class="formrow"><label>Correo del cliente</label><input type="email" id="citaMail" placeholder="correo@ejemplo.com"></div>
     <div class="formrow" id="citaCorredorRow" style="display:none"><label>Corredor del cliente <small style="font-weight:500;text-transform:none;letter-spacing:0">· si lo trajo un colega</small></label><input type="text" id="citaCorredor" list="corredoresList" placeholder="Nombre del corredor / colega"></div>
     <div class="formrow"><label>Ingreso del prospecto</label><button type="button" class="wheelfield" id="citaIngBtn" onclick="pickCitaIng()">Elegir fecha</button></div>
     <div class="twocol">
@@ -3175,12 +3218,69 @@ function ddOps(y){
 }
 const DD_DOCS=[['id','Identificación vigente verificada'],['fondos','Comprobante del origen de los fondos'],['pers','Personería jurídica (si es sociedad)'],['benef','Beneficiario final identificado (si es sociedad)'],['listas','Revisión en listas de sanciones y de PEP'],['contrato','Contrato u opción firmada']];
 const DD_FORMAS={transf:'Transferencia bancaria',fin:'Crédito / financiamiento bancario',cheque:'Cheque',efectivo:'Efectivo',mixto:'Mixto (incluye efectivo)',cripto:'Criptoactivos',otro:'Otro'};
-function ddOf(m){ const d=m.dd||{}; d.cli=d.cli||{}; d.con=d.con||{}; d.docs=d.docs||{}; return d; }
-function ddPrefill(m){ // datos que ya están en el contrato de alquiler
-  const d=ddOf(m), a=m.alquiler||{};
-  if(!d.cli.nombre&&a.tenName){ d.cli.nombre=a.tenName; d.cli.id=d.cli.id||a.tenCed||''; d.cli.rol='Inquilino'; }
-  if(!d.con.nombre&&a.ownName){ d.con.nombre=a.ownName; d.con.id=d.con.id||a.ownCed||''; d.con.rol='Propietario'; }
-  if(!d.monto){ d.monto=+(m.precioCierre||(a.cuota?a.cuota*12:0))||0; d.mon=m.precioCierre?(m.moneda||'USD'):(a.cuotaMon||'CRC'); }
+/* Datos automáticos desde el contrato de alquiler (y de otros contratos de la misma propiedad para el propietario).
+   No se copian: se leen cada vez, así que si corregís el contrato, el expediente se actualiza. Lo que escribís en el expediente manda. */
+function ddIdInfo(id,nombre){ const t=String(id||'').replace(/\s/g,''), n=String(nombre||'');
+  if(/^3-?1\d{2}-?\d{6}$/.test(t)||/\b(s\.?\s?a\.?|s\.?r\.?l\.?|ltda|limitada|sociedad|inversiones|corporaci[oó]n)\b/i.test(n)) return {tipo:'jur',nac:t?'Costa Rica (cédula jurídica)':''};
+  if(/^\d-?\d{3,4}-?\d{4}$/.test(t)) return {tipo:'fis',nac:'Costa Rica (cédula física)'};
+  if(/^\d{11,12}$/.test(t)) return {tipo:'fis',nac:'Residente extranjero (DIMEX)'};
+  return {};
+}
+/* Cita que cerró el negocio: la elegida al cerrar (m.citaId) o, para registros viejos, la cita «cerró» de la misma propiedad más cercana antes del cierre */
+function citaGanadora(m){
+  if(m.citaId){ const c=CITAS.find(x=>x.id===m.citaId); if(c) return c; }
+  const k=propKey(m.propiedad); const tipo=m.alquiler||isAlquilerCat(m.categoria)?'alquiler':'venta';
+  const L=CITAS.filter(c=>c.estado==='cerro'&&propKey(c.propiedad)===k&&(!c.tipo||c.tipo===tipo)&&(!c.fecha||c.fecha<=m.fecha)).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+  return L[0]||null;
+}
+/* Sugerencias para ventas: vendedor y precio desde el Detalle; comprador desde la cita que cerró */
+function partesSugeridas(m){
+  const S={vend:{},comp:{},precio:''}; if(!m) return S; const t=String(m.detalle||'');
+  const mv=t.match(/(?:propietari[oa]|vendedor[a]?|due[ñn][oa])(?:\s+(?:vendedor[a]?|propietari[oa]))?\s*[:\-–]\s*([^\n,;]+)/i); if(mv) S.vend.nombre=mv[1].trim();
+  const mp=t.match(/precio(?:\s+de\s+venta)?\s*[:\-–]?\s*(\$|₡|us\$|usd)?\s*([\d][\d.,]*)/i); if(mp){ S.precio=mp[2].replace(/[.,](?=\d{3}\b)/g,'').replace(',','.'); S.precioMon=/₡/.test(mp[1]||'')?'CRC':'USD'; }
+  const c=citaGanadora(m); if(c){ S.comp={nombre:c.cliente||'',ced:c.ced||'',tel:c.tel||'',mail:c.mail||''}; }
+  return S;
+}
+function ddAuto(m){
+  const A={cli:{},con:{},docs:{},src:{}}; const a=m.alquiler;
+  if(!a){ // venta: ficha de venta → cita que cerró / detalle
+    if(!isVentaCat(m.categoria)) return A;
+    const P=m.partes||{}, S=partesSugeridas(m);
+    const put=(r,o,src)=>{ ['nombre','ced'].forEach(f=>{ const k=f==='ced'?'id':'nombre'; if(o&&o[f]&&!A[r][k]){ A[r][k]=o[f]; A.src[r+'.'+k]=src; } }); };
+    put('cli',P.comp,'ficha de venta'); put('cli',S.comp,'cita que cerró');
+    put('con',P.vend,'ficha de venta'); put('con',S.vend,'detalle de la venta');
+    if(m.precioCierre){ A.monto=m.precioCierre; A.mon=m.precioCierreMon||m.moneda||'USD'; A.src.monto='precio de venta'; A.src.mon='ficha de venta'; }
+    else if(S.precio){ A.monto=+S.precio; A.mon=S.precioMon; A.src.monto='detalle de la venta'; A.src.mon='detalle de la venta'; }
+    ['cli','con'].forEach(r=>{ const inf=ddIdInfo(A[r].id,A[r].nombre); if(inf.tipo){ A[r].tipo=inf.tipo; A.src[r+'.tipo']='según la cédula o el nombre'; } if(inf.nac){ A[r].nac=inf.nac; A.src[r+'.nac']='según la cédula'; }
+      const rp=String(A[r].nombre||'').split(/\s+[-–]\s+/); if(A[r].tipo==='jur'&&rp.length>1) A[r].rep=rp.slice(1).join(' - '); });
+    return A;
+  }
+  const k=propKey(m.propiedad);
+  const otros=DATA.filter(x=>x.id!==m.id&&x.tipo==='ingreso'&&x.alquiler&&propKey(x.propiedad)===k).sort((x,y)=>y.fecha.localeCompare(x.fecha));
+  // inquilino: de este contrato
+  if(a.tenName){ A.cli.nombre=a.tenName; A.src['cli.nombre']='contrato'; }
+  if(a.tenCed){ A.cli.id=a.tenCed; A.src['cli.id']='contrato'; }
+  if(!A.cli.nombre||!A.cli.id){ const c=citaGanadora(m); if(c){ if(!A.cli.nombre&&c.cliente){ A.cli.nombre=c.cliente; A.src['cli.nombre']='cita que cerró'; } if(!A.cli.id&&c.ced){ A.cli.id=c.ced; A.src['cli.id']='cita que cerró'; } } }
+  // propietario: de este contrato o, si no lo tiene, del contrato más reciente de la misma propiedad
+  let own=a.ownName?a:null, ownSrc='contrato';
+  if(!own){ const o=otros.find(x=>x.alquiler.ownName); if(o){ own=o.alquiler; ownSrc='contrato del '+fmtFecha(o.fecha); } }
+  if(own){ A.con.nombre=own.ownName; A.src['con.nombre']=ownSrc; if(own.ownCed){ A.con.id=own.ownCed; A.src['con.id']=ownSrc; } }
+  if(!A.con.id){ const o=otros.find(x=>x.alquiler.ownCed&&propKey(x.alquiler.ownName)===propKey(A.con.nombre)); if(o){ A.con.id=o.alquiler.ownCed; A.src['con.id']='contrato del '+fmtFecha(o.fecha); } }
+  ['cli','con'].forEach(r=>{ const inf=ddIdInfo(A[r].id,A[r].nombre); if(inf.tipo){ A[r].tipo=inf.tipo; A.src[r+'.tipo']='según la cédula o el nombre'; } if(inf.nac){ A[r].nac=inf.nac; A.src[r+'.nac']='según la cédula'; }
+    const rp=String(A[r].nombre||'').split(/\s+[-–]\s+/); if(A[r].tipo==='jur'&&rp.length>1) A[r].rep=rp.slice(1).join(' - '); });
+  // monto: renta anual del contrato
+  let cu=a.cuota?a:null; if(!cu){ const o=otros.find(x=>x.alquiler.cuota); if(o) cu=o.alquiler; }
+  if(cu){ A.monto=cu.cuota*12; A.mon=cu.cuotaMon||'CRC'; A.src['monto']='renta anual (12 cuotas) del contrato'; A.src['mon']='contrato'; }
+  if(a.inicio){ A.docs.contrato=true; A.src['docs.contrato']='contrato'; }
+  return A;
+}
+function ddOf(m){ // vista combinada: lo automático + lo que escribiste (lo tuyo manda)
+  const S=m.dd||{}, A=ddAuto(m), d={};
+  Object.keys(S).forEach(k=>{ if(!['cli','con','docs'].includes(k)) d[k]=S[k]; });
+  ['monto','mon'].forEach(k=>{ if((S[k]==null||S[k]===''||(k==='monto'&&!+S[k]))&&A[k]!=null) d[k]=A[k]; });
+  ['cli','con','docs'].forEach(g=>{ d[g]=Object.assign({},A[g],Object.fromEntries(Object.entries(S[g]||{}).filter(([k,v])=>v!==''&&v!=null))); });
+  d._src={}; Object.keys(A.src).forEach(p=>{ const [g,f]=p.split('.'); const sv=f?(S[g]||{})[f]:S[g]; if(sv===''||sv==null||(p==='monto'&&!+sv)) d._src[p]=A.src[p]; });
+  d._rep={cli:A.cli.rep,con:A.con.rep};
   return d;
 }
 function ddUSD(n,mon,m){ return mon==='USD'?+n||0:(+n||0)/((m&&m.tc)||SET.tc||1); }
@@ -3208,19 +3308,20 @@ function ddFaltan(m){
 }
 function ddEstado(m){ if(!m.dd) return 'sin'; return ddFaltan(m).length?'inc':'ok'; }
 function ddSel(id){ DDV.sel=(DDV.sel===id)?null:id; renderCumplimiento(); if(DDV.sel){ setTimeout(()=>{ const e=document.getElementById('dded'); if(e) e.scrollIntoView({behavior:'smooth',block:'start'}); },60); } }
-function ddSet(id,path,val){ const m=DATA.find(x=>x.id===id); if(!m) return; const d=m.dd?ddOf(m):ddPrefill(m); m.dd=d;
+function ddSet(id,path,val){ const m=DATA.find(x=>x.id===id); if(!m) return; const d=m.dd||(m.dd={});
   const p=path.split('.'); let o=d; for(let i=0;i<p.length-1;i++){ o[p[i]]=o[p[i]]||{}; o=o[p[i]]; } o[p[p.length-1]]=val; d.f=todayISO(); persist(); }
 function ddSetR(id,path,val){ ddSet(id,path,val); renderCumplimiento(); }
 function ddCfgSet(k,v){ const c=ddCfg(); c[k]=k==='umbral'?(distNum(v)||10000):v; persist(); renderCumplimiento(); }
 function ddEditorHTML(m){
-  const d=m.dd?ddOf(m):ddPrefill(m); const mm=Object.assign({},m,{dd:d}); const R=ddRiesgo(mm), fal=ddFaltan(mm), c=ddCfg(), id=m.id;
-  const inp=(path,val,ph,t)=>`<input ${t?`type="${t}"`:''} value="${String(val==null?'':val).replace(/"/g,'&quot;')}" placeholder="${ph||''}" onchange="ddSet(${id},'${path}',this.value)">`;
-  const sel=(path,val,opts,re)=>`<select onchange="${re?'ddSetR':'ddSet'}(${id},'${path}',this.value)">${opts.map(o=>`<option value="${o[0]}"${String(val||'')===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>`;
+  const d=ddOf(m); const mm=m; const R=ddRiesgo(mm), fal=ddFaltan(mm), c=ddCfg(), id=m.id;
+  const auto=path=>{ const s=d._src[path]; return s?`<em class="ddauto">${/^(contrato|detalle)/.test(s)?'del '+s:/^(ficha|cita)/.test(s)?'de la '+s:s}</em>`:''; };
+  const inp=(path,val,ph,t)=>auto(path)+`<input ${t?`type="${t}"`:''} value="${String(val==null?'':val).replace(/"/g,'&quot;')}" placeholder="${ph||''}" onchange="ddSet(${id},'${path}',this.value)">`;
+  const sel=(path,val,opts,re)=>auto(path)+`<select onchange="${re?'ddSetR':'ddSet'}(${id},'${path}',this.value)">${opts.map(o=>`<option value="${o[0]}"${String(val||'')===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>`;
   const persona=(k,tit)=>{ const p=d[k]; return `<div class="ddblk"><div class="ddbt">${tit}</div>
     <div class="drow2"><label>Nombre o razón social${inp(k+'.nombre',p.nombre,'')}</label><label>Tipo${sel(k+'.tipo',p.tipo,[['fis','Persona física'],['jur','Persona jurídica']],true)}</label></div>
     <div class="drow2"><label>Identificación (cédula, DIMEX, pasaporte, cédula jurídica)${inp(k+'.id',p.id,'')}</label><label>Nacionalidad / domicilio${inp(k+'.nac',p.nac,'Costa Rica',null)}</label></div>
     <div class="drow2"><label>Actividad u ocupación${inp(k+'.ocup',p.ocup,'')}</label><label>¿Es PEP?${sel(k+'.pep',p.pep,[['','— sin revisar'],['no','No'],['si','Sí']],true)}</label></div>
-    ${p.tipo==='jur'?`<label>Beneficiario final (persona física dueña o que controla la sociedad)${inp(k+'.benef',p.benef,'Nombre y cédula')}</label>`:''}
+    ${p.tipo==='jur'?`<label>Beneficiario final (persona física dueña o que controla la sociedad)${inp(k+'.benef',p.benef,d._rep[k]?'¿'+d._rep[k]+'? (representante según el contrato: confirmá)':'Nombre y cédula')}</label>`:''}
   </div>`; };
   const rcol=['#15805A','#B98A2F','#B85138'][R.lvl];
   return `<div class="section dd" id="dded">
@@ -3239,10 +3340,12 @@ function ddEditorHTML(m){
         ${DD_DOCS.map(([k,l])=>`<label class="dck"><input type="checkbox" ${d.docs[k]?'checked':''} onchange="ddSetR(${id},'docs.${k}',this.checked)"> ${l}</label>`).join('')}
       </div>
       <div class="ddblk"><div class="ddbt">Evaluación</div>
-        <div class="drow2"><label>Nivel de riesgo${sel('riesgoMan',d.riesgoMan,[['','Automático ('+['bajo','medio','alto'][ddRiesgo(Object.assign({},m,{dd:Object.assign({},d,{riesgoMan:''})})).lvl]+')'],['bajo','Bajo'],['medio','Medio'],['alto','Alto']],true)}</label><label>Revisado el${inp('f',d.f||todayISO(),'',"date")}</label></div>
+        <div class="drow2"><label>Nivel de riesgo${sel('riesgoMan',d.riesgoMan,[['','Automático ('+['bajo','medio','alto'][ddRiesgo(Object.assign({},m,{dd:Object.assign({},m.dd||{},{riesgoMan:''})})).lvl]+')'],['bajo','Bajo'],['medio','Medio'],['alto','Alto']],true)}</label><label>Revisado el${inp('f',d.f||todayISO(),'',"date")}</label></div>
         <label>Notas (señales de alerta, decisiones, a quién se consultó)<textarea rows="3" onchange="ddSet(${id},'notas',this.value)">${(d.notas||'').replace(/</g,'&lt;')}</textarea></label>
       </div>
       ${ddUSD(d.efectivo,'USD')>=c.umbral?`<p class="ddwarn">Pago en efectivo igual o mayor a ${fmtUSD(c.umbral)}: revisá con tu oficial de cumplimiento si corresponde registrarlo o reportarlo según el Acuerdo SUGEF 13-19.</p>`:''}
+      ${isVentaCat(m.categoria)&&!m.alquiler?`<p class="dhint">Los campos con etiqueta verde se leen solos de la ficha de venta (vendedor, comprador y precio), de la cita que cerró el negocio o del detalle. Si los corregís en la ficha, se actualizan aquí; lo que escribás en el expediente manda.</p><button class="dbtn sec" onclick="openForm(${id})">Abrir la ficha de venta</button>`:''}
+      ${m.alquiler?`<p class="dhint">Los campos marcados <em class="ddauto">del contrato</em> se leen solos del contrato de alquiler: si los corregís ahí, se actualizan aquí. Lo que escribás en el expediente manda sobre lo del contrato.${(!d.cli.id||!d.con.id)?' Para no digitar dos veces, completá la cédula del inquilino y del propietario en el contrato.':''}</p><button class="dbtn sec" onclick="openForm(${id})">Abrir el contrato</button>`:''}
       <div class="drow2"><button class="dbtn" onclick="ddPDF(${id})">⎙ Expediente PDF</button><button class="dbtn sec" onclick="ddSel(${id})">Cerrar</button></div>
     </div>
   </div>`;
@@ -3255,7 +3358,7 @@ function renderCumplimiento(){
   const years=[...new Set(DATA.filter(m=>m.tipo==='ingreso').map(m=>m.fecha.slice(0,4)))].sort().reverse();
   const stl={sin:'Sin expediente',inc:'Incompleto',ok:'Completo'};
   const row=m=>{ const e=ddEstado(m), R=m.dd?ddRiesgo(m):null;
-    return `<div class="ddrow${DDV.sel===m.id?' on':''}" onclick="ddSel(${m.id})"><div><b>${m.propiedad}</b><small>${fmtFecha(m.fecha)} · ${m.categoria}${m.dd&&m.dd.cli&&m.dd.cli.nombre?' · '+m.dd.cli.nombre:''}</small></div><div class="ddtags"><span class="ddst ${e}">${stl[e]}</span>${R?`<span class="ddst r${R.lvl}">Riesgo ${R.txt.toLowerCase()}</span>`:''}</div></div>`; };
+    return `<div class="ddrow${DDV.sel===m.id?' on':''}" onclick="ddSel(${m.id})"><div><b>${m.propiedad}</b><small>${fmtFecha(m.fecha)} · ${m.categoria}${(()=>{const n=ddOf(m).cli.nombre; return n?' · '+n:'';})()}</small></div><div class="ddtags"><span class="ddst ${e}">${stl[e]}</span>${R?`<span class="ddst r${R.lvl}">Riesgo ${R.txt.toLowerCase()}</span>`:''}</div></div>`; };
   const fb=(k,n,l)=>`<div class="stat statf${DDV.f===k?' on':''}" onclick="DDV.f=DDV.f==='${k}'?'todas':'${k}';renderCumplimiento()"><div class="sv num">${n}</div><div class="sk">${l}</div></div>`;
   const ed=DDV.sel?DATA.find(x=>x.id===DDV.sel):null;
   document.getElementById('view').innerHTML=`
@@ -3279,7 +3382,7 @@ function renderCumplimiento(){
   </div>`;
 }
 function ddPDF(id){
-  const m=DATA.find(x=>x.id===id); if(!m) return; const d=m.dd?ddOf(m):ddPrefill(m); const mm=Object.assign({},m,{dd:d}); const R=ddRiesgo(mm), fal=ddFaltan(mm);
+  const m=DATA.find(x=>x.id===id); if(!m) return; const d=ddOf(m); const R=ddRiesgo(m), fal=ddFaltan(m);
   const row=(l,v)=>'<tr><td class="fl">'+l+'</td><td class="fv">'+(v?String(v).replace(/</g,'&lt;'):'—')+'</td></tr>';
   const per=p=>'<table class="ftbl">'+row('Nombre o razón social',p.nombre)+row('Tipo',p.tipo==='jur'?'Persona jurídica':'Persona física')+row('Identificación',p.id)+row('Nacionalidad / domicilio',p.nac)+row('Actividad u ocupación',p.ocup)+row('¿PEP?',p.pep==='si'?'Sí':p.pep==='no'?'No':'Sin revisar')+(p.tipo==='jur'?row('Beneficiario final',p.benef):'')+'</table>';
   const S=bizSecMaker();
@@ -4049,7 +4152,7 @@ function vencVisible(m){ return m.coloc!=='colega' && propAdminState(m.propiedad
 function rentToPipe(m){ // devuelve la propiedad al pipeline si no está ya
   const k=propKey(m.propiedad); if(!k) return false; const a=m.alquiler||{};
   if(PIPE.some(p=>/alquiler/i.test(p.concepto||'')&&propKey(p.propiedad)===k)) return false;
-  PIPE.push({id:Date.now(),creado:new Date().toISOString().slice(0,10),concepto:'Comisión por alquiler',propiedad:m.propiedad||'',detalle:'Reingresó tras entrega del apartamento',moneda:m.moneda,monto:m.monto||0,tc:m.tc||1,prob:10,meses:1,coloc:m.coloc==='colega'?'propia':(m.coloc||'propia'),corredor:m.corredor||'',foto:m.foto||'',precioLista:(a.cuota||0),etapa:'captado'});
+  PIPE.push({id:Date.now(),creado:new Date().toISOString().slice(0,10),concepto:'Comisión por alquiler',propiedad:m.propiedad||'',detalle:'Reingresó tras entrega del apartamento',moneda:m.moneda,monto:m.monto||0,tc:m.tc||1,prob:10,meses:1,coloc:m.coloc==='colega'?'propia':(m.coloc||'propia'),corredor:m.corredor||'',foto:m.foto||'',precioLista:(a.cuota||0),etapa:'captado',own:(a.ownName||a.ownCed)?{nombre:a.ownName||'',ced:a.ownCed||'',tel:a.ownTel||'',mail:a.ownMail||''}:undefined});
   return true;
 }
 function rentPortfolio(){
@@ -4509,7 +4612,19 @@ function setMon(m){fMon=m; document.querySelectorAll('#segMon button').forEach(b
 }
 function fillCats(){const sel=document.getElementById('fCat');sel.innerHTML=CATS[fTipo].map(c=>`<option>${c}</option>`).join('');}
 function isAlquilerCat(c){return !!c && c.toLowerCase().indexOf('alquiler')>=0;}
-function updRentBlock(){ const rb=document.getElementById('rentBlock'); if(!rb)return; const cat=document.getElementById('fCat').value; rb.classList.toggle('hide', !(fTipo==='ingreso' && isAlquilerCat(cat))); const sr=document.getElementById('subcatRow'); if(sr) sr.classList.toggle('hide', !(fTipo==='gasto' && cat==='Otros gastos de negocio')); }
+function isVentaCat(c){ return /venta/i.test(c||''); }
+function ventaFill(m){ const P=(m&&m.partes)||{}, v=P.vend||{}, c=P.comp||{}; const S=m?partesSugeridas(m):{vend:{},comp:{}};
+  const set=(id,val,sug)=>{ const e=document.getElementById(id); e.value=val||''; e.placeholder=sug?('Sugerido: '+sug):(e.dataset.ph||(e.dataset.ph=e.placeholder)); };
+  set('fVenName',v.nombre,!v.nombre&&S.vend.nombre); set('fVenCed',v.ced); set('fVenTel',v.tel); set('fVenMail',v.mail);
+  set('fComName',c.nombre,!c.nombre&&S.comp.nombre); set('fComCed',c.ced,!c.ced&&S.comp.ced); set('fComTel',c.tel,!c.tel&&S.comp.tel); set('fComMail',c.mail,!c.mail&&S.comp.mail);
+  const pr=document.getElementById('fVenPrecio'); pr.value=(m&&m.precioCierre)||''; pr.placeholder=(!pr.value&&S.precio)?'Sugerido: '+S.precio:'0';
+  document.getElementById('fVenPrecioMon').value=(m&&m.precioCierreMon)||(S.precio?'USD':'USD');
+  const h=document.getElementById('ventaHint'); h.textContent=(S.vend.nombre||S.comp.nombre||S.precio)&&!(v.nombre&&c.nombre)?'Lo marcado «Sugerido» sale del detalle, de la cita que cerró o del pipeline: escribilo para confirmarlo.':''; }
+function ventaRead(){ const g=i=>document.getElementById(i).value.trim();
+  const P={vend:{nombre:g('fVenName'),ced:g('fVenCed'),tel:g('fVenTel'),mail:g('fVenMail')},comp:{nombre:g('fComName'),ced:g('fComCed'),tel:g('fComTel'),mail:g('fComMail')}};
+  return {partes:P,precio:parseFloat(g('fVenPrecio'))||0,precioMon:document.getElementById('fVenPrecioMon').value}; }
+function updRentBlock(){ const rb=document.getElementById('rentBlock'); if(!rb)return; const cat=document.getElementById('fCat').value; rb.classList.toggle('hide', !(fTipo==='ingreso' && isAlquilerCat(cat)));
+  const vb=document.getElementById('ventaBlock'); if(vb) vb.classList.toggle('hide', !(fTipo==='ingreso' && isVentaCat(cat))); const sr=document.getElementById('subcatRow'); if(sr) sr.classList.toggle('hide', !(fTipo==='gasto' && cat==='Otros gastos de negocio')); }
 function updTcHint(){const m=parseFloat(document.getElementById('fMonto').value)||0,tc=parseFloat(document.getElementById('fTC').value)||0;document.getElementById('tcHint').textContent= m&&tc?`≈ ${fmtCRC(m*tc)} en colones`:'';}
 
 function openForm(id){
@@ -4581,6 +4696,7 @@ function openForm(id){
   document.getElementById('fMonto').oninput=function(){updTcHint(); if(fFact==='si'){const mo=parseFloat(this.value)||0; document.getElementById('fIva').value=mo?Math.round(mo*0.13*100)/100:'';} updColega();};
   document.getElementById('fColegaMonto').oninput=function(){fColegaDirty=true;};
   document.getElementById('fTC').oninput=updTcHint;
+  ventaFill(editId?DATA.find(x=>x.id===editId):null);
   document.getElementById('fCat').onchange=updRentBlock; updRentBlock();
   CHKOPEN=true; toggleChk(); /* deja cerrado y actualiza contador */
   updInspBtns(); renderFotoGrid();
@@ -4616,6 +4732,11 @@ function saveMov(){
   }
   if(rec.tipo==='ingreso'&&!rec.lid) rec.lid=rec.id;
   const _wasCanc=editId?((DATA.find(x=>x.id===editId)||{}).alquiler||{}).estado==='cancelado':false;
+  if(editId){ const old=DATA.find(x=>x.id===editId)||{};
+    ['dd','partes','precioLista','precioListaMon','precioHist','precioCierre','precioCierreMon','citaId'].forEach(k=>{ if(old[k]!=null&&rec[k]==null) rec[k]=old[k]; }); }
+  if(fTipo==='ingreso'&&isVentaCat(cat)){ const V=ventaRead(); const has=o=>Object.values(o).some(Boolean);
+    if(has(V.partes.vend)||has(V.partes.comp)) rec.partes=V.partes; else delete rec.partes;
+    if(V.precio>0){ rec.precioCierre=V.precio; rec.precioCierreMon=V.precioMon; } }
   if(editId){ const old=DATA.find(x=>x.id===editId); if(old&&old.origenPipe) rec.origenPipe=old.origenPipe; if(old&&old.lid) rec.lid=old.lid; const i=DATA.findIndex(x=>x.id===editId);DATA[i]=rec;} else DATA.push(rec);
   if(rec.alquiler){ const fa=document.getElementById('fRentAdm'); const ast=fa?fa.value:'si'; const adm=ast==='si'; if(rec.propiedad) setPropAdmin(rec.propiedad,ast);
     if(adm&&rec.alquiler.estado==='cancelado'&&!_wasCanc&&rec.coloc!=='colega'&&rec.propiedad){
@@ -4941,6 +5062,7 @@ function renderManual(){
       <li><b>Motivo:</b> al marcar una cita en estado rojo (rechazo de perfil, cliente no continúa, etc.) se abre un campo para <b>anotar el motivo</b>; sale en la lista y en el reporte de gestión.</li>
       <li><b>Agendar al Calendario:</b> en citas vivas con fecha y hora, el botón “📅 Agregar al Calendario” abre el evento ya rellenado en tu Calendario de Apple (vos tocás “Añadir”), con recordatorio 1 día y 1 hora antes.</li>
       <li><b>Al cerrar en pipeline</b> elegís cuál cita lo cerró; las demás pasan a "cerrado antes". Si perdés, pasan a "no continúa".</li>
+      <li><b>Datos de las partes, una sola vez:</b> en la ficha del pipeline anotás al <b>propietario / vendedor</b> (nombre, cédula, teléfono, correo) y en cada cita, además del nombre, la <b>cédula, teléfono y correo del cliente</b> (opcionales). Al cerrar, el propietario y el cliente de la cita ganadora pasan solos al <b>contrato de alquiler</b> (propietario e inquilino) o a la nueva sección <b>Partes de la venta</b> de la ficha de venta (vendedor, comprador y precio de venta). Al cerrar una venta se abre la ficha para que revisés las partes. Cuando un alquiler se entrega y vuelve al pipeline, se lleva los datos del propietario. Todo esto alimenta solo el expediente de Cumplimiento.</li>
       <li><b>Varias visitas por lead:</b> cuando la cita ya tiene fecha aparecen dos botones — <b>🔁 Reagendar</b> (el cliente cambió la fecha) y <b>➕ Otra visita</b> (segunda vuelta con la pareja, la familia, etc.). Ambos guardan la fecha actual en el <b>historial de visitas del lead</b> y te dejan poner la nueva. El historial sale en la cita y en el <b>reporte de gestión</b> — así le demostrás al propietario cada visita que se coordinó.</li>
       <li><b>Origen del lead:</b> en cada cita elegís de dónde vino (Redes / Referido / Cliente de colega / Directo). Lo usa el <b>Embudo de marketing</b> para medir solo lo que generan tus redes. No se muestra al propietario.</li>
     </ul>
@@ -5038,7 +5160,9 @@ function renderManual(){
     <p>Expediente de debida diligencia por cada operación de compraventa en la que intervenís (y, si lo activás en Ajustes de cumplimiento, también por alquiler).</p>
     <ul class="mul">
       <li><b>Lista por año</b> con cuatro recuadros que filtran: sin expediente, incompletos, completos y riesgo alto.</li>
-      <li><b>Expediente:</b> tocá una operación y completá cliente y contraparte (física o jurídica, identificación, nacionalidad, actividad, si es PEP y, si es sociedad, el beneficiario final), el monto, la forma de pago, el efectivo y el origen de los fondos, y marcá los documentos y verificaciones que hiciste. En alquileres toma los datos de inquilino y propietario del contrato. Se guarda solo, al cambiar cada campo.</li>
+      <li><b>Expediente:</b> tocá una operación y completá cliente y contraparte (física o jurídica, identificación, nacionalidad, actividad, si es PEP y, si es sociedad, el beneficiario final), el monto, la forma de pago, el efectivo y el origen de los fondos, y marcá los documentos y verificaciones que hiciste. Se guarda solo, al cambiar cada campo.</li>
+      <li><b>Ventas sin digitar dos veces:</b> el expediente toma al comprador (cliente) y al vendedor (contraparte) de <b>Partes de la venta</b> en la ficha, y el monto del precio de venta. En ventas viejas sin partes registradas, sugiere al vendedor y el precio a partir de lo que escribiste en Detalle («Propietaria vendedora: …», «Precio de venta $…») y al comprador desde la cita que cerró; en la ficha aparecen como «Sugerido» para que los confirmés.</li>
+      <li><b>Alquileres sin digitar dos veces:</b> el expediente lee solo del contrato el nombre y la cédula del inquilino y del propietario, el monto (renta anual: 12 cuotas) y la moneda, y marca «Contrato firmado» si el contrato tiene fecha de inicio. Si el contrato no tiene propietario, lo toma del contrato más reciente de la misma propiedad. Por la cédula o el nombre deduce si es persona física o jurídica (S.A., Ltda., cédula 3-1xx) y la nacionalidad; si es una sociedad con «Nombre S.A. - Representante», sugiere al representante para que confirmés el beneficiario final. Esos campos llevan una etiqueta verde («del contrato») y se actualizan si corregís el contrato; lo que escribás en el expediente manda. El botón <b>Abrir el contrato</b> te lleva a completar lo que falte allá.</li>
       <li><b>Riesgo:</b> la app lo calcula (alto si hay PEP, efectivo igual o mayor al umbral, criptoactivos o sociedad sin beneficiario final; medio si hay efectivo menor, sociedad, cliente extranjero u origen de fondos sin documentar) y lo podés fijar a mano. Arriba dice qué falta para que el expediente esté completo.</li>
       <li><b>Efectivo:</b> si llega al umbral (US$10 000 por defecto, configurable), te avisa que revisés con tu oficial de cumplimiento si corresponde registrarlo o reportarlo.</li>
       <li><b>Expediente PDF</b> con el formato de los reportes de MH Finance, marcado como confidencial.</li>
@@ -5236,8 +5360,9 @@ function openPipe(id){
     document.getElementById('pPrecioMon').value=p.precioListaMon||p.moneda||'CRC';
     pPriceHist=(p.precioHist||[]).map(function(x){return {fecha:x.fecha,monto:x.monto,mon:x.mon||'CRC'};});
     pCover=p.foto||'';
+    const _o=p.own||{}; document.getElementById('pOwnName').value=_o.nombre||''; document.getElementById('pOwnCed').value=_o.ced||''; document.getElementById('pOwnTel').value=_o.tel||''; document.getElementById('pOwnMail').value=_o.mail||'';
   } else {
-    ['pProp','pDet','pMonto','pTC','pCorredor','pPrecioLista'].forEach(i=>document.getElementById(i).value='');
+    ['pProp','pDet','pMonto','pTC','pCorredor','pPrecioLista','pOwnName','pOwnCed','pOwnTel','pOwnMail'].forEach(i=>document.getElementById(i).value='');
     document.getElementById('pCreado').value=isoLocal();
     document.getElementById('pPrecioMon').value='CRC';
     pPriceHist=[];
@@ -5282,6 +5407,7 @@ function savePipe(){
   const ex=pEditId?PIPE.find(x=>x.id===pEditId):null;
   const creado=document.getElementById('pCreado').value||((ex&&ex.creado)?ex.creado:new Date().toISOString().slice(0,10));
   const rec={id:pEditId||Date.now(),creado,concepto:document.getElementById('pCat').value,propiedad:document.getElementById('pProp').value.trim(),detalle:document.getElementById('pDet').value.trim(),moneda:pMon,monto,tc,prob:pProb,etapa:pEtapa,meses:pMeses,coloc:pColoc,corredor:document.getElementById('pCorredor').value.trim(),foto:pCover||'',precioLista:parseFloat(document.getElementById('pPrecioLista').value)||0,precioListaMon:document.getElementById('pPrecioMon').value||'CRC',precioHist:pPriceHist.filter(function(a){return a.fecha&&parseFloat(a.monto)>0;}).map(function(a){return {fecha:a.fecha,monto:parseFloat(a.monto),mon:a.mon||'CRC'};}).sort(function(a,b){return a.fecha.localeCompare(b.fecha);})};
+  { const g=i=>document.getElementById(i).value.trim(); const own={nombre:g('pOwnName'),ced:g('pOwnCed'),tel:g('pOwnTel'),mail:g('pOwnMail')}; if(own.nombre||own.ced||own.tel||own.mail) rec.own=own; }
   if(pEditId){const i=PIPE.findIndex(x=>x.id===pEditId);PIPE[i]=rec;}else PIPE.push(rec);
   persist();closePipe();render();toast(pEditId?'Pipeline actualizado':'Agregado al pipeline');
 }
@@ -5366,7 +5492,12 @@ function confirmClose(){
   if(p.precioLista>0){ rec.precioLista=p.precioLista; rec.precioListaMon=p.precioListaMon||p.moneda||'CRC'; }
   if((p.precioHist||[]).length) rec.precioHist=p.precioHist;
   if(_precioCierre>0){ rec.precioCierre=_precioCierre; rec.precioCierreMon=(document.getElementById('closePrecioMon')||{}).value||'CRC'; }
-  if(isAlquilerCat(cat)) rec.alquiler={inicio:'',vencimiento:'',pago:'',estado:'vigente'};
+  const _win=_cid0?CITAS.find(c=>c.id===_cid0):null, _own=p.own||{};
+  if(_win) rec.citaId=_win.id;
+  if(isAlquilerCat(cat)) rec.alquiler={inicio:'',vencimiento:'',pago:'',estado:'vigente',
+    ownName:_own.nombre||'',ownCed:_own.ced||'',ownTel:_own.tel||'',ownMail:_own.mail||'',
+    tenName:(_win&&_win.cliente)||'',tenCed:(_win&&_win.ced)||'',tenTel:(_win&&_win.tel)||'',tenMail:(_win&&_win.mail)||''};
+  else if(isVentaCat(cat)) rec.partes={vend:{nombre:_own.nombre||'',ced:_own.ced||'',tel:_own.tel||'',mail:_own.mail||''},comp:{nombre:(_win&&_win.cliente)||'',ced:(_win&&_win.ced)||'',tel:(_win&&_win.tel)||'',mail:(_win&&_win.mail)||''}};
   var cpEl=document.getElementById('closePend'); if(cpEl&&cpEl.checked) rec.cobro='pend';
   var hasRefEl=document.getElementById('closeHasRef');
   if(hasRefEl&&hasRefEl.checked){
@@ -5387,6 +5518,7 @@ function confirmClose(){
   closeLinkedCitas(closeId,_cid);
   persist();closeCloseModal();render();
   if(rec.alquiler){ toast('✓ Cerrado · agregá las fechas del contrato'); openForm(newId); }
+  else if(rec.partes){ toast('✓ Cerrado · revisá las partes de la venta'); openForm(newId); }
   else toast('✓ Negocio cerrado y sumado a transacciones');
 }
 
@@ -5572,7 +5704,7 @@ function openCita(id,pre){
     const c=CITAS.find(x=>x.id===id); if(!c)return;
     citaEditId=id; setCitaTipo(c.tipo||'venta');
     document.getElementById('citaProp').value=c.propiedad||'';
-    document.getElementById('citaCli').value=c.cliente||'';
+    document.getElementById('citaCli').value=c.cliente||''; document.getElementById('citaCed').value=c.ced||''; document.getElementById('citaTel').value=c.tel||''; document.getElementById('citaMail').value=c.mail||'';
     citaIng=c.ingreso||''; citaFec=c.fecha||''; citaHor=c.hora||'';
     document.getElementById('citaEstado').value=c.estado||'agendada';
     document.getElementById('citaMotivo').value=c.motivo||'';
@@ -5586,7 +5718,7 @@ function openCita(id,pre){
   } else {
     citaEditId=null; setCitaTipo(pre.tipo||'venta');
     document.getElementById('citaProp').value=pre.propiedad||'';
-    document.getElementById('citaCli').value='';
+    document.getElementById('citaCli').value=''; ['citaCed','citaTel','citaMail'].forEach(i=>document.getElementById(i).value='');
     citaIng=isoLocal(); citaFec=''; citaHor='';
     document.getElementById('citaEstado').value=pre.lid?'agendada':'poragendar';
     document.getElementById('citaMotivo').value='';
@@ -5661,6 +5793,7 @@ function saveCita(){
   if(!prop){toast('Indicá la propiedad');return;}
   const rec={ id:citaEditId||Date.now(), lid:citaLid||null, tipo:citaTipo,
     propiedad:prop, cliente:document.getElementById('citaCli').value.trim(),
+    ced:document.getElementById('citaCed').value.trim(), tel:document.getElementById('citaTel').value.trim(), mail:document.getElementById('citaMail').value.trim(),
     ingreso:citaIng||'', fecha:citaFec||'', hora:citaHor||'',
     estado:document.getElementById('citaEstado').value,
     origen:document.getElementById('citaOrigen').value,
