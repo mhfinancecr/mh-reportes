@@ -1441,6 +1441,53 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
   .dd .dbtn{border:none;background:var(--tint);color:#fff;font-weight:600;font-size:15px;border-radius:12px;padding:12px 14px;width:100%}
   .dd .dbtn.sec{background:var(--fillg);color:var(--tint)}
   .dd .dcfg summary{font-size:14px;font-weight:600;color:var(--tint);cursor:pointer;padding:4px 0 10px}
+  .pend{background:var(--card,#fff);border-radius:16px;padding:14px 16px;margin:14px 0 6px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .pend.ok{display:flex;align-items:center;gap:12px}
+  .pend.ok>span{width:30px;height:30px;border-radius:50%;background:rgba(21,128,90,.12);color:#15805A;display:flex;align-items:center;justify-content:center;font-weight:800}
+  .pend.ok b{display:block;font-size:15px}.pend.ok small{font-size:12.5px;color:var(--lbl3)}
+  .phead{display:flex;align-items:baseline;justify-content:space-between;cursor:pointer;margin-bottom:6px}
+  .phead b{font-size:20px;font-weight:700;letter-spacing:-.01em}
+  .phead span{font-size:13px;color:var(--tint)}
+  .phead em{font-style:normal;color:#B85138;font-weight:600}
+  .pgt{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--lbl3);margin:12px 0 4px;display:flex;gap:6px;align-items:center}
+  .pgt span{background:var(--fillg);border-radius:999px;padding:1px 7px;font-size:11px}
+  .pgt.p0{color:#B85138}
+  .prow{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--sep)}
+  .pico{width:30px;height:30px;flex:0 0 auto;border-radius:9px;background:var(--fillg);display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--tint)}
+  .prow.p0 .pico{background:rgba(184,81,56,.12);color:#B85138}
+  .prow.p1 .pico{background:rgba(185,138,47,.14);color:#8A6420}
+  .pmain{flex:1;min-width:0}
+  .pmain b{display:block;font-size:14.5px;font-weight:600;line-height:1.3}
+  .pmain small{display:block;font-size:12.5px;color:var(--lbl3);margin-top:2px;line-height:1.4}
+  .pacts{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+  .pacts button{border:none;background:var(--fillg);color:var(--lbl2);font-size:12.5px;font-weight:600;border-radius:999px;padding:5px 11px}
+  .pacts .pgo{background:var(--tint);color:#fff}
+  .pmore{border:none;background:var(--fillg);color:var(--tint);font-weight:600;font-size:14px;border-radius:12px;padding:10px;width:100%;margin-top:8px}
+  #nav-hoy{position:relative}
+  .navbadge{position:absolute;top:2px;right:calc(50% - 22px);min-width:17px;height:17px;border-radius:9px;background:#D1495B;color:#fff;font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px}
+  .an .ankpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  @media (max-width:620px){ .an .ankpi{grid-template-columns:1fr 1fr} }
+  .an .ankpi>div{background:var(--fillg);border-radius:14px;padding:12px 14px;min-width:0}
+  .an .ankpi span{display:block;font-size:12px;color:var(--lbl2);font-weight:500}
+  .an .ankpi b{display:block;font-size:22px;font-weight:700;letter-spacing:-.02em;margin:3px 0 2px}
+  .an .ankpi small{font-size:11.5px;color:var(--lbl3)}
+  .anchk{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--sep)}
+  .anchk:last-child{border-bottom:none}
+  .anchk .cb{width:26px;height:26px;flex:0 0 auto;border-radius:50%;border:2px solid var(--sep);background:transparent;color:#fff;font-weight:800;font-size:13px}
+  .anchk.done .cb{background:#15805A;border-color:#15805A}
+  .anchk>div{flex:1;min-width:0}.anchk b{display:block;font-size:14.5px;font-weight:600}.anchk small{display:block;font-size:12.5px;color:var(--lbl3);margin-top:2px}
+  .anchk.done b{color:var(--lbl3);text-decoration:line-through}
+  .anchk .mini{border:none;background:var(--tint-soft);color:var(--tint);font-weight:600;font-size:12.5px;border-radius:999px;padding:6px 12px;flex:0 0 auto}
+  .ansug{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .ansug button{border:1.5px solid var(--sep);background:var(--card);border-radius:14px;padding:10px;text-align:left;color:var(--lbl)}
+  .ansug button.on{border-color:var(--tint);background:var(--tint-soft)}
+  .ansug span{display:block;font-size:12px;color:var(--lbl2);font-weight:600}.ansug b{display:block;font-size:18px;font-weight:700;margin:2px 0}.ansug small{font-size:11.5px;color:var(--lbl3)}
+  .ancol{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--sep)}
+  .ancol>div{flex:1;min-width:0}.ancol b{display:block;font-size:15px;font-weight:600}.ancol small{display:block;font-size:12.5px;color:var(--lbl3);margin-top:2px}
+  .anbtns{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
+  .ancol .dbtn{width:auto!important;flex:0 0 auto;font-size:13.5px!important;padding:9px 14px!important}
+  .anal{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;font-size:12px!important;color:var(--lbl3)!important;margin-top:6px}
+  .anal select{background:var(--fillg);border:none;border-radius:8px;padding:5px 8px;font-size:12.5px;color:var(--lbl2);max-width:180px}
   .dist .dcfg{margin-top:12px;border-top:1px solid var(--sep);padding-top:10px}
   .dist .dcfg summary{font-size:14px;font-weight:600;color:var(--tint);cursor:pointer;padding:4px 0 10px}
   [data-theme="dark"] .dist .dtag.usd{color:#4CC38A}
@@ -2010,6 +2057,7 @@ function fotoCleanupCandidates(triedIds){
     });
 }
 function persist(){
+  try{ const h=hashStr(JSON.stringify(DATA)+JSON.stringify(PIPE)+JSON.stringify(CITAS)); if(SET.dataSig!==h){ if(SET.dataSig) SET.lastEdit=new Date().toISOString(); SET.dataSig=h; } }catch(e){}
   let ok=trySaveOnce();
   if(ok) return true;
   const tried=new Set();
@@ -2419,9 +2467,9 @@ const NAVGROUPS=[
   ['finanzas','Finanzas',['resumen','movimientos','reportes','forecast','historico']],
   ['negocio','Negocio',['pipeline','citas','embudo']],
   ['alquileres','Alquileres',['alquileres']],
-  ['mas','Más',['cuentas','cumplimiento','coaching','asistente','ajustes','manual']]
+  ['mas','Más',['cuentas','cumplimiento','anual','coaching','asistente','ajustes','manual']]
 ];
-const SUBLABEL={cuentas:'Cuentas',cumplimiento:'Cumplimiento',hoy:'Hoy',ejecutivo:'Ejecutivo',resumen:'Resumen',graficos:'Gráficos',movimientos:'Movim.',reportes:'Reportes',forecast:'Forecast',historico:'Histórico',pipeline:'Pipeline',citas:'Citas',embudo:'Marketing',coaching:'Coaching',asistente:'Asistente',ajustes:'Ajustes',manual:'Manual'};
+const SUBLABEL={cuentas:'Cuentas',cumplimiento:'Cumplimiento',anual:'Cierre de año',hoy:'Hoy',ejecutivo:'Ejecutivo',resumen:'Resumen',graficos:'Gráficos',movimientos:'Movim.',reportes:'Reportes',forecast:'Forecast',historico:'Histórico',pipeline:'Pipeline',citas:'Citas',embudo:'Marketing',coaching:'Coaching',asistente:'Asistente',ajustes:'Ajustes',manual:'Manual'};
 const SCREENGROUP={}; NAVGROUPS.forEach(g=>g[2].forEach(s=>SCREENGROUP[s]=g[0]));
 const LASTSCREEN={hoy:'hoy',finanzas:'resumen',negocio:'pipeline',alquileres:'alquileres',mas:'coaching'};
 const SCREEN_ALIAS={ejecutivo:'hoy',graficos:'reportes'}; // pantallas consolidadas
@@ -2442,6 +2490,7 @@ function subTabsHTML(){
 
 function render(){
   try{var gd=document.getElementById('gearDot'); if(gd)gd.classList.toggle('hide',!backupOverdue());}catch(e){}
+  setTimeout(pendBadge,0);
   if(CURRENT==='hoy') renderHoy();
   else if(CURRENT==='resumen') renderResumen();
   else if(CURRENT==='movimientos') renderMovs();
@@ -2454,6 +2503,7 @@ function render(){
   else if(CURRENT==='embudo') renderEmbudo();
   else if(CURRENT==='cuentas') renderCuentas();
   else if(CURRENT==='cumplimiento') renderCumplimiento();
+  else if(CURRENT==='anual') renderAnual();
   else if(CURRENT==='coaching') renderCoaching();
   else if(CURRENT==='asistente') renderAsistente();
   else if(CURRENT==='manual') renderManual();
@@ -2574,6 +2624,7 @@ function renderHoy(){
      <div class="hmc"><div class="hk"><span class="hmdot" style="background:var(--navy,#1C3D60)"></span>Esperado · próx. mes</div><div class="hv" style="color:var(--paper)">${fmtCRC(esperado)}</div><div class="hsub">pipeline ponderado a 1 mes</div></div>
    </div>
    ${hoyMetaHTML(mk)}
+   ${pendientesHTML()}
    ${citasHoy.length?`<div class="hsec">Citas de hoy <span class="hcnt">${citasHoy.length}</span></div>`+citasHoy.map(c=>row('#C99A33',c.propiedad||'(Sin propiedad)',c.cliente||'',`<span class="htime">${c.hora||'—'}</span>`)).join(''):''}
    ${segs.length?`<div class="hsec">Seguimientos pendientes <span class="hcnt">${segs.length}</span></div>`+segs.map(o=>row(sdot(CITA_COL[o.c.estado]),o.c.propiedad||'(Sin propiedad)',CITA_LBL[o.c.estado],`<span class="hchip y">${o.d} días</span>`)).join(''):''}
    ${avisos.length?`<div class="hsec warn">Contratos · ventana de aviso <span class="hcnt">${avisos.length}</span></div>`+avisos.map(o=>row('#C75A3C',o.m.propiedad||'(Sin propiedad)','Vence '+fmtFecha(o.m.alquiler.vencimiento),`<span class="hchip r">${o.d<0?'vencido':o.d+' días'}</span>`)).join(''):''}
@@ -2810,7 +2861,7 @@ function avgBestHTML(s,nIng){
     <div class="stat"><div class="sv num">${fmtCRC(Math.round(s.n/nM))}</div><div class="sk">Saldo prom./mes</div></div>
   </div>`;
 }
-function backupOverdue(){ if(DATA.length<3) return false; const d=daysSince(SET.lastBackup); return d===null||d>=15; }
+function backupOverdue(){ if(DATA.length<3) return false; const d=daysSince(SET.lastBackup); return d===null||d>=7; }
 function backupBannerHTML(){ return ''; }
 /* ---------- Ahorro sugerido (regla 50/30/20 sobre el SALDO REAL del mes) ----------
    Base = saldo del mes = ingresos cobrados − todos los gastos del mes (incluye comisiones a colegas,
@@ -3394,6 +3445,458 @@ function ddPDF(id){
     +S('Evaluación')+'<table class="ftbl">'+row('Nivel de riesgo',R.txt)+row('Factores',R.r.join(' · ')||'Ninguno')+row('Pendiente',fal.join(', ')||'Nada: expediente completo')+row('Revisado el',d.f?fmtFecha(d.f):'')+row('Notas',d.notas)+'</table>'
     +bizFoot('Expediente de debida diligencia','Confidencial · uso interno');
   bizPrint('Debida diligencia '+m.propiedad,inner);
+}
+/* ---------- «Nuestro año juntos»: tarjeta de agradecimiento por colega (estilo Replay) ----------
+   Toma los cierres compartidos del año (coloc 'comp' o 'colega' con corredor), con cliente de la cita que cerró.
+   Alias de nombres de colegas: SET.colAlias {variante:nombreCanónico}. Mensaje editable: SET.replayMsg. */
+function colCanon(n){ n=String(n||'').trim(); const A=SET.colAlias||{}; return A[n]||n; }
+function colKey(n){ return String(n||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim().replace(/([a-z])\1+/g,'$1'); }
+/* Nombre del colega escrito en el detalle de un gasto «Pago de comisiones…» (ej. «Pago comisión corredora Laura Alban», «Comisión a colega · Esteban Noj»). Referidos sin «corredor» no son colegas. */
+function colDeGasto(g){
+  const cat=g.categoria||''; if(!/^Pago de comisiones/.test(cat)) return '';
+  let t=String(g.detalle||'').trim(); if(!t) return '';
+  const esCol=/colega|corredor/i.test(t); if(/referido/i.test(cat)&&!/corredor/i.test(t)) return ''; if(/referido/i.test(t)&&!esCol) return '';
+  t=t.replace(/^(pago\s+(de\s+)?)?(comisi[oó]n|referido)\s+/i,'').replace(/^(a\s+colega|a\s+corredora?)\s*[·:\-]?\s*/i,'').replace(/^(por\s+)?(alquiler|venta)\s+/i,'').replace(/^corredora?\s+/i,'').replace(/\s*[-–]\s*corredora?\s*$/i,'').trim();
+  return t.length>=3&&t.length<=40?t:'';
+}
+function colegasAnio(y){
+  const G={}; const Y=String(y);
+  const add=(n,m)=>{ n=colCanon(n); if(!n) return; const k=colKey(n); const g=(G[k]=G[k]||{nombre:n,ops:[]}); if(!g.ops.includes(m)) g.ops.push(m); };
+  const ingY=DATA.filter(m=>m.tipo==='ingreso'&&!m.virt&&m.fecha&&m.fecha.slice(0,4)===Y);
+  // 1) Ingresos con colega anotado (compartida, de colega o con nombre de corredor)
+  ingY.forEach(m=>{ if(m.coloc==='comp'||m.coloc==='colega'||(m.corredor&&String(m.corredor).trim())) add(m.corredor,m); });
+  // 2) Pagos a colegas registrados como gasto: se ligan al ingreso del mismo negocio (lid o misma propiedad ±60 días)
+  DATA.forEach(g=>{ if(g.tipo!=='gasto'||!g.fecha) return; const n=colDeGasto(g); if(!n) return;
+    let m=g.lid?ingY.find(x=>x.lid&&String(x.lid)===String(g.lid)):null;
+    if(!m){ const k=propKey(g.propiedad); const t=new Date(g.fecha); m=ingY.filter(x=>{ const kx=propKey(x.propiedad); return (kx===k||kx.startsWith(k+' ')||k.startsWith(kx+' '))&&Math.abs(new Date(x.fecha)-t)<=60*864e5; }).sort((a,b)=>Math.abs(new Date(a.fecha)-t)-Math.abs(new Date(b.fecha)-t))[0]; }
+    if(m) add(n,m); });
+  return Object.values(G).map(g=>{ g.ops.sort((a,b)=>a.fecha.localeCompare(b.fecha)); return g; }).sort((a,b)=>b.ops.length-a.ops.length||a.nombre.localeCompare(b.nombre,'es'));
+}
+function colOpInfo(m){
+  const usd=m.moneda==='USD', tc=(!usd&&m.tc>1?m.tc:(+SET.tc||500));
+  const tot=+m.monto||0; // comisión del negocio que pasó por MH Finance (sin IVA)
+  const cita=citaGanadora(m);
+  const cli=(m.alquiler&&m.alquiler.tenName)||(m.partes&&m.partes.comp&&m.partes.comp.nombre)||(cita&&cita.cliente)||'';
+  const tipo=(m.alquiler||isAlquilerCat(m.categoria))?'Alquiler':isVentaCat(m.categoria)?'Venta':'Negocio';
+  const creado=m.origenPipe&&m.origenPipe.creado; const dias=creado?Math.max(0,Math.round((new Date(m.fecha)-new Date(creado))/864e5)):null;
+  return {m,tipo,cli,tot,mon:usd?'USD':'CRC',usdEq:usd?tot:tot/tc,dias};
+}
+function fmtMon(n,mon){ return mon==='USD'?'US$'+Math.round(n).toLocaleString('en-US'):'₡'+Math.round(n).toLocaleString('es-CR').replace(/,/g,' '); }
+const REPLAY_MSG_DEF='Gracias por la confianza, la buena comunicación y las ganas de hacer bien las cosas en cada negocio que trabajamos juntos este año. Cada cierre fue mérito de los dos. Te deseo un 2027 lleno de salud, buenos negocios y mucha prosperidad. ¡Que sigamos sumando juntos!';
+function replayCSS(){ return `
+  @page{size:108mm 192mm;margin:0}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Plus Jakarta Sans","Helvetica Neue",Arial,sans-serif;background:#0b1626;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .rp{width:108mm;height:192mm;position:relative;overflow:hidden;color:#fff;padding:14mm 9mm 12mm;display:flex;flex-direction:column;page-break-after:always;break-after:page}
+  .rp:last-child{page-break-after:auto;break-after:auto}
+  .g1{background:radial-gradient(120% 80% at 10% 0%,#3b6ea8 0%,#1C3D60 45%,#0b1626 100%)}
+  .g2{background:linear-gradient(160deg,#E6C77F 0%,#c9893a 40%,#7a3b1f 100%)}
+  .g3{background:linear-gradient(165deg,#1f4d7a 0%,#123050 55%,#0b1626 100%)}
+  .g4{background:radial-gradient(110% 70% at 90% 10%,#ff8a5b 0%,#d1495b 40%,#5b1d4a 100%)}
+  .g5{background:radial-gradient(120% 90% at 50% 0%,#2a5f8f 0%,#1C3D60 40%,#0b1626 100%)}
+  .ey{font-size:8.5pt;letter-spacing:.18em;text-transform:uppercase;font-weight:700;opacity:.8}
+  .yr{font-size:72pt;font-weight:800;letter-spacing:-.04em;line-height:.9;margin-top:auto}
+  .h1{font-size:25pt;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+  .h2{font-size:15pt;font-weight:700;letter-spacing:-.01em;line-height:1.15}
+  .big{font-size:46pt;font-weight:800;letter-spacing:-.03em;line-height:1}
+  .mid{font-size:22pt;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+  .sub{font-size:10pt;opacity:.85;line-height:1.4;margin-top:3mm}
+  .sm{font-size:8pt;opacity:.75;line-height:1.4}
+  .x{font-size:13pt;font-weight:300;opacity:.7;margin:0 2mm}
+  .foot{margin-top:auto;display:flex;align-items:center;gap:3mm;font-size:8pt;opacity:.85}
+  .pill{display:inline-block;font-size:8pt;font-weight:700;background:rgba(255,255,255,.18);border-radius:99px;padding:1.2mm 3mm;margin:0 1.5mm 1.5mm 0}
+  .row{display:flex;justify-content:space-between;align-items:flex-start;gap:3mm;padding:2.8mm 0;border-bottom:1px solid rgba(255,255,255,.14)}
+  .row:last-child{border-bottom:none}
+  .row b{display:block;font-size:10.5pt;font-weight:700;line-height:1.2}
+  .row small{display:block;font-size:7.8pt;opacity:.75;margin-top:.8mm;line-height:1.3}
+  .row .a{font-size:10.5pt;font-weight:800;white-space:nowrap;text-align:right}
+  .card{background:rgba(255,255,255,.12);border-radius:5mm;padding:4.5mm;margin-top:4mm}
+  .card .k{font-size:7.5pt;letter-spacing:.12em;text-transform:uppercase;font-weight:700;opacity:.8}
+  .card .v{font-size:17pt;font-weight:800;letter-spacing:-.02em;margin-top:1mm;line-height:1.1}
+  .card .d{font-size:8.5pt;opacity:.85;margin-top:1mm}
+  .msg{font-size:12.5pt;line-height:1.5;font-weight:500;margin-top:6mm}
+  .sig{margin-top:7mm;font-size:10pt;font-weight:700}
+  .sig small{display:block;font-weight:500;opacity:.8;font-size:8.5pt;margin-top:.8mm}
+  .bars{display:flex;align-items:flex-end;gap:1.6mm;height:26mm;margin-top:5mm}
+  .bars i{flex:1;background:rgba(255,255,255,.22);border-radius:1.2mm 1.2mm 0 0;min-height:1mm}
+  .bars i.on{background:#fff}
+  .bl{display:flex;gap:1.6mm;font-size:6.5pt;opacity:.7;margin-top:1.2mm}.bl span{flex:1;text-align:center}
+  @media screen{ body{display:flex;flex-direction:column;align-items:center;gap:6mm;padding:6mm 0} .rp{border-radius:6mm;box-shadow:0 8px 30px rgba(0,0,0,.35)} }
+`; }
+function replayHTML(nombre,y){
+  const g=colegasAnio(y).find(x=>colKey(x.nombre)===colKey(nombre)); if(!g) return '';
+  const ops=g.ops.map(colOpInfo), first=nombre.split(' ')[0];
+  const tot={USD:0,CRC:0}; ops.forEach(o=>tot[o.mon]+=o.tot);
+  const totTxt=['USD','CRC'].filter(k=>tot[k]).map(k=>fmtMon(tot[k],k));
+  const nAlq=ops.filter(o=>o.tipo==='Alquiler').length, nVen=ops.filter(o=>o.tipo==='Venta').length;
+  const big=ops.slice().sort((a,b)=>b.usdEq-a.usdEq)[0];
+  const fast=ops.filter(o=>o.dias!=null).sort((a,b)=>a.dias-b.dias)[0];
+  const meses=Array(12).fill(0); ops.forEach(o=>meses[+o.m.fecha.slice(5,7)-1]++); const maxM=Math.max(...meses);
+  const MES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Set','Oct','Nov','Dic'], MESL=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','setiembre','octubre','noviembre','diciembre'];
+  const topM=meses.indexOf(maxM);
+  const msg=(SET.replayMsg||REPLAY_MSG_DEF);
+  const logo=logoSVG('#FFFFFF',22);
+  const foot=`<div class="foot">${logo}<span>MH Finance Costa Rica</span></div>`;
+  const list=ops.slice(0,7).map(o=>`<div class="row"><div><b>${o.m.propiedad}</b><small>${o.tipo} · ${fmtFecha(o.m.fecha)}${o.cli?' · '+o.cli:''}</small></div><div class="a">${fmtMon(o.tot,o.mon)}</div></div>`).join('');
+  return `
+  <section class="rp g1"><div class="ey">Nuestro año juntos</div><div class="yr">${y}</div><div class="h1" style="margin-top:6mm">${nombre}</div><div class="sub">Un repaso de todo lo que logramos juntos este año.</div>${foot}</section>
+  <section class="rp g2"><div class="ey">Lo que logramos</div><div style="margin-top:auto"><div class="big">${ops.length}</div><div class="h2" style="margin-top:2mm">${ops.length===1?'negocio cerrado':'negocios cerrados'} juntos</div>
+    <div style="margin-top:4mm">${nAlq?`<span class="pill">${nAlq} ${nAlq===1?'alquiler':'alquileres'}</span>`:''}${nVen?`<span class="pill">${nVen} ${nVen===1?'venta':'ventas'}</span>`:''}</div>
+    <div class="card"><div class="k">Comisiones generadas</div>${totTxt.map(t=>`<div class="v">${t}</div>`).join('')}<div class="d">Comisión total de los negocios, antes de repartirla.</div></div></div>${foot}</section>
+  <section class="rp g3"><div class="ey">Nuestros negocios</div><div class="h1" style="margin:3mm 0 3mm">Propiedad por propiedad</div><div>${list}</div>${ops.length>7?`<div class="sm" style="margin-top:2mm">y ${ops.length-7} más.</div>`:''}${foot}</section>
+  <section class="rp g4"><div class="ey">Lo destacado</div><div class="h1" style="margin-top:3mm">${ops.length>1?'Momentos del año':'Nuestro negocio del año'}</div>
+    ${big?`<div class="card"><div class="k">${ops.length>1?'El más grande':'El negocio'}</div><div class="v">${big.m.propiedad}</div><div class="d">${big.tipo} · ${fmtMon(big.tot,big.mon)} · ${fmtFecha(big.m.fecha)}</div></div>`:''}
+    ${fast&&ops.length>1?`<div class="card"><div class="k">El más rápido</div><div class="v">${fast.dias} ${fast.dias===1?'día':'días'}</div><div class="d">${fast.m.propiedad}, de la captación al cierre</div></div>`:''}
+    ${ops.length>1?`<div class="card"><div class="k">${maxM>1?'Nuestro mejor mes':'Cerramos negocios en'}</div><div class="v">${maxM>1?MESL[topM][0].toUpperCase()+MESL[topM].slice(1):meses.filter(Boolean).length+' meses distintos'}</div><div class="bars">${meses.map((v,i)=>`<i class="${i===topM?'on':''}" style="height:${maxM?Math.max(4,v/maxM*100):4}%"></i>`).join('')}</div><div class="bl">${MES.map(x=>`<span>${x[0]}</span>`).join('')}</div></div>`:''}
+    ${foot}</section>
+  <section class="rp g5"><div class="ey">Gracias, ${first}</div><div class="msg">${msg.replace(/</g,'&lt;').replace(/\n/g,'<br>')}</div><div class="sig">Mario Herrera<small>MH Finance Costa Rica · ¡Feliz ${y+1}!</small></div>
+    <div class="card" style="margin-top:auto;margin-bottom:6mm"><div class="k">${y} en una línea</div><div class="d" style="font-size:11pt;font-weight:700;opacity:1">${ops.length} ${ops.length===1?'negocio':'negocios'} · ${totTxt.join(' + ')}</div></div>${foot.replace('margin-top:auto','')}</section>`;
+}
+function replayPDF(nombreEnc,y){
+  const n=decodeURIComponent(nombreEnc); const inner=replayHTML(n,y); if(!inner){ toast('Sin cierres con '+n+' en '+y); return; }
+  const css=replayCSS();
+  const doc='<!DOCTYPE html><html lang="es-CR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+'</style><title>'+n+' × MH Finance '+y+'</title></head><body>'+inner+'</body></html>';
+  printDoc(doc,inner,css);
+}
+/* ---------- Bandeja de Pendientes (Hoy) ----------
+   Junta lo que la app detecta en distintas pantallas y que no se ve ya en Hoy (citas de hoy, seguimientos, ventana de aviso, IPC y cierres probables siguen en sus bloques).
+   Prioridad: 0 urgente · 1 esta semana · 2 cuando puedas. SET.pend = {snooze:{key:fechaISO}, ign:{key:true}} */
+function pendCfg(){ const p=SET.pend||(SET.pend={}); p.snooze=p.snooze||{}; p.ign=p.ign||{}; return p; }
+function pendItems(){
+  const out=[], hoy=todayISO(), add=(key,pr,ico,tit,sub,btn,act)=>out.push({key,pr,ico,tit,sub,btn,act});
+  const dd=f=>Math.round((new Date(f+'T12:00:00')-new Date(hoy+'T12:00:00'))/864e5);
+  // respaldo
+  if(backupOverdue()){ const d=daysSince(SET.lastBackup); add('bk:'+(SET.lastBackup||'nunca'),0,'⤓','Guardá un respaldo',d==null?'Nunca respaldaste desde este dispositivo':'Último hace '+d+' días','Guardar','exportJSON()'); }
+  // entregas de apartamento (contratos en aviso)
+  DATA.forEach(m=>{ const a=m.alquiler; if(!(m.tipo==='ingreso'&&a&&a.estado==='aviso'&&a.salida)) return; const d=dd(a.salida);
+    if(d<=7) add('ent:'+m.id,0,'⌂',(d<0?'Entrega atrasada: ':'Entrega de apartamento: ')+(m.propiedad||''),(d<0?'Era el ':d===0?'Hoy, ':'En '+d+' días, ')+fmtFecha(a.salida)+'. Al recibirlo, el contrato se cancela'+(propAdmin(m.propiedad)?' y vuelve al pipeline':''),'Recibir apto','recibirApto('+m.id+')'); });
+  // comisiones por cobrar
+  DATA.filter(m=>m.tipo==='ingreso'&&m.cobro==='pend').forEach(m=>{ const d=-dd(m.fecha);
+    add('cob:'+m.id,d>30?0:1,'₡','Por cobrar: '+(m.propiedad||m.categoria),fmtMon(+m.monto+(m.factura==='si'?+m.iva||0:0),m.moneda)+' · cerrado hace '+Math.max(0,d)+' días','Abrir','openForm('+m.id+')'); });
+  // citas agendadas que ya pasaron sin resultado
+  CITAS.filter(c=>c.estado==='agendada'&&c.fecha&&c.fecha<hoy).forEach(c=>add('cit:'+c.id,1,'◷','¿Cómo salió la cita? '+(c.propiedad||''),(c.cliente?c.cliente+' · ':'')+fmtFecha(c.fecha)+(c.hora?' '+c.hora:'')+' · marcá el resultado','Anotar','openCita('+c.id+')'));
+  // revisión del portafolio de alquileres
+  rentAudit().forEach(x=>{ const id=(x.btn.match(/\((\d+)\)/)||[])[1]||x.tit; const act=(x.btn.match(/onclick="([^"]+)"/)||[])[1]||"go('alquileres')";
+    add('aud:'+x.t+':'+id,x.t==='pipe'||x.t==='cancel'?1:2,'⚑',{pipe:'Pipeline sin cerrar',cancel:'Cancelada sin entrega',nombre:'Nombre duplicado',doble:'Dos contratos activos',sin:'Contrato sin fechas'}[x.t]+': '+x.tit,x.txt,(x.btn.match(/>([^<]+)<\/button>/)||[])[1]||'Abrir',act.replace(/&quot;/g,'"')); });
+  // repartos sin registrar (solo si ya usás Saldos)
+  if(typeof DIST_ACC!=='undefined'&&DIST_ACC.some(a=>ctaTracked(a[0]))){ const H=(distCfg().hechos)||{}; const desde=(Object.values(ctaIni()).map(x=>x.f).sort()[0])||hoy;
+    DATA.filter(m=>m.tipo==='ingreso'&&m.cobro!=='pend'&&!m.virt&&m.fecha>=desde&&!H[m.id]&&(+m.monto||0)>0).forEach(m=>add('rep:'+m.id,2,'⇄','Registrá el reparto: '+(m.propiedad||m.categoria),'Cobrada el '+fmtFecha(m.fecha)+' · aún no está en tus saldos','Repartir',"DIST.mk='"+m.fecha.slice(0,7)+"';DIST.sel='"+m.id+"';go('cuentas')")); }
+  // cumplimiento: expedientes de venta del año sin completar
+  try{ const y=new Date().getFullYear(); const inc=ddOps(y).filter(m=>ddEstado(m)!=='ok'); if(inc.length) add('dd:'+y+':'+inc.length,2,'§','Cumplimiento: '+inc.length+' '+(inc.length===1?'expediente pendiente':'expedientes pendientes'),'Operaciones de '+y+' sin debida diligencia completa','Revisar',"go('cumplimiento')"); }catch(e){}
+  const P=pendCfg();
+  return out.filter(x=>!P.ign[x.key]&&!(P.snooze[x.key]&&P.snooze[x.key]>hoy)).sort((a,b)=>a.pr-b.pr);
+}
+function pendSnooze(k){ const P=pendCfg(); const d=new Date(); d.setDate(d.getDate()+7); P.snooze[k]=d.toISOString().slice(0,10); persist(); render(); toast('Pospuesto una semana'); }
+function pendIgnore(k){ const P=pendCfg(); P.ign[k]=true; persist(); render(); toast('Ocultado'); }
+function pendToggle(){ SET.pendOpen=!SET.pendOpen; persist(); render(); }
+function pendBadge(){ try{ const n=pendItems().filter(x=>x.pr<=1).length; const b=document.getElementById('nav-hoy'); if(!b) return; let s=b.querySelector('.navbadge'); if(!n){ if(s) s.remove(); return; } if(!s){ s=document.createElement('span'); s.className='navbadge'; b.appendChild(s); } s.textContent=n>9?'9+':n; }catch(e){} }
+function pendientesHTML(){
+  const L=pendItems(); const grp=[['Urgente',0],['Esta semana',1],['Cuando puedas',2]];
+  if(!L.length) return `<div class="pend ok"><span>✓</span><div><b>Todo al día</b><small>No hay pendientes administrativos.</small></div></div>`;
+  const open=SET.pendOpen===true; const lim=open?99:3;
+  let shown=0;
+  const body=grp.map(([t,p])=>{ const it=L.filter(x=>x.pr===p); if(!it.length) return '';
+    const rows=it.map(x=>{ if(shown>=lim) return ''; shown++; const k=x.key.replace(/'/g,"\\'");
+      return `<div class="prow p${p}"><span class="pico">${x.ico}</span><div class="pmain"><b>${x.tit}</b><small>${x.sub}</small><div class="pacts"><button class="pgo" onclick="${x.act.replace(/"/g,'&quot;')}">${x.btn}</button><button onclick="pendSnooze('${k}')">Posponer</button><button onclick="pendIgnore('${k}')">Ocultar</button></div></div></div>`; }).join('');
+    return rows?`<div class="pgt p${p}">${t} <span>${it.length}</span></div>${rows}`:''; }).join('');
+  const urg=L.filter(x=>x.pr===0).length;
+  return `<div class="pend"><div class="phead" onclick="pendToggle()"><b>Pendientes</b><span>${L.length}${urg?` · <em>${urg} urgente${urg===1?'':'s'}</em>`:''} · ${open?'ver menos':'ver todos'}</span></div>${body}${!open&&L.length>3?`<button class="pmore" onclick="pendToggle()">Ver los ${L.length} pendientes</button>`:''}</div>`;
+}
+/* ---------- Cierre de año: estadísticas, Informe anual (bancos) y Arranque del año siguiente ---------- */
+function empCfg(){ const e=SET.empresa||(SET.empresa={}); if(e.razon==null) e.razon='MH Finance Costa Rica S.A.'; if(e.ced==null) e.ced='3-101-803674'; if(e.act==null) e.act='Corretaje de bienes inmuebles (actividad 6820)'; if(e.desde==null) e.desde='2019'; if(e.perfil==null) e.perfil=''; return e; }
+function anioDefault(){ const d=new Date(); return d.getMonth()<=1?d.getFullYear()-1:d.getFullYear(); }
+function toCRCm(m,v){ return m.moneda==='USD'?(+v||0)*(m.tc||+SET.tc||1):(+v||0); }
+function yearStats(y){
+  y=+y; const Y=String(y), inY=m=>m.fecha&&m.fecha.slice(0,4)===Y&&!m.virt;
+  const ing=DATA.filter(m=>m.tipo==='ingreso'&&inY(m)&&m.cobro!=='pend').sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  const pend=DATA.filter(m=>m.tipo==='ingreso'&&inY(m)&&m.cobro==='pend');
+  const gas=DATA.filter(m=>m.tipo==='gasto'&&inY(m));
+  const isCol=g=>/^Pago de comisiones/.test(g.categoria||'');
+  const tipoOf=m=>(m.alquiler||isAlquilerCat(m.categoria))?'Alquiler':isVentaCat(m.categoria)?'Venta':/referido/i.test(m.categoria||'')?'Referido':'Otro';
+  const S={y,ing,pend,brutas:0,iva:0,colegas:0,ivaPag:0,gop:0,gopCat:{},mesB:Array(12).fill(0),mesN:Array(12).fill(0),tipo:{},mon:{USD:0,CRC:0},usd:0,coloc:{propia:0,comp:0},cierres:[]};
+  ing.forEach(m=>{ const b=toCRCm(m,m.monto), mi=+m.fecha.slice(5,7)-1, t=tipoOf(m);
+    S.brutas+=b; S.mesB[mi]+=b; S.mesN[mi]+=b; if(m.factura==='si') S.iva+=toCRCm(m,m.iva);
+    (S.tipo[t]=S.tipo[t]||{n:0,v:0}); S.tipo[t].n++; S.tipo[t].v+=b; S.mon[m.moneda==='USD'?'USD':'CRC']+=b; if(m.moneda==='USD') S.usd+=+m.monto||0;
+    S.coloc[(m.coloc==='comp'||m.coloc==='colega')?'comp':'propia']+=b; });
+  gas.forEach(g=>{ const v=toCRCm(g,g.monto), mi=+g.fecha.slice(5,7)-1;
+    if(isCol(g)){ S.colegas+=v; S.mesN[mi]-=v; } else if(isIvaGasto(g)) S.ivaPag+=v; else { S.gop+=v; const c=g.subcat?g.categoria+' · '+g.subcat:g.categoria; S.gopCat[c]=(S.gopCat[c]||0)+v; S.mesN[mi]-=v; } });
+  const gm=SET.empresa&&SET.empresa.gop&&+SET.empresa.gop[Y]; S.gopReg=S.gop; S.gopMan=gm>0; if(gm>0){ S.gop=gm; S.gopCat={'Gastos operativos del año según contabilidad':gm}; }
+  S.neto=S.brutas-S.colegas; S.util=S.neto-S.gop; S.margen=S.brutas?S.util/S.brutas:0;
+  S.n=ing.length; S.ticket=S.n?S.brutas/S.n:0;
+  const usados=new Set();
+  S.cierres=ing.map(m=>{ const lid=m.lid||m.id, k=propKey(m.propiedad);
+    let L=gas.filter(g=>isCol(g)&&g.lid===lid); if(!L.length&&(m.coloc==='comp'||m.coloc==='colega'||m.refMonto>0)) L=gas.filter(g=>isCol(g)&&!g.lid&&!usados.has(g.id)&&propKey(g.propiedad)===k&&dayGap(g.fecha,m.fecha)<=60);
+    L.forEach(g=>usados.add(g.id));
+    const col=L.reduce((a,g)=>a+toCRCm(g,g.monto),0)||(m.coloc==='comp'?toCRCm(m,m.colegaMonto):0);
+    const b=toCRCm(m,m.monto); return {m,tipo:tipoOf(m),b,col,neta:b-col,orig:m.moneda==='USD'?'US$'+Math.round(m.monto).toLocaleString('en-US'):''}; });
+  S.mayor=S.cierres.slice().sort((a,b)=>b.b-a.b)[0]||null;
+  S.mesesConIng=S.mesB.filter(v=>v>0).length;
+  // concentración por propietario / desarrolladora
+  const own={}; ing.forEach(m=>{ const o=((m.alquiler&&m.alquiler.ownName)||(m.partes&&m.partes.vend&&m.partes.vend.nombre)||'').trim(); const k=o?propKey(o.split(/\s+[-–]\s+/)[0]):'(sin dato)'; own[k]=own[k]||{n:o.split(/\s+[-–]\s+/)[0]||'Sin dato de propietario',v:0}; own[k].v+=toCRCm(m,m.monto); });
+  S.topOwn=Object.values(own).filter(o=>o.n!=='Sin dato de propietario').sort((a,b)=>b.v-a.v).slice(0,3);
+  S.colegasN=new Set(ing.filter(m=>(m.coloc==='comp'||m.coloc==='colega')&&m.corredor).map(m=>colKey(colCanon(m.corredor)))).size;
+  const cz=CITAS.filter(c=>(c.fecha||c.ingreso||'').slice(0,4)===Y); S.citas=cz.length; S.citasCerro=cz.filter(c=>c.estado==='cerro').length;
+  return S;
+}
+function carteraStats(y){
+  const pf=rentPortfolio(); const tc=+SET.tc||1;
+  const vig=DATA.filter(m=>m.tipo==='ingreso'&&m.alquiler&&m.alquiler.estado!=='cancelado'&&m.coloc!=='colega'&&propAdmin(m.propiedad));
+  const seen=new Set(), act=[]; vig.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha)).forEach(m=>{ const k=propKey(m.propiedad); if(seen.has(k)) return; seen.add(k); act.push(m); });
+  const renta=act.reduce((a,m)=>{ const al=m.alquiler; if(!al.cuota) return a; return a+(al.cuotaMon==='USD'?al.cuota*tc:al.cuota); },0);
+  const conCuota=act.filter(m=>m.alquiler.cuota).length;
+  const q=[0,0,0,0]; act.forEach(m=>{ const v=m.alquiler.vencimiento; if(v&&v.slice(0,4)===String(y+1)) q[Math.floor((+v.slice(5,7)-1)/3)]++; });
+  const vy=[0,0,0,0]; let sinV=0; act.forEach(m=>{ const v=m.alquiler.vencimiento; if(!v){ sinV++; return; } const d=+v.slice(0,4)-(y+1); if(d>=0) vy[Math.min(3,d)]++; });
+  const ocup=pf.all.length?pf.vig.length/pf.all.length:0;
+  return {props:pf.all.length,alq:pf.vig.length,des:pf.des.length,ocup,renta,conCuota,contratos:act.length,venc:q,vy,sinV,usd:pf.usdN,crc:pf.crcN};
+}
+/* ---- gráficos SVG para el PDF ---- */
+function svgBars(a,b,labels,h){ h=h||150; const W=640, pad=26, n=a.length, max=Math.max(1,...a,...(b||[])), bw=(W-pad*2)/n;
+  const y=v=>h-18-(v/max)*(h-34);
+  let s=`<svg viewBox="0 0 ${W} ${h}" width="100%" style="display:block">`;
+  for(let i=0;i<4;i++){ const yy=h-18-(i/3)*(h-34); s+=`<line x1="${pad}" x2="${W-pad}" y1="${yy}" y2="${yy}" stroke="#E6E9EE" stroke-width="1"/>`; }
+  a.forEach((v,i)=>{ const x=pad+i*bw; if(b){ s+=`<rect x="${x+bw*.16}" y="${y(b[i])}" width="${bw*.3}" height="${h-18-y(b[i])}" rx="3" fill="#C9D3DF"/>`; }
+    s+=`<rect x="${x+(b?bw*.48:bw*.2)}" y="${y(v)}" width="${b?bw*.3:bw*.6}" height="${h-18-y(v)}" rx="3" fill="#1C3D60"/>`;
+    s+=`<text x="${x+bw/2}" y="${h-4}" font-size="10" text-anchor="middle" fill="#6B7380">${labels[i]}</text>`; });
+  return s+'</svg>'; }
+function svgDonut(parts,size){ size=size||130; const tot=parts.reduce((a,p)=>a+p.v,0)||1, r=size/2-10, c=2*Math.PI*r; let off=0;
+  let s=`<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}"><g transform="rotate(-90 ${size/2} ${size/2})">`;
+  parts.forEach(p=>{ const l=p.v/tot*c; s+=`<circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${p.c}" stroke-width="18" stroke-dasharray="${l} ${c-l}" stroke-dashoffset="${-off}"/>`; off+=l; });
+  return s+`</g></svg>`; }
+function legend(parts){ const tot=parts.reduce((a,p)=>a+p.v,0)||1; return parts.map(p=>`<div class="ia-lg"><i style="background:${p.c}"></i><span>${p.l}</span><b>${Math.round(p.v/tot*100)}%</b></div>`).join(''); }
+function svgWaterfall(S){ const W=640,h=170, steps=[['Comisiones brutas',S.brutas,'#1C3D60'],['Colegas y referidos',-S.colegas,'#C98A3A'],['Gastos operativos',-S.gop,'#B85138'],['Utilidad operativa',S.util,'#15805A']];
+  const max=Math.max(1,S.brutas), bw=(W-40)/4, y=v=>h-30-(v/max)*(h-50); let acc=0, s=`<svg viewBox="0 0 ${W} ${h}" width="100%" style="display:block">`;
+  steps.forEach((st,i)=>{ const x=20+i*bw+bw*.18, w=bw*.64; let top,bot;
+    if(i===0||i===3){ top=y(Math.max(0,st[1])); bot=y(0); acc=i===0?st[1]:acc; } else { top=y(acc); bot=y(acc+st[1]); acc+=st[1]; }
+    s+=`<rect x="${x}" y="${Math.min(top,bot)}" width="${w}" height="${Math.max(2,Math.abs(bot-top))}" rx="4" fill="${st[2]}"/>`;
+    s+=`<text x="${x+w/2}" y="${Math.min(top,bot)-5}" font-size="10.5" font-weight="700" text-anchor="middle" fill="#1a1a1a">${fmtCRCk(Math.abs(st[1]))}</text>`;
+    s+=`<text x="${x+w/2}" y="${h-12}" font-size="10" text-anchor="middle" fill="#6B7380">${st[0]}</text>`; });
+  return s+'</svg>'; }
+function fmtCRCk(v){ v=Math.round(v); if(Math.abs(v)>=1e6) return '₡'+(v/1e6).toFixed(1).replace('.',',')+' M'; if(Math.abs(v)>=1e3) return '₡'+Math.round(v/1e3)+' mil'; return '₡'+v; }
+function pctTxt(a,b){ if(!b) return '—'; const p=(a-b)/Math.abs(b)*100; return (p>=0?'+':'')+p.toFixed(0)+'%'; }
+const IA_CSS=`
+  .ia-lead{font-size:12.5pt;line-height:1.55;color:#1a1a1a;margin:4px 0 14px}
+  .ia-grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  .ia-card{background:#F5F6F8;border-radius:14px;padding:14px 16px;break-inside:avoid}
+  .ia-card h5{font-size:8.5pt;letter-spacing:.1em;text-transform:uppercase;color:#6B7380;margin:0 0 8px;font-weight:700}
+  .ia-donut{display:flex;align-items:center;gap:14px}
+  .ia-lg{display:flex;align-items:center;gap:7px;font-size:9.5pt;margin:4px 0}.ia-lg i{width:10px;height:10px;border-radius:3px;display:inline-block}.ia-lg span{flex:1}.ia-lg b{font-weight:700}
+  .ia-leg2{display:flex;gap:14px;font-size:8.5pt;color:#6B7380;margin-top:4px}.ia-leg2 i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .ia-big{font-size:26pt;font-weight:700;letter-spacing:-.02em;color:#1C3D60;line-height:1}
+  .ia-small{font-size:9pt;color:#6B7380;margin-top:4px}
+  table.ia-t{width:100%;border-collapse:collapse;font-size:9.5pt}
+  table.ia-t th{text-align:left;font-size:8pt;letter-spacing:.06em;text-transform:uppercase;color:#6B7380;border-bottom:1.5px solid #1C3D60;padding:6px 6px}
+  table.ia-t td{padding:6px 6px;border-bottom:1px solid #E6E9EE}
+  table.ia-t td.r,table.ia-t th.r{text-align:right;white-space:nowrap}
+  table.ia-t tr.tot td{font-weight:700;border-top:1.5px solid #1C3D60;border-bottom:none}
+  table.ia-t tr.sub td{color:#6B7380;font-size:8.8pt;padding-left:18px}
+  .ia-up{color:#15805A;font-weight:700}.ia-dn{color:#B85138;font-weight:700}
+  .ia-note{font-size:8.5pt;color:#6B7380;line-height:1.5;margin-top:10px}
+`;
+function informeAnualPDF(y){
+  y=+(y||anioDefault()); const S=yearStats(y), P=yearStats(y-1), C=carteraStats(y), E=empCfg();
+  const sec=bizSecMaker(); const MES=['E','F','M','A','M','J','J','A','S','O','N','D'];
+  const vt=(a,b)=>{ if(!b) return '<span class="ia-small">—</span>'; const p=(a-b)/Math.abs(b)*100; return `<span class="${p>=0?'ia-up':'ia-dn'}">${p>=0?'▲':'▼'} ${Math.abs(p).toFixed(0)}%</span>`; };
+  const nAlq=(S.tipo.Alquiler||{}).n||0, nVen=(S.tipo.Venta||{}).n||0;
+  const meta=metaForYear(y), metaPct=meta?Math.round(sum(rango(y+'-01',y+'-12')).i/meta*100):null;
+  const lead=`En ${y}, ${E.razon} cerró <b>${S.n} ${S.n===1?'negocio':'negocios'}</b>${nAlq||nVen?` (${nAlq} ${nAlq===1?'alquiler':'alquileres'} y ${nVen} ${nVen===1?'venta':'ventas'})`:''}, con <b>${fmtCRC(Math.round(S.brutas))}</b> en comisiones brutas${P.brutas?` (${pctTxt(S.brutas,P.brutas)} frente a ${y-1})`:''} y un ingreso neto de <b>${fmtCRC(Math.round(S.neto))}</b> después de compartir comisiones con colegas. Administra <b>${C.alq} ${C.alq===1?'propiedad alquilada':'propiedades alquiladas'}</b>${C.props?` de un portafolio de ${C.props} (ocupación ${Math.round(C.ocup*100)}%)`:''}${C.renta?`, con una renta mensual administrada de ${fmtCRC(Math.round(C.renta))}`:''}.`;
+  const kpis='<div class="bz-kpis">'+bizKpi('Comisiones brutas',fmtCRCk(S.brutas),'#1C3D60',P.brutas?pctTxt(S.brutas,P.brutas)+' vs '+(y-1):'')+bizKpi('Ingreso neto',fmtCRCk(S.neto),'#15805A','después de colegas')+bizKpi('Utilidad operativa',fmtCRCk(S.util),S.util>=0?'#15805A':'#B85138','margen '+Math.round(S.margen*100)+'%')+bizKpi('Negocios cerrados',String(S.n),'#B98A2F',P.n?(S.n-P.n>=0?'+':'')+(S.n-P.n)+' vs '+(y-1):'')+'</div>';
+  const gopRows=Object.entries(S.gopCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr class="sub"><td>${k}</td><td class="r">${fmtCRC(Math.round(v))}</td><td></td><td></td></tr>`).join('');
+  const er=`<table class="ia-t"><tr><th>Concepto</th><th class="r">${y}</th><th class="r">${y-1}</th><th class="r">Variación</th></tr>
+    <tr><td>Comisiones brutas (sin IVA)</td><td class="r">${fmtCRC(Math.round(S.brutas))}</td><td class="r">${fmtCRC(Math.round(P.brutas))}</td><td class="r">${vt(S.brutas,P.brutas)}</td></tr>
+    <tr><td>(−) Comisiones compartidas con colegas y referidos</td><td class="r">${fmtCRC(Math.round(S.colegas))}</td><td class="r">${fmtCRC(Math.round(P.colegas))}</td><td class="r">${vt(S.colegas,P.colegas)}</td></tr>
+    <tr class="tot"><td>Ingreso neto de comisiones</td><td class="r">${fmtCRC(Math.round(S.neto))}</td><td class="r">${fmtCRC(Math.round(P.neto))}</td><td class="r">${vt(S.neto,P.neto)}</td></tr>
+    <tr><td>(−) Gastos operativos${S.gopMan?' (según contabilidad)':''}</td><td class="r">${fmtCRC(Math.round(S.gop))}</td><td class="r">${fmtCRC(Math.round(P.gop))}</td><td class="r">${vt(S.gop,P.gop)}</td></tr>${gopRows}
+    <tr class="tot"><td>Utilidad operativa</td><td class="r">${fmtCRC(Math.round(S.util))}</td><td class="r">${fmtCRC(Math.round(P.util))}</td><td class="r">${vt(S.util,P.util)}</td></tr>
+    <tr><td>Margen operativo</td><td class="r">${Math.round(S.margen*100)}%</td><td class="r">${Math.round(P.margen*100)}%</td><td></td></tr>
+    <tr class="sub"><td>IVA cobrado (trasladado a Hacienda, no es ingreso)</td><td class="r">${fmtCRC(Math.round(S.iva))}</td><td class="r">${fmtCRC(Math.round(P.iva))}</td><td></td></tr>
+    ${S.pend.length?`<tr class="sub"><td>Comisiones por cobrar al cierre (${S.pend.length})</td><td class="r">${fmtCRC(Math.round(S.pend.reduce((a,m)=>a+toCRCm(m,m.monto),0)))}</td><td></td><td></td></tr>`:''}</table>`;
+  const tipoP=[['Alquiler','#1C3D60'],['Venta','#B98A2F'],['Referido','#6E8FB0'],['Otro','#C9D3DF']].filter(t=>S.tipo[t[0]]).map(t=>({l:t[0]+' ('+S.tipo[t[0]].n+')',v:S.tipo[t[0]].v,c:t[1]}));
+  const monP=[{l:'Dólares',v:S.mon.USD,c:'#1C3D60'},{l:'Colones',v:S.mon.CRC,c:'#B98A2F'}].filter(p=>p.v);
+  const colP=[{l:'Colocación propia',v:S.coloc.propia,c:'#1C3D60'},{l:'Compartida con colegas',v:S.coloc.comp,c:'#B98A2F'}].filter(p=>p.v);
+  const donut=(t,p)=>`<div class="ia-card"><h5>${t}</h5><div class="ia-donut">${svgDonut(p,110)}<div style="flex:1">${legend(p)}</div></div></div>`;
+  const rows=S.cierres.map(c=>`<tr><td>${fmtFecha(c.m.fecha)}</td><td><b>${c.m.propiedad||'—'}</b></td><td>${c.tipo}</td><td>${(c.m.coloc==='comp'||c.m.coloc==='colega')?'Compartida':'Propia'}</td><td class="r">${fmtCRC(Math.round(c.b))}${c.orig?`<br><span class="ia-small">${c.orig}</span>`:''}</td><td class="r">${c.col?fmtCRC(Math.round(c.col)):'—'}</td><td class="r"><b>${fmtCRC(Math.round(c.neta))}</b></td></tr>`).join('');
+  const detalle=`<table class="ia-t"><tr><th>Fecha</th><th>Propiedad</th><th>Tipo</th><th>Colocación</th><th class="r">Comisión</th><th class="r">Colegas</th><th class="r">Neta</th></tr>${rows}<tr class="tot"><td colspan="4">Total ${y} · ${S.n} cierres</td><td class="r">${fmtCRC(Math.round(S.brutas))}</td><td class="r">${fmtCRC(Math.round(S.colegas))}</td><td class="r">${fmtCRC(Math.round(S.neto))}</td></tr></table>`;
+  const top3=S.topOwn.reduce((a,o)=>a+o.v,0);
+  const solidez=`<div class="ia-grid2">
+    <div class="ia-card"><h5>Constancia</h5><div class="ia-big">${S.mesesConIng}/12</div><div class="ia-small">meses con ingresos en ${y}</div></div>
+    <div class="ia-card"><h5>Comisión promedio por negocio</h5><div class="ia-big">${fmtCRCk(S.ticket)}</div><div class="ia-small">${P.ticket?pctTxt(S.ticket,P.ticket)+' frente a '+(y-1):''}</div></div>
+    <div class="ia-card"><h5>Negocio más grande</h5><div class="ia-big">${S.mayor?fmtCRCk(S.mayor.b):'—'}</div><div class="ia-small">${S.mayor?(S.mayor.m.propiedad+' · '+Math.round(S.mayor.b/(S.brutas||1)*100)+'% del año'):''}</div></div>
+    <div class="ia-card"><h5>Concentración de clientes</h5><div class="ia-big">${S.brutas&&top3?Math.round(top3/S.brutas*100)+'%':'—'}</div><div class="ia-small">${S.topOwn.length?'de las comisiones viene de los '+S.topOwn.length+' propietarios principales':'sin datos de propietario suficientes'}</div></div>
+    <div class="ia-card"><h5>Red de colegas</h5><div class="ia-big">${S.colegasN}</div><div class="ia-small">corredores con los que se cerró negocio · ${S.brutas?Math.round(S.coloc.comp/S.brutas*100):0}% de las comisiones fue compartido</div></div>
+    <div class="ia-card"><h5>Gestión comercial</h5><div class="ia-big">${S.citas}</div><div class="ia-small">citas atendidas · ${S.citasCerro} terminaron en cierre${S.citas?' ('+Math.round(S.citasCerro/S.citas*100)+'%)':''}</div></div>
+  </div>`;
+  const cart=`<div class="bz-kpis">${bizKpi('Propiedades alquiladas',String(C.alq),'#1C3D60','de '+C.props+' en portafolio')}${bizKpi('Ocupación',Math.round(C.ocup*100)+'%','#15805A',C.des+' desocupadas')}${bizKpi('Renta mensual administrada',fmtCRCk(C.renta),'#B98A2F',C.conCuota+' contratos con cuota registrada')}${bizKpi('Moneda de los contratos',C.usd+' $ · '+C.crc+' ₡','#6E8FB0','')}</div>
+    <div class="ia-card" style="margin-top:12px"><h5>Vencimiento de los contratos vigentes, por año</h5>${svgBars(C.vy,null,[String(y+1),String(y+2),String(y+3),(y+4)+' o más'],120)}<div class="ia-small">Contratos de varios años y con vencimientos repartidos dan estabilidad al ingreso.${C.sinV?' '+C.sinV+' contratos sin fecha de vencimiento registrada.':''}</div></div>`;
+  const fm=fcPipeModel(y+1), meta2=metaForYear(y+1);
+  const persp=`<div class="ia-grid2"><div class="ia-card"><h5>Pipeline actual (ponderado)</h5><div class="ia-big">${fmtCRCk(fm.prob)}</div><div class="ia-small">${PIPE.length} negocios en proceso, ponderados por etapa y con ${fm.contg}% de contingencia</div></div>
+    <div class="ia-card"><h5>Meta ${y+1}</h5><div class="ia-big">${meta2?fmtCRCk(meta2):'Por definir'}</div><div class="ia-small">${meta2&&S.brutas?pctTxt(meta2,sum(rango(y+'-01',y+'-12')).i)+' frente a lo logrado en '+y:''}</div></div></div>`;
+  const perfil=`<div class="ia-card"><table class="ia-t"><tr><td>Razón social</td><td><b>${E.razon}</b></td></tr><tr><td>Cédula jurídica</td><td>${E.ced}</td></tr><tr><td>Actividad</td><td>${E.act}</td></tr><tr><td>En operación desde</td><td>${E.desde}</td></tr></table>${E.perfil?`<p class="ia-lead" style="font-size:10.5pt;margin-top:10px">${E.perfil.replace(/</g,'&lt;').replace(/\n/g,'<br>')}</p>`:''}</div>`;
+  const inner=bizHead('Informe anual',`Informe de gestión ${y}`,E.razon+' · cédula jurídica '+E.ced)
+    +sec('Resumen ejecutivo')+`<p class="ia-lead">${lead}</p>`+kpis
+    +(meta?`<p class="ia-note">Meta de ingresos ${y}: ${fmtCRC(meta)} · cumplimiento ${metaPct}%.</p>`:'')
+    +sec('Resultados del negocio','montos en colones')+`<div class="ia-card" style="margin-bottom:12px">${svgWaterfall(S)}</div>`+er
+    +sec('Evolución mensual','comisiones brutas')+`<div class="ia-card">${svgBars(S.mesB,P.brutas?P.mesB:null,MES,170)}<div class="ia-leg2"><span><i style="background:#1C3D60"></i>${y}</span>${P.brutas?`<span><i style="background:#C9D3DF"></i>${y-1}</span>`:''}</div></div>`
+    +sec('Composición de los ingresos')+`<div class="ia-grid2">${donut('Por tipo de negocio',tipoP)}${donut('Por moneda',monP)}</div><div style="margin-top:14px">${donut('Colocación',colP)}</div>`
+    +sec('Detalle de cierres',S.n+' negocios')+detalle
+    +sec('Cartera administrada','ingreso recurrente')+cart
+    +sec('Indicadores de solidez')+solidez
+    +sec('Perspectiva '+(y+1))+persp
+    +sec('Perfil de la empresa')+perfil
+    +`<p class="ia-note">Cifras tomadas de los registros de gestión de ${E.razon} al ${fmtFecha(todayISO())}. Montos en dólares convertidos al tipo de cambio registrado en cada operación. Este informe resume la gestión comercial y no sustituye los estados financieros ni las declaraciones tributarias preparados por el contador.</p>`
+    +bizFoot('Informe anual '+y,'Preparado para entidades financieras');
+  const css=BIZ_CSS+IA_CSS;
+  const doc='<!DOCTYPE html><html lang="es-CR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+BIZ_FONTS+'<style>'+css+'</style><title>Informe anual '+y+' · '+E.razon+'</title></head><body><div class="rep biz">'+inner+'</div></body></html>';
+  printDoc(doc,'<div class="rep biz">'+inner+'</div>',css);
+}
+/* ---- Pantalla «Cierre de año / Arranque» (Más → Año) ---- */
+let ANV={y:null};
+function anSetEmp(k,v){ empCfg()[k]=v; persist(); }
+function anSetGop(y,v){ const e=empCfg(); e.gop=e.gop||{}; const n=distNum(v); if(n>0) e.gop[y]=n; else delete e.gop[y]; persist(); renderAnual(); }
+function anSetAlias(fromEnc,to){ const f=decodeURIComponent(fromEnc); SET.colAlias=SET.colAlias||{}; if(to) SET.colAlias[f]=to; else delete SET.colAlias[f]; persist(); renderAnual(); }
+function anChk(k,v){ const y=ANV.y; SET.arranque=SET.arranque||{}; SET.arranque[y]=SET.arranque[y]||{}; SET.arranque[y][k]=v; persist(); renderAnual(); }
+function anMeta(v){ const y=ANV.y+1; SET.metas=SET.metas||{}; SET.metas[y]=distNum(v)||''; persist(); renderAnual(); toast('✓ Meta '+y+' guardada'); }
+function renderAnual(){
+  if(ANV.y==null) ANV.y=anioDefault(); const y=ANV.y, S=yearStats(y), P=yearStats(y-1), C=carteraStats(y), E=empCfg();
+  const ingY=sum(rango(y+'-01',y+'-12')).i, meta=metaForYear(y), metaPct=meta?Math.round(ingY/meta*100):null;
+  const fm=fcPipeModel(y+1), meta2=(SET.metas&&SET.metas[y+1])||'';
+  const base=ingY||P.brutas||0; const sug=[['Conservadora',1.05],['Base',1.15],['Ambiciosa',1.3]].map(([l,f])=>({l,v:Math.round(base*f/50000)*50000}));
+  const K=(SET.arranque&&SET.arranque[y])||{};
+  const chk=(k,t,s,act)=>`<div class="anchk${K[k]?' done':''}"><button class="cb" onclick="anChk('${k}',${!K[k]})">${K[k]?'✓':''}</button><div><b>${t}</b><small>${s}</small></div>${act||''}</div>`;
+  const cols=colegasAnio(y); const names=[...new Set(DATA.filter(m=>m.corredor).map(m=>m.corredor.trim()))].sort((a,b)=>a.localeCompare(b,'es'));
+  const colRows=cols.map(g=>{ const tot={USD:0,CRC:0}; g.ops.forEach(m=>{ tot[m.moneda==='USD'?'USD':'CRC']+=+m.monto||0; });
+    const raw=[...new Set(g.ops.map(m=>(m.corredor||'').trim()))];
+    return `<div class="ancol"><div><b>${g.nombre}</b><small>${g.ops.length} ${g.ops.length===1?'negocio':'negocios'} · ${['USD','CRC'].filter(k=>tot[k]).map(k=>fmtMon(tot[k],k)).join(' + ')}${raw.length>1?' · también escrito: '+raw.filter(r=>r!==g.nombre).join(', '):''}</small>
+      <label class="anal">Unir con<select onchange="anSetAlias('${encodeURIComponent(g.nombre)}',this.value)"><option value="">— es otra persona</option>${names.filter(n=>colKey(n)!==colKey(g.nombre)).map(n=>`<option value="${n.replace(/"/g,'&quot;')}">${n}</option>`).join('')}</select></label></div>
+      <div class="anbtns"><button class="dbtn" onclick="replayImagenes('${encodeURIComponent(g.nombre)}',${y})">Compartir</button></div></div>`; }).join('');
+  const aliases=Object.entries(SET.colAlias||{});
+  document.getElementById('view').innerHTML=`
+  <div class="section dist dd an">
+    <h3>Cierre ${y} · Arranque ${y+1}</h3>
+    <div class="dmes"><button onclick="ANV.y--;renderAnual()" aria-label="Año anterior">‹</button><b>${y}</b><button onclick="ANV.y++;renderAnual()" aria-label="Año siguiente">›</button></div>
+    <div class="ankpi">
+      <div><span>Comisiones brutas</span><b class="num">${fmtCRCk(S.brutas)}</b><small>${P.brutas?pctTxt(S.brutas,P.brutas)+' vs '+(y-1):''}</small></div>
+      <div><span>Ingreso neto</span><b class="num">${fmtCRCk(S.neto)}</b><small>después de colegas</small></div>
+      <div><span>Negocios</span><b class="num">${S.n}</b><small>${((S.tipo.Alquiler||{}).n||0)} alquileres · ${((S.tipo.Venta||{}).n||0)} ventas</small></div>
+      <div><span>Meta ${y}</span><b class="num">${metaPct!=null?metaPct+'%':'—'}</b><small>${meta?'de '+fmtCRCk(meta):'sin meta definida'}</small></div>
+    </div>
+  </div>
+  <div class="section dist dd an">
+    <h3>Lista de arranque</h3>
+    ${chk('bk','Guardar el respaldo de cierre de año','Un respaldo con todo '+y+' en tu iCloud, antes de empezar '+(y+1)+'.',`<button class="mini" onclick="exportJSON()">Guardar</button>`)}
+    ${chk('inf','Generar el informe anual','PDF para bancos y trámites de crédito.',`<button class="mini" onclick="informeAnualPDF(${y})">Generar</button>`)}
+    ${chk('col','Enviar las tarjetas de agradecimiento',cols.length+' '+(cols.length===1?'colega':'colegas')+' con negocios en '+y+'.','')}
+    ${chk('meta','Definir la meta '+(y+1),meta2?'Meta: '+fmtCRC(+meta2):'Abajo tenés una propuesta.','')}
+    ${chk('venc','Revisar los contratos que vencen en '+(y+1),C.venc.reduce((a,b)=>a+b,0)+' contratos administrados vencen ese año.',`<button class="mini" onclick="go('alquileres')">Ver</button>`)}
+  </div>
+  <div class="section dist dd an">
+    <h3>Meta ${y+1}</h3>
+    <p class="dhint" style="margin-top:0">Basada en lo que lograste en ${y} (${fmtCRC(Math.round(ingY))}) y en tu pipeline actual (${fmtCRCk(fm.prob)} ponderado).</p>
+    <div class="ansug">${sug.map(s=>`<button onclick="anMeta(${s.v})" class="${+meta2===s.v?'on':''}"><span>${s.l}</span><b class="num">${fmtCRCk(s.v)}</b><small>${fmtCRCk(s.v/12)}/mes</small></button>`).join('')}</div>
+    <div class="dform" style="margin-top:10px"><label>O escribí tu meta ${y+1} (₡)<input class="num" inputmode="decimal" value="${meta2}" onchange="anMeta(this.value)"></label></div>
+    ${meta2&&S.ticket?`<p class="dhint">Con tu comisión promedio de ${fmtCRCk(S.ticket)}, son unos <b>${Math.ceil(+meta2/S.ticket)} negocios</b> en el año (${(Math.ceil(+meta2/S.ticket)/12).toFixed(1).replace('.',',')} por mes).</p>`:''}
+  </div>
+  <div class="section dist dd an">
+    <h3>Informe anual ${y} <span class="small">para bancos y crédito</span></h3>
+    <p class="dhint" style="margin-top:0">Resultados del negocio en montos (comisiones brutas, colegas, ingreso neto, gastos y utilidad) contra ${y-1}, gráficos mensuales y de composición, detalle de cada cierre, cartera administrada, indicadores de solidez, perspectiva ${y+1} y perfil de la empresa.</p>
+    <div class="dform">
+      <div class="drow2"><label>Razón social<input value="${E.razon.replace(/"/g,'&quot;')}" onchange="anSetEmp('razon',this.value)"></label><label>Cédula jurídica<input value="${E.ced}" onchange="anSetEmp('ced',this.value)"></label></div>
+      <div class="drow2"><label>Actividad<input value="${E.act.replace(/"/g,'&quot;')}" onchange="anSetEmp('act',this.value)"></label><label>En operación desde<input value="${E.desde}" onchange="anSetEmp('desde',this.value)"></label></div>
+      <label>Gastos operativos ${y} según tu contador (₡, opcional)<input class="num" inputmode="decimal" placeholder="registrados en la app: ${Math.round(S.gopReg)}" value="${(E.gop&&E.gop[y])||''}" onchange="anSetGop(${y},this.value)"></label>
+      <p class="dhint" style="margin-top:-4px">Utilidad operativa = comisiones brutas (sin IVA) − comisiones compartidas con colegas y referidos − gastos operativos. Si no registrás todos los gastos del negocio en la app, poné aquí el total anual que lleva tu contador para que la utilidad y el margen sean reales.</p>
+      <label>Perfil y trayectoria (aparece al final del informe)<textarea rows="4" placeholder="Ej.: especialidad, zonas donde operás, tipo de clientes, tu experiencia previa en banca y en el sector…" onchange="anSetEmp('perfil',this.value)">${(E.perfil||'').replace(/</g,'&lt;')}</textarea></label>
+      <button class="dbtn" onclick="informeAnualPDF(${y})">⎙ Generar informe anual ${y}</button>
+    </div>
+  </div>
+  <div class="section dist dd an">
+    <h3>Agradecimiento a colegas <span class="small">tarjeta «Nuestro año juntos»</span></h3>
+    <p class="dhint">Se toman todos los negocios del año con un colega: los ingresos con su nombre y los pagos de comisión registrados a su nombre en Gastos (se ligan al cierre de la misma propiedad). Los referidos que no son corredores no aparecen.</p>
+    ${cols.length?colRows:'<p class="dhint">No hay negocios compartidos con colegas en '+y+'.</p>'}
+    ${aliases.length?`<p class="dhint">Nombres unificados: ${aliases.map(([a,b])=>`${a} → ${b} <a href="#" onclick="anSetAlias('${encodeURIComponent(a)}','');return false">deshacer</a>`).join(' · ')}</p>`:''}
+    <div class="dform" style="margin-top:12px"><label>Mensaje de agradecimiento (igual para todos; la tarjeta agrega el nombre de cada colega)<textarea rows="4" onchange="SET.replayMsg=this.value;persist();toast('✓ Mensaje guardado')">${(SET.replayMsg||REPLAY_MSG_DEF).replace(/</g,'&lt;')}</textarea></label></div>
+    <p class="dhint">Cada tarjeta trae: portada, cuántos negocios cerraron juntos y la comisión total (antes de repartirla), la lista de propiedades con fecha y cliente, lo destacado del año y tu mensaje. <b>Compartir</b> genera 5 imágenes verticales en formato historia (1080 × 1920, como las de Replay de Apple Music) con los colores de MH Finance y abre el menú de compartir para mandarlas juntas por WhatsApp o subirlas a Instagram.</p>
+  </div>`;
+}
+/* ---------- Tarjetas para colegas como IMÁGENES (1080×1920, formato historia, estilo Replay) ---------- */
+function replayData(nombre,y){
+  const g=colegasAnio(y).find(x=>colKey(x.nombre)===colKey(nombre)); if(!g) return null;
+  const ops=g.ops.map(colOpInfo); const tot={USD:0,CRC:0}; ops.forEach(o=>tot[o.mon]+=o.tot);
+  const meses=Array(12).fill(0); ops.forEach(o=>meses[+o.m.fecha.slice(5,7)-1]++); const maxM=Math.max(...meses);
+  return {nombre,first:nombre.split(' ')[0],y,ops,tot,totTxt:['USD','CRC'].filter(k=>tot[k]).map(k=>fmtMon(tot[k],k)),
+    nAlq:ops.filter(o=>o.tipo==='Alquiler').length,nVen:ops.filter(o=>o.tipo==='Venta').length,
+    big:ops.slice().sort((a,b)=>b.usdEq-a.usdEq)[0],fast:ops.filter(o=>o.dias!=null).sort((a,b)=>a.dias-b.dias)[0],meses,maxM,topM:meses.indexOf(maxM)};
+}
+const RP_FONT='-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Helvetica,Arial,sans-serif';
+const RP_PAL=[['#E6C77F','#C0392B','#1C3D60'],['#2F6FB5','#1C3D60','#E6C77F'],['#C0392B','#C99A33','#5C6470'],['#6FA0D6','#1C3D60','#C0392B'],['#C99A33','#2F6FB5','#8A8F98']];
+function rpLoadLogo(){ return new Promise(res=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=()=>res(null); im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(logoSVG('#FFFFFF',120).replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"')); }); }
+function rpGlow(c,pal,seed){
+  c.fillStyle='#000'; c.fillRect(0,0,1080,1920);
+  const hex=(col,a)=>col+Math.round(Math.max(0,Math.min(1,a))*255).toString(16).padStart(2,'0');
+  // veta: mancha alargada y girada, con borde muy suave
+  const vein=(x,y,r,sx,sy,rot,col,a)=>{ c.save(); c.translate(x,y); c.rotate(rot); c.scale(sx,sy); const g=c.createRadialGradient(0,0,0,0,0,r);
+    g.addColorStop(0,hex(col,a)); g.addColorStop(.35,hex(col,a*.7)); g.addColorStop(.7,hex(col,a*.22)); g.addColorStop(1,hex(col,0)); c.fillStyle=g; c.fillRect(-r,-r,2*r,2*r); c.restore(); };
+  const L=[ // [x,y,r,sx,sy,rot,colorIdx,alpha] por tarjeta (vetas que entran desde los bordes, como Replay)
+    [[820,60,760,1.5,.5,.6,0,1],[1080,620,700,1.25,.42,1.3,1,.95],[40,1520,820,1.6,.42,-.55,2,.95],[380,-40,520,1.5,.36,.15,1,.7],[980,1320,460,1.2,.4,1.45,0,.6]],
+    [[60,60,780,1.6,.48,-.4,0,1],[1060,940,760,1.35,.4,1.15,1,.95],[460,1900,840,1.7,.42,.12,2,.9],[1000,230,480,1.3,.36,.95,2,.65]],
+    [[1000,40,820,1.5,.46,-.65,0,1],[-20,820,700,1.45,.38,.95,1,.95],[800,1880,780,1.6,.42,-.3,2,.9],[260,330,460,1.35,.34,-.2,1,.6]],
+    [[560,-120,900,1.75,.42,.1,0,1],[-40,1560,820,1.5,.44,-.7,1,.95],[1120,1380,700,1.3,.4,1.3,2,.9],[1020,560,440,1.25,.36,1.0,0,.6]],
+    [[0,300,780,1.45,.44,.85,0,1],[1080,60,700,1.55,.4,-.45,1,.95],[540,1980,880,1.85,.4,.05,2,.95],[860,980,400,1.15,.36,.6,1,.5]]
+  ][seed%5];
+  c.globalCompositeOperation='lighter';
+  L.forEach(v=>vein(v[0],v[1],v[2],v[3],v[4],v[5],pal[v[6]],v[7]*.9));
+  c.globalCompositeOperation='source-over';
+  const v=c.createLinearGradient(0,0,0,1920); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(.42,'rgba(0,0,0,.3)'); v.addColorStop(.75,'rgba(0,0,0,.25)'); v.addColorStop(1,'rgba(0,0,0,0)'); c.fillStyle=v; c.fillRect(0,0,1080,1920);
+}
+function rpText(c,t,x,y,size,weight,color,align,maxW){ c.font=(weight||600)+' '+size+'px '+RP_FONT; c.fillStyle=color||'#fff'; c.textAlign=align||'left'; c.textBaseline='alphabetic';
+  if(maxW&&c.measureText(t).width>maxW){ while(t.length>1&&c.measureText(t+'…').width>maxW) t=t.slice(0,-1); t=t+'…'; } c.fillText(t,x,y); return c.measureText(t).width; }
+function rpWrap(c,t,x,y,size,weight,color,maxW,lh){ c.font=(weight||500)+' '+size+'px '+RP_FONT; c.fillStyle=color||'#fff'; c.textAlign='left'; const words=String(t).split(/\s+/); let line='', yy=y;
+  words.forEach(w=>{ const tst=line?line+' '+w:w; if(c.measureText(tst).width>maxW&&line){ c.fillText(line,x,yy); line=w; yy+=lh; } else line=tst; }); if(line){ c.fillText(line,x,yy); yy+=lh; } return yy; }
+function rpHead(c,logo){ rpText(c,'Nuestro año',72,170,54,700,'#fff');
+  const tw=rpText(c,'MH Finance',1008,170,46,700,'#fff','right'); if(logo){ const h=62, w=h*677/727; c.drawImage(logo,1008-tw-18-w,124,w,h); } }
+function rpTitle(c,a,b,y){ rpText(c,a,72,y,68,700,'#fff'); if(b) rpText(c,b,72,y+78,68,700,'rgba(255,255,255,.55)'); }
+function rpPill(c,t,x,y){ c.font='700 34px '+RP_FONT; const w=c.measureText(t).width+52; c.fillStyle='rgba(255,255,255,.16)'; c.beginPath(); c.roundRect?c.roundRect(x,y,w,64,32):c.rect(x,y,w,64); c.fill(); rpText(c,t,x+26,y+44,34,700,'#fff'); return w; }
+const RP_MES=['ene','feb','mar','abr','may','jun','jul','ago','set','oct','nov','dic'];
+async function replayCanvases(nombre,y){
+  const D=replayData(nombre,y); if(!D) return [];
+  const logo=await rpLoadLogo(); const out=[];
+  const mk=(i,draw)=>{ const cv=document.createElement('canvas'); cv.width=1080; cv.height=1920; const c=cv.getContext('2d'); rpGlow(c,RP_PAL[i%5],i); rpHead(c,logo); draw(c); out.push(cv); };
+  // 1 · portada
+  mk(0,c=>{ rpText(c,String(y),64,1060,300,800,'#fff'); rpText(c,'Nuestro año juntos',72,1170,58,600,'rgba(255,255,255,.7)');
+    const yy=rpWrap(c,D.nombre,72,1300,104,800,'#fff',936,112); rpText(c,'Un repaso de lo que logramos este año.',72,yy+30,40,500,'rgba(255,255,255,.65)'); });
+  // 2 · totales
+  mk(1,c=>{ rpTitle(c,'Lo que logramos',String(y),330); rpText(c,String(D.ops.length),64,820,320,800,'#fff'); rpText(c,D.ops.length===1?'negocio cerrado juntos':'negocios cerrados juntos',72,910,54,600,'#fff');
+    let x=72; if(D.nAlq) x+=rpPill(c,D.nAlq+(D.nAlq===1?' alquiler':' alquileres'),x,960)+18; if(D.nVen) rpPill(c,D.nVen+(D.nVen===1?' venta':' ventas'),x,960);
+    rpText(c,'COMISIONES GENERADAS',72,1200,32,700,'rgba(255,255,255,.6)'); D.totTxt.forEach((t,i)=>rpText(c,t,72,1310+i*110,96,800,'#fff'));
+    rpText(c,'Comisión total de los negocios, antes de repartirla.',72,1310+D.totTxt.length*110+10,36,500,'rgba(255,255,255,.6)'); });
+  // 3 · lista estilo Replay
+  mk(2,c=>{ rpTitle(c,'Nuestros negocios',String(y),330); const L=D.ops.slice(0,10); let yy=560;
+    L.forEach(o=>{ rpText(c,RP_MES[+o.m.fecha.slice(5,7)-1],72,yy,40,600,'rgba(255,255,255,.5)'); rpText(c,o.m.propiedad||'',230,yy,40,700,'#fff','left',560);
+      rpText(c,fmtMon(o.tot,o.mon),1008,yy,38,700,'rgba(255,255,255,.85)','right'); if(o.cli) rpText(c,o.tipo+' · '+o.cli,230,yy+46,30,500,'rgba(255,255,255,.5)','left',740); else rpText(c,o.tipo,230,yy+46,30,500,'rgba(255,255,255,.5)');
+      yy+=128; });
+    if(D.ops.length>10) rpText(c,'y '+(D.ops.length-10)+' más',230,yy,36,600,'rgba(255,255,255,.6)'); });
+  // 4 · destacados
+  mk(3,c=>{ rpTitle(c,'Lo destacado',String(y),330); let yy=620;
+    const blk=(k,v,d)=>{ rpText(c,k,72,yy,32,700,'rgba(255,255,255,.6)'); const y2=rpWrap(c,v,72,yy+90,78,800,'#fff',936,88); rpText(c,d,72,y2+6,38,500,'rgba(255,255,255,.7)','left',936); yy=y2+150; };
+    if(D.big) blk(D.ops.length>1?'EL NEGOCIO MÁS GRANDE':'NUESTRO NEGOCIO',D.big.m.propiedad||'',D.big.tipo+' · '+fmtMon(D.big.tot,D.big.mon)+' · '+fmtFecha(D.big.m.fecha));
+    if(D.fast&&D.ops.length>1) blk('EL CIERRE MÁS RÁPIDO',D.fast.dias+(D.fast.dias===1?' día':' días'),(D.fast.m.propiedad||'')+', de la captación al cierre');
+    if(D.ops.length>1){ const ML=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','setiembre','octubre','noviembre','diciembre'];
+      if(D.maxM>1) blk('NUESTRO MEJOR MES',ML[D.topM][0].toUpperCase()+ML[D.topM].slice(1),D.maxM+' negocios cerrados ese mes');
+      else blk('CERRAMOS NEGOCIOS EN',D.meses.filter(Boolean).length+' meses distintos','A lo largo de todo el año');
+      const bx=72, bw=936/12; D.meses.forEach((v,i)=>{ const h=v?Math.max(18,v/D.maxM*170):10; c.fillStyle=i===D.topM&&D.maxM>1?'#fff':'rgba(255,255,255,'+(v?.55:.18)+')'; c.beginPath(); c.roundRect?c.roundRect(bx+i*bw+10,yy+170-h-40,bw-20,h,10):c.rect(bx+i*bw+10,yy+170-h-40,bw-20,h); c.fill(); rpText(c,RP_MES[i][0].toUpperCase(),bx+i*bw+bw/2,yy+175,28,600,'rgba(255,255,255,.5)','center'); }); } });
+  // 5 · gracias
+  mk(4,c=>{ rpTitle(c,'Gracias,',D.first,330); const yy=rpWrap(c,SET.replayMsg||REPLAY_MSG_DEF,72,620,50,500,'#fff',936,72);
+    rpText(c,'Mario Herrera',72,yy+90,48,700,'#fff'); rpText(c,'MH Finance Costa Rica · ¡Feliz '+(y+1)+'!',72,yy+148,36,500,'rgba(255,255,255,.7)');
+    rpText(c,(String(y)+' EN UNA LÍNEA'),72,1640,30,700,'rgba(255,255,255,.55)'); rpText(c,D.ops.length+(D.ops.length===1?' negocio · ':' negocios · ')+D.totTxt.join(' + '),72,1700,44,700,'#fff','left',936); });
+  return out;
+}
+async function replayImagenes(nombreEnc,y){
+  const n=decodeURIComponent(nombreEnc); toast('Preparando imágenes…');
+  const cvs=await replayCanvases(n,y); if(!cvs.length){ toast('Sin cierres con '+n+' en '+y); return; }
+  const blobs=await Promise.all(cvs.map(cv=>new Promise(r=>cv.toBlob(r,'image/png'))));
+  const base=n.replace(/[^\wÁÉÍÓÚÑáéíóúñ ]+/g,'').trim()+' '+y;
+  const files=blobs.map((b,i)=>new File([b],base+' '+(i+1)+'.png',{type:'image/png'}));
+  try{ if(navigator.canShare&&navigator.canShare({files})){ await navigator.share({files,title:n+' · '+y}); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
+  files.forEach((f,i)=>setTimeout(()=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); },i*350));
+  toast('✓ '+files.length+' imágenes descargadas');
 }
 function renderCuentas(){
   const c=ahoCfg(), d=distCfg(); if(DIST.tc==null) DIST.tc=SET.tc||'';
@@ -4064,7 +4567,6 @@ function renderAjustes(){
       <div class="l">Meta anual de ingresos<small>Activa la barra de avance en el Resumen · dejala en 0 (o vacía) para ocultarla. Se edita, año por año, en <b>Finanzas → Histórico</b></small></div>
       <button class="ghostbtn" onclick="go('historico')">Ver / editar</button>
     </div>
-    <div class="setrow"><div class="l">Último respaldo<small>${SET.lastBackup?SET.lastBackup.split('-').reverse().join('/'):'Nunca desde este dispositivo'}</small></div><button class="ghostbtn" onclick="exportJSON()">Respaldar</button></div>
     <div class="setrow"><div class="l">Notificaciones<small>${notifStatus()==='denied'?'Bloqueadas en Safari para este sitio. Corregilo en: Safari (menú) → Ajustes → Sitios web → Notificaciones → buscá este sitio → cambiá a «Permitir», y volvé a intentar':'Alertas del sistema al abrir la app: vencimientos, aniversario IPC, seguimientos sin avanzar'}</small></div><button class="ghostbtn" onclick="toggleNotif()" ${notifStatus()==='denied'?'disabled style="opacity:.5"':''}>${SET.notif&&notifStatus()==='granted'?'Activadas ✓':'Activar'}</button></div>
     <div class="setrow"><div class="l">Movimientos registrados<small>${DATA.length} en total</small></div><div class="num" style="color:var(--gold);font-weight:600">${DATA.length}</div></div>
     <div class="setrow"><div class="l">Espacio usado en este dispositivo<small>${storageUsageNote()}</small></div><div class="num" style="color:${storageUsagePct()>=80?'var(--gasto)':storageUsagePct()>=50?'var(--gold)':'var(--ingreso)'};font-weight:600">${storageUsagePct()}%</div></div>
@@ -4072,9 +4574,10 @@ function renderAjustes(){
   </div>
   <div class="section">
     <h3>Respaldo</h3>
-    <p style="font-size:13px;color:var(--muted);margin-bottom:14px">Los datos se guardan solo en este dispositivo. Respaldá con frecuencia para no perderlos. Para generar PDF y CSV, usá <b style="color:var(--paper)">Finanzas → Reportes</b>.</p>
-    <div class="setrow"><div class="l">Respaldo completo (JSON)<small>Para restaurar en otro equipo</small></div><button class="ghostbtn" onclick="exportJSON()">Descargar</button></div>
-    <div class="setrow"><div class="l">Restaurar respaldo<small>Importar archivo JSON</small></div><label class="ghostbtn" style="display:inline-block">Importar<input type="file" accept=".json" class="hide" onchange="importJSON(event)"></label></div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:14px">Tus datos viven solo en este dispositivo. Guardá un respaldo al menos una vez por semana en tu carpeta de iCloud: el archivo lleva fecha, hora y dispositivo, así siempre sabés cuál es el último.</p>
+    <div class="setrow"><div class="l">Guardar respaldo<small>${SET.lastBackupAt?'Último: '+fmtFecha(SET.lastBackupAt.slice(0,10))+', '+new Date(SET.lastBackupAt).toTimeString().slice(0,5)+(SET.lastBackupDev?' · '+SET.lastBackupDev:''):SET.lastBackup?'Último: '+fmtFecha(SET.lastBackup):'Nunca desde este dispositivo'}${backupOverdue()?' · <b style="color:var(--gasto)">atrasado</b>':''}</small></div><button class="ghostbtn" onclick="exportJSON()">Guardar</button></div>
+    <div class="setrow"><div class="l">Restaurar respaldo<small>Antes de reemplazar, te muestra la fecha y los datos del archivo contra los de este dispositivo</small></div><label class="ghostbtn" style="display:inline-block">Elegir archivo<input type="file" accept=".json,application/json" class="hide" onchange="importJSON(event)"></label></div>
+    ${undoInfo()?`<div class="setrow"><div class="l">Deshacer la última restauración<small>Vuelve a los datos que tenías el ${fmtFecha(undoInfo().at.slice(0,10))} · disponible 7 días</small></div><button class="ghostbtn" onclick="undoRestore()">Deshacer</button></div>`:''}
     <div class="setrow"><div class="l">Numeración de recibos de pago<small>Reinicia el consecutivo — el próximo recibo vuelve a empezar en 001</small></div><button class="ghostbtn" onclick="resetRecibos()">Reiniciar</button></div>
   </div>
   <div class="section">
@@ -4991,6 +5494,7 @@ function renderManual(){
       <li><b>Cobrado · este mes</b> y <b>Esperado · próx. mes</b> (pipeline ponderado a 1 mes).</li>
       <li><b>Meta del año a la fecha (YTD):</b> barra con lo cobrado vs. la meta proporcional a los meses transcurridos, comisiones <b>por cobrar</b>, <b>qué te falta este mes</b> (monto y cuántos cierres más a tu ticket promedio) y tu <b>racha</b> de meses seguidos cumpliendo la meta mensual.</li>
       <li><b>Citas de hoy</b> · <b>Seguimientos pendientes</b> · <b>Contratos en ventana de aviso</b> (3 meses legales) · <b>Aniversario de contrato</b> (alquileres en colones que cumplen año este mes, con la cuota nueva ya calculada por IPC) · <b>Probable cierre este mes</b> (prob ≥75%).</li>
+      <li><b>Pendientes:</b> una bandeja que junta lo que hay que resolver y que vive en otras pantallas: respaldo atrasado, entregas de apartamento de esta semana, comisiones por cobrar, citas que ya pasaron sin anotar el resultado, avisos de «Revisar portafolio», repartos sin registrar en tus saldos (si ya usás Saldos) y expedientes de cumplimiento incompletos. Se ordena en <b>Urgente</b>, <b>Esta semana</b> y <b>Cuando puedas</b>; cada uno trae su botón para resolverlo, <b>Posponer</b> (una semana) u <b>Ocultar</b>. La pestaña Hoy muestra un globito con los urgentes y los de esta semana. Si no queda nada, dice «Todo al día».</li>
       <li><b>Tus 3 prioridades:</b> las tres acciones más urgentes, armadas solas.</li>
       <li><b>Scorecard balanceado</b> (al final): <b>Financiero</b> (% de meta YTD), <b>Cliente</b> (efectividad de citas), <b>Operación</b> (días promedio hasta cerrar) y <b>Crecimiento</b> (alcance en redes vs. promedio de los 2 meses previos), cada uno con su semáforo.</li>
     </ul>
@@ -5169,6 +5673,16 @@ function renderManual(){
     </ul>
     <div class="mtip">Es una guía para ordenar tu registro: los criterios y plazos que aplican son los de tu manual de cumplimiento y la normativa SUGEF vigente. Los expedientes quedan en tus respaldos .json: guardalos en un lugar privado.</div>
 
+    <div class="mh2"><span>10.5</span> Cierre de año y arranque (Más → Cierre de año)</div>
+    <p>Para cerrar el año y preparar el siguiente. Con ‹ › elegís el año (en enero y febrero arranca en el año anterior).</p>
+    <ul class="mul">
+      <li><b>Resumen del año:</b> comisiones brutas (contra el año anterior), ingreso neto después de colegas, negocios (alquileres y ventas) y % de la meta.</li>
+      <li><b>Lista de arranque:</b> guardar el respaldo de cierre, generar el informe anual, enviar las tarjetas a colegas, definir la meta y revisar los contratos que vencen el año siguiente. Cada paso se marca al tocar el círculo.</li>
+      <li><b>Meta del año siguiente:</b> tres propuestas (conservadora +5%, base +15%, ambiciosa +30% sobre lo logrado) o la que escribás; te dice cuántos negocios necesitás con tu comisión promedio. Queda guardada como la meta de ese año (la misma de Histórico).</li>
+      <li><b>Informe anual (para bancos y crédito):</b> PDF con resumen ejecutivo; resultados del negocio en montos (comisiones brutas, comisiones compartidas con colegas, ingreso neto, gastos operativos por categoría, utilidad y margen, contra el año anterior, con gráfico de cascada); evolución mensual contra el año anterior; composición por tipo, moneda y colocación; detalle de cada cierre; cartera administrada (propiedades, ocupación, renta mensual administrada y vencimientos por año); indicadores de solidez (constancia, comisión promedio, negocio más grande, concentración de clientes, red de colegas, citas); perspectiva del año siguiente (pipeline y meta) y perfil de la empresa. Los datos de la empresa y el texto de perfil y trayectoria se editan en la misma pantalla. No reemplaza los estados financieros del contador: los acompaña.</li>
+      <li><b>Agradecimiento a colegas («Nuestro año juntos»):</b> por cada colega con negocios compartidos en el año, <b>Compartir</b> genera 5 imágenes verticales en formato historia (1080 × 1920, PNG, como las de Replay de Apple Music) con los colores de la marca: portada, negocios y comisión total antes de repartir, lista de propiedades con mes y cliente, lo destacado y tu mensaje. Abre el menú de compartir para mandarlas juntas por WhatsApp o Instagram. El mensaje se edita una vez y vale para todos. Si un colega está escrito de dos formas, usá «Unir con» para unificarlo. Toma de enero a diciembre todos los negocios con colegas: los ingresos donde anotaste al colega y también los pagos de comisión a su nombre registrados en Gastos, ligados al cierre de la misma propiedad.</li>
+    </ul>
+
     <div class="mh2"><span>11.</span> Coaching y Asistente (IA)</div>
     <p>En el grupo <b>Más</b>. Usan tu suscripción <b>Claude Pro</b> con un puente seguro de copiar/pegar — nada se envía solo y los <b>datos de clientes nunca salen</b>.</p>
     <ul class="mul">
@@ -5180,8 +5694,10 @@ function renderManual(){
 
     <div class="mh2"><span>12.</span> Respaldo y sincronización</div>
     <ul class="mul">
-      <li>Los datos viven <b>solo en el dispositivo</b>. Para sincronizar: <b>Más → Ajustes → Descargar respaldo</b> (JSON) e <b>Importar</b> en los demás.</li>
-      <li>Un <b>punto dorado</b> sobre el engranaje avisa a los 15 días sin respaldar.</li>
+      <li>Los datos viven <b>solo en el dispositivo</b>. Para sincronizar: <b>Más → Ajustes → Respaldo → Guardar</b> en tu carpeta de iCloud y <b>Restaurar</b> en los demás dispositivos.</li>
+      <li><b>Nombre con fecha:</b> cada respaldo se llama «MH Gestion AAAA-MM-DD 00h00 Dispositivo.json», así siempre sabés cuál es el último. El archivo también guarda la fecha, el dispositivo y cuántos registros tiene.</li>
+      <li><b>Restaurar con red de seguridad:</b> antes de reemplazar, la app te muestra la fecha del respaldo y compara sus movimientos, contratos, pipeline y citas con los de este dispositivo. Si el respaldo es <b>más viejo</b> o tiene <b>menos datos</b>, avisa en rojo y pide confirmar dos veces. Además guarda una copia de lo que había: <b>Deshacer la última restauración</b> queda disponible 7 días en Ajustes → Respaldo.</li>
+      <li>Un <b>punto dorado</b> sobre el engranaje y un aviso en <b>Pendientes</b> te recuerdan a los 7 días sin respaldar.</li>
       <li><span class="mno">Nunca</span> borrés los datos de Safari sin respaldar antes.</li>
       <li><b>Espacio en el dispositivo:</b> desde diciembre 2026 los datos se guardan en <b>IndexedDB</b>, el almacenamiento ampliado del navegador: ya no existe el tope de ~5 MB, así que podés seguir guardando fotos de inspección. La primera vez que abrís la versión nueva, la app traslada sola tus datos (verás «Datos trasladados…»); la copia vieja se conserva 30 días como respaldo y luego se libera. Cada dispositivo (iPhone, iPad, Mac) se traslada por su cuenta al abrir la app. Ajustes muestra los MB usados. Solo si el navegador no permitiera IndexedDB, la app vuelve al modo anterior: Ajustes muestra el % de memoria local usada. Si llega a llenarse (por ejemplo, muchas fotos de inspección de alquileres), la app te pide autorización para liberar automáticamente las fotos más antiguas (priorizando contratos ya cancelados) antes de perder un guardado — nunca borra sin que le des OK, y nunca toca la foto de portada.</li>
     </ul>
@@ -7185,17 +7701,49 @@ function fcRecompute(){
   document.getElementById('fcSalary').innerHTML=salHTML;
 }
 
+function hashStr(t){ let h=0; for(let i=0;i<t.length;i+=7){ h=(h*31+t.charCodeAt(i))|0; } return h+':'+t.length; }
+function devName(){ const u=navigator.userAgent||''; if(/iPhone/.test(u)) return 'iPhone'; if(/iPad/.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)) return 'iPad'; if(/Mac/.test(u)) return 'Mac'; if(/Android/.test(u)) return 'Android'; return 'PC'; }
+function bkCounts(o){ const D=o.data||[]; return {mov:D.length,con:D.filter(m=>m.tipo==='ingreso'&&m.alquiler).length,pipe:(o.pipe||[]).length,citas:(o.citas||[]).length}; }
 function exportJSON(){
-  var name='MH_Reportes_respaldo.json';
-  var content=JSON.stringify({data:DATA,set:SET,pipe:PIPE,lost:LOST,citas:CITAS,coach:COACH,mkt:MKT},null,2);
-  try{ var file=new File([content],name,{type:'application/json'});
-    if(navigator.canShare && navigator.canShare({files:[file]})){
-      navigator.share({files:[file],title:'MH Reportes — respaldo'}).then(function(){toast('Respaldo listo');SET.lastBackup=new Date().toISOString().slice(0,10);persist();}).catch(function(){}); return;
-    } }catch(e){}
-  dl(name,content,'application/json'); toast('Respaldo descargado');
-  SET.lastBackup=new Date().toISOString().slice(0,10); persist();
+  const now=new Date(), p2=n=>String(n).padStart(2,'0');
+  const stamp=now.getFullYear()+'-'+p2(now.getMonth()+1)+'-'+p2(now.getDate())+' '+p2(now.getHours())+'h'+p2(now.getMinutes());
+  const dev=devName(), name='MH Gestion '+stamp+' '+dev+'.json';
+  SET.lastBackup=now.toISOString().slice(0,10); SET.lastBackupAt=now.toISOString(); SET.lastBackupDev=dev;
+  const payload={data:DATA,set:SET,pipe:PIPE,lost:LOST,citas:CITAS,coach:COACH,mkt:MKT};
+  payload.meta={app:'MH Gestión',exportedAt:now.toISOString(),device:dev,counts:bkCounts(payload)};
+  const content=JSON.stringify(payload,null,2);
+  const done=()=>{ persist(); toast('✓ Respaldo listo'); if(CURRENT==='ajustes') render(); };
+  try{ const file=new File([content],name,{type:'application/json'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){ navigator.share({files:[file],title:'MH Gestión · respaldo'}).then(done).catch(function(){}); return; } }catch(e){}
+  dl(name,content,'application/json'); done();
 }
-function importJSON(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(Array.isArray(o.data)){DATA=o.data;if(o.set)SET=o.set;if(Array.isArray(o.pipe))PIPE=o.pipe;if(Array.isArray(o.lost))LOST=o.lost;if(Array.isArray(o.citas))CITAS=o.citas;if(Array.isArray(o.coach))COACH=o.coach;if(o.mkt&&typeof o.mkt==='object'&&!Array.isArray(o.mkt))MKT=o.mkt;persist();render();toast('Respaldo restaurado');}else toast('Archivo no válido');}catch(_){toast('No se pudo leer el archivo');}};r.readAsText(f);}
+/* Restaurar con comparación, aviso y copia de seguridad interna (deshacer 7 días) */
+function importJSON(e){
+  const f=e.target.files[0]; if(!f) return; e.target.value=''; const r=new FileReader();
+  r.onload=()=>{ let o; try{ o=JSON.parse(r.result); }catch(_){ toast('No se pudo leer el archivo'); return; }
+    if(!Array.isArray(o.data)){ toast('Archivo no válido'); return; }
+    const cur={data:DATA,set:SET,pipe:PIPE,lost:LOST,citas:CITAS,coach:COACH,mkt:MKT};
+    const A=bkCounts(o), B=bkCounts(cur);
+    const bWhen=(o.meta&&o.meta.exportedAt)||(o.set&&(o.set.lastEdit||o.set.lastBackupAt))||'';
+    const bDev=(o.meta&&o.meta.device)||(o.set&&o.set.lastBackupDev)||'';
+    const cWhen=SET.lastEdit||'';
+    const fdt=iso=>{ if(!iso) return 'fecha desconocida'; const d=new Date(iso); return fmtFecha(iso.slice(0,10))+', '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
+    const older=bWhen&&cWhen&&bWhen<cWhen, menos=A.mov<B.mov||A.con<B.con||A.citas<B.citas||A.pipe<B.pipe;
+    const line=(l,a,b)=>'• '+l+': '+a+(a!==b?'  (aquí: '+b+')':'');
+    let msg='Respaldo del '+fdt(bWhen)+(bDev?' · '+bDev:'')+'\n\n'+[line('Movimientos',A.mov,B.mov),line('Contratos de alquiler',A.con,B.con),line('Pipeline',A.pipe,B.pipe),line('Citas',A.citas,B.citas)].join('\n')
+      +'\n\nÚltimo cambio en este dispositivo: '+fdt(cWhen)+'.';
+    if(older||menos) msg+='\n\n⚠️ OJO: este respaldo es '+(older?'MÁS VIEJO':'')+(older&&menos?' y tiene ':'')+(menos?(older?'':'')+'MENOS datos':'')+' que lo que tenés en este dispositivo. Si lo restaurás, se pierde lo que no esté en el respaldo.';
+    msg+='\n\nAntes de restaurar, la app guarda una copia de lo actual: podés deshacer durante 7 días desde Ajustes → Respaldo.\n\n¿Restaurar este respaldo?';
+    if(!confirm(msg)) return;
+    if((older||menos)&&!confirm('Confirmá de nuevo: vas a reemplazar los datos de este dispositivo por un respaldo '+(older?'más viejo':'con menos datos')+'. ¿Seguir?')) return;
+    try{ store('mh_undo_restore',JSON.stringify({at:new Date().toISOString(),dev:devName(),payload:cur})); }catch(_){}
+    applyBackup(o); toast('Respaldo restaurado · podés deshacerlo en Ajustes');
+  };
+  r.readAsText(f);
+}
+function applyBackup(o){ DATA=o.data; if(o.set) SET=o.set; if(Array.isArray(o.pipe))PIPE=o.pipe; if(Array.isArray(o.lost))LOST=o.lost; if(Array.isArray(o.citas))CITAS=o.citas; if(Array.isArray(o.coach))COACH=o.coach; if(o.mkt&&typeof o.mkt==='object'&&!Array.isArray(o.mkt))MKT=o.mkt; persist(); render(); }
+function undoInfo(){ try{ const u=JSON.parse(load('mh_undo_restore')||'null'); if(!u||!u.at) return null; if((Date.now()-new Date(u.at))/864e5>7) return null; return u; }catch(e){ return null; } }
+function undoRestore(){ const u=undoInfo(); if(!u) return; if(!confirm('¿Volver a los datos que tenías antes de restaurar (copia del '+fmtFecha(u.at.slice(0,10))+')?')) return; applyBackup(u.payload); try{ store('mh_undo_restore',''); }catch(e){} toast('✓ Restauración deshecha'); }
 
 /* ---------- Tema claro / oscuro / auto ---------- */
 function effTheme(){
