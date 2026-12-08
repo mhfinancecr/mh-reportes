@@ -1496,6 +1496,7 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
 .rpvbox video{width:100%;max-height:62vh;border-radius:12px;background:#000;object-fit:contain}
 .rpvbar{height:8px;border-radius:4px;background:rgba(127,127,127,.25);overflow:hidden}.rpvbar i{display:block;height:100%;width:0;background:#C0392B}
 .rpvbtns{display:flex;gap:10px;justify-content:center}.rpvbtns .dbtn{border:none;background:var(--tint,#1C3D60);color:#fff;font-weight:600;font-size:15px;border-radius:12px;padding:12px 16px;flex:1}.dbtn.ghost{background:var(--fillg,rgba(118,118,128,.14))!important;color:inherit!important}.rpvbox small{color:var(--muted,#666);font-size:12.5px;line-height:1.45}
+.rpvthumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:52vh;overflow:auto}.rpvthumbs img{width:100%;border-radius:8px;display:block}
 </style>
 </head>
 <body>
@@ -3773,7 +3774,7 @@ function renderAnual(){
     const raw=[...new Set(g.ops.map(m=>(m.corredor||'').trim()))];
     return `<div class="ancol"><div><b>${g.nombre}</b><small>${g.ops.length} ${g.ops.length===1?'negocio':'negocios'} · ${['USD','CRC'].filter(k=>tot[k]).map(k=>fmtMon(tot[k],k)).join(' + ')}${raw.length>1?' · también escrito: '+raw.filter(r=>r!==g.nombre).join(', '):''}</small>
       <label class="anal">Unir con<select onchange="anSetAlias('${encodeURIComponent(g.nombre)}',this.value)"><option value="">— es otra persona</option>${names.filter(n=>colKey(n)!==colKey(g.nombre)).map(n=>`<option value="${n.replace(/"/g,'&quot;')}">${n}</option>`).join('')}</select></label></div>
-      <div class="anbtns"><button class="dbtn" onclick="replayVideo('${encodeURIComponent(g.nombre)}',${y})">▶ Video</button><button class="dbtn ghost" onclick="replayImagenes('${encodeURIComponent(g.nombre)}',${y})">Fotos</button></div></div>`; }).join('');
+      <div class="anbtns"><button class="dbtn" onclick="replayVideo('${encodeURIComponent(g.nombre)}',${y})">▶ Video</button><button class="dbtn ghost" onclick="replayVideo('${encodeURIComponent(g.nombre)}',${y},'fotos')">Fotos</button></div></div>`; }).join('');
   const aliases=Object.entries(SET.colAlias||{});
   document.getElementById('view').innerHTML=`
   <div class="section dist dd an">
@@ -3823,7 +3824,7 @@ function renderAnual(){
       <p class="dhint" style="margin:2px 0 8px">${SET.replaySong?'Usando tu canción: <b>'+String(SET.replaySong).replace(/</g,'&lt;')+'</b>':'Usando la música de MH Finance: «Motivation Epic Presentation» (Pixabay, libre de derechos).'}</p>
       <div class="anbtns" style="flex-direction:row"><label class="dbtn" style="cursor:pointer;text-align:center">Elegir mi canción<input type="file" accept="audio/*" style="display:none" onchange="rpSongSet(this.files[0])"></label>${SET.replaySong?'<button class="dbtn ghost" onclick="rpSongSet(null)">Volver a la de MH Finance</button>':''}</div>
       <p class="dhint">Si usás tu canción, que sea música libre de derechos (por ejemplo de la biblioteca de audio de YouTube o Pixabay Music): WhatsApp e Instagram pueden bloquear canciones comerciales. Se guarda solo en este dispositivo.</p></div>
-    <p class="dhint">Cada tarjeta trae: portada, cuántos negocios cerraron juntos y la comisión total (antes de repartirla), la lista de propiedades con fecha y cliente, lo destacado del año y tu mensaje. <b>▶ Video</b> arma un solo video vertical de unos 40 segundos: intro con el logo animado, las 5 tarjetas animadas al estilo de las presentaciones de Apple (números que cuentan, negocios que entran uno por uno, barras que crecen, mensaje que aparece palabra por palabra), cierre «¡Feliz ${y+1}! te desea Mario Herrera» con el logo y fuegos artificiales en colores de la marca, y música de fiesta original de fondo. Lo ves antes y lo mandás por WhatsApp como un único archivo (iPhone y Android). <b>Fotos</b> genera las 5 imágenes verticales sueltas (1080 × 1920, como Replay de Apple Music), ideales para historias de Instagram.</p>
+    <p class="dhint">Cada tarjeta trae: portada, cuántos negocios cerraron juntos y la comisión total (antes de repartirla), la lista de propiedades con fecha y cliente, lo destacado del año y tu mensaje. <b>▶ Video</b> arma un solo video vertical de unos 40 segundos: intro con el logo animado, las 5 tarjetas animadas al estilo de las presentaciones de Apple (números que cuentan, negocios que entran uno por uno, barras que crecen, mensaje que aparece palabra por palabra), cierre «¡Feliz ${y+1}! te desea Mario Herrera» con el logo y fuegos artificiales en colores de la marca, y música de fiesta original de fondo. Lo ves antes y lo mandás por WhatsApp como un único archivo (iPhone y Android). <b>Fotos</b> genera imágenes verticales (1080 × 1920) con el mismo diseño del video: una por cada momento (portada, logros, negocios, cada dato destacado, gracias y ¡Feliz año!).</p>
   </div>`;
 }
 /* ---------- Tarjetas para colegas como IMÁGENES (1080×1920, formato historia, estilo Replay) ---------- */
@@ -3987,6 +3988,8 @@ function rpMusica(ac,dest,T,fw,os,trans,song){
 const rpBack=t=>{ if(t<=0) return 0; if(t>=1) return 1; const c1=1.70158,c3=c1+1; return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2); };
 function rpBeats4(D){ const B=[]; if(D.big) B.push('big'); if(D.fast&&D.ops.length>1) B.push('fast'); if(D.ops.length>1) B.push('mes'); return B; }
 function rpDurs(D){ const n=Math.min(8,D.ops.length); const X=2200; return [4800+X, 6800+X, Math.max(5600,900+n*1000+1900)+X, Math.max(5200,700+rpBeats4(D).length*2900+1200)+X+2200, 7400+X]; }
+const RP_GLOW=(()=>{ const mk=(col)=>{ const cv=document.createElement('canvas'); cv.width=cv.height=128; const x=cv.getContext('2d'), g=x.createRadialGradient(64,64,0,64,64,64); g.addColorStop(0,col); g.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=g; x.fillRect(0,0,128,128); return cv; };
+  return {gold:mk('rgba(230,199,127,1)'), white:mk('rgba(255,255,255,1)'), dark:mk('rgba(0,0,0,1)')}; })();
 function rpScenes(D,y,logoS){
   let SA=1, c=null; const CX=540;
   const prog=(lt,st,d)=>Math.max(0,Math.min(1,(lt-st)/d));
@@ -4007,7 +4010,7 @@ function rpScenes(D,y,logoS){
   // partículas de luz que flotan (profundidad)
   const dust=(lt,seed)=>{ c.save(); c.globalCompositeOperation='lighter'; for(let k=0;k<22;k++){ const r1=Math.abs(Math.sin(k*12.9898+seed*78.233))%1, r2=Math.abs(Math.sin(k*39.346+seed*11.135))%1, r3=Math.abs(Math.sin(k*73.156+seed*3.7))%1;
       const x=r1*1080+Math.sin(lt/2200+k)*30, yy=(1920+80-((r2*1920+lt*(.025+r3*.05))%(1920+160))), rad=4+r3*14, al=(.05+.12*r3)*SA*Math.min(1,lt/800);
-      const g=c.createRadialGradient(x,yy,0,x,yy,rad*3); g.addColorStop(0,(k%3?'rgba(255,255,255,':'rgba(230,199,127,')+al+')'); g.addColorStop(1,'rgba(0,0,0,0)'); c.fillStyle=g; c.fillRect(x-rad*3,yy-rad*3,rad*6,rad*6); }
+      c.globalAlpha=al; c.drawImage(k%3?RP_GLOW.white:RP_GLOW.gold,x-rad*3,yy-rad*3,rad*6,rad*6); } c.globalAlpha=1;
     c.restore(); };
   // zoom de la barra ganadora: sube en 0,6 s, se queda 2,6 s para leer el monto y vuelve en 0,7 s
   const zEnv=(lt,t0)=>{ const p=lt-t0; if(p<=0||p>=3900) return 0; if(p<600) return rpEaseIO(p/600); if(p<3200) return 1; return 1-rpEaseIO((p-3200)/700); };
@@ -4056,11 +4059,11 @@ function rpScenes(D,y,logoS){
       c.strokeStyle='rgba(255,255,255,.08)'; c.lineWidth=1; [0,.5,1].forEach(f=>{ c.beginPath(); c.moveTo(x0,yb-hh*f); c.lineTo(x1,yb-hh*f); c.stroke(); });
       c.beginPath(); c.moveTo(x0,yb); cut.forEach(p=>c.lineTo(p[0],p[1])); c.lineTo(head[0],head[1]); c.lineTo(head[0],yb); c.closePath();
       const ag=c.createLinearGradient(0,yb-hh,0,yb); ag.addColorStop(0,'rgba(230,199,127,.38)'); ag.addColorStop(1,'rgba(230,199,127,0)'); c.fillStyle=ag; c.fill();
-      c.beginPath(); cut.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.lineTo(head[0],head[1]); c.strokeStyle='#E6C77F'; c.lineWidth=6; c.lineJoin='round'; c.lineCap='round'; c.shadowColor='rgba(230,199,127,.9)'; c.shadowBlur=18; c.stroke(); c.shadowBlur=0;
+      c.beginPath(); cut.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.lineTo(head[0],head[1]); c.strokeStyle='#E6C77F'; c.lineWidth=6; c.lineJoin='round'; c.lineCap='round'; c.shadowColor='rgba(230,199,127,.9)'; c.shadowBlur=0; c.stroke(); c.shadowBlur=0;
       for(let m=0;m<12;m++){ if(P[m][0]>hx+1) continue; rpText(c,RP_MES[m][0].toUpperCase(),P[m][0],yb+44,24,600,'rgba(255,255,255,.45)','center');
-        if(n[m]){ const ap=Math.min(1,(hx-P[m][0])/60+.01), z=rpBack(ap); c.save(); c.translate(P[m][0],P[m][1]); c.scale(z,z); c.fillStyle='#FFF6DE'; c.shadowColor='rgba(230,199,127,.9)'; c.shadowBlur=20; c.beginPath(); c.arc(0,0,10,0,7); c.fill(); c.shadowBlur=0;
+        if(n[m]){ const ap=Math.min(1,(hx-P[m][0])/60+.01), z=rpBack(ap); c.save(); c.translate(P[m][0],P[m][1]); c.scale(z,z); c.fillStyle='#FFF6DE'; c.shadowColor='rgba(230,199,127,.9)'; c.shadowBlur=0; c.beginPath(); c.arc(0,0,10,0,7); c.fill(); c.shadowBlur=0;
           rpText(c,String(n[m]),0,-26,28,800,'#E6C77F','center'); c.restore(); } }
-      if(pp<1){ c.shadowColor='rgba(230,199,127,.9)'; c.shadowBlur=30; c.fillStyle='#FFF6DE'; c.beginPath(); c.arc(head[0],head[1],11,0,7); c.fill(); c.shadowBlur=0; }
+      if(pp<1){ c.shadowColor='rgba(230,199,127,.9)'; c.shadowBlur=0; c.fillStyle='#FFF6DE'; c.beginPath(); c.arc(head[0],head[1],11,0,7); c.fill(); c.shadowBlur=0; }
       c.restore(); } }
   });
   // 3 · negocios: cada uno es una tarjeta que vuela desde un lado y se apila detrás cuando llega la siguiente
@@ -4077,7 +4080,7 @@ function rpScenes(D,y,logoS){
       const x=hx+(sx-hx)*settle, yy=hy+(sy-hy)*settle, z=hz+(zs-hz)*settle;
       const cc=CC[k%CC.length];
       c.save(); c.globalAlpha=SA*Math.min(1,pin*2); c.translate(x,yy); c.rotate(side*.35*(1-e)*(1-settle)); c.scale(z,z);
-      c.shadowColor='rgba(0,0,0,.5)'; c.shadowBlur=50; c.shadowOffsetY=18;
+      { const ga=c.globalAlpha; c.globalAlpha=ga*.55; c.drawImage(RP_GLOW.dark,-CW/2-60,-CH/2-30,CW+120,CH+140); c.globalAlpha=ga; } c.shadowOffsetY=0;
       const g=c.createLinearGradient(-CW/2,-CH/2,CW/2,CH/2); g.addColorStop(0,cc[0]); g.addColorStop(1,cc[1]); c.fillStyle=g; rr(-CW/2,-CH/2,CW,CH,44); c.fill(); c.shadowColor='transparent';
       const sh=c.createLinearGradient(0,-CH/2,0,CH/2); sh.addColorStop(0,'rgba(255,255,255,.22)'); sh.addColorStop(.45,'rgba(255,255,255,0)'); c.fillStyle=sh; rr(-CW/2,-CH/2,CW,CH,44); c.fill();
       c.strokeStyle='rgba(255,255,255,.28)'; c.lineWidth=2; rr(-CW/2,-CH/2,CW,CH,44); c.stroke();
@@ -4108,7 +4111,7 @@ function rpScenes(D,y,logoS){
           // la barra ganadora: cuando todas crecieron, salta hacia adelante con zoom, muestra su dato y vuelve a su lugar
           const zp=top?prog(lt,st+700+12*80+700,900):0, zs=top?zEnv(lt,st+700+12*80+700):0;
           c.save(); if(zs>0){ c.translate(cxb,base); c.translate(0,-70*zs); c.scale(1+.55*zs,1+.55*zs); c.translate(-cxb,-base); }
-          c.globalAlpha=SA*Math.min(1,prog(lt,s0,300)); if(top){ c.shadowColor='rgba(230,199,127,.95)'; c.shadowBlur=40+60*zs; }
+          c.globalAlpha=SA*Math.min(1,prog(lt,s0,300)); if(top&&h>0){ const ga=c.globalAlpha; c.globalAlpha=ga*(.55+.45*zs); c.drawImage(RP_GLOW.gold,cxb-bw*1.3,base-h-bw*.9,bw*2.6,h+bw*1.8); c.globalAlpha=ga; }
           if(top){ const bg=c.createLinearGradient(0,base-h,0,base); bg.addColorStop(0,'#F6E3AE'); bg.addColorStop(1,'#C99A33'); c.fillStyle=bg; } else c.fillStyle='rgba(255,255,255,'+(v2?.6:.16)+')';
           rr(bx+m*bw+9,base-h,bw-18,h,12); c.fill(); c.shadowBlur=0;
           if(v2){ const sa0=SA; SA=SA*(1-zs); anim(lt,s0+500,500,()=>rpText(c,String(v2),cxb,base-hFull-22,34,800,top?'#E6C77F':'rgba(255,255,255,.8)','center'),{dy:20,scale:.3,back:true,ox:cxb,oy:base-hFull-30}); SA=sa0; }
@@ -4116,7 +4119,7 @@ function rpScenes(D,y,logoS){
           if(zs>0){ // onda de luz y etiqueta flotante
             const rp=prog(lt,st+700+12*80+1400,1000); if(rp>0&&rp<1){ c.save(); c.globalAlpha=SA*(1-rp)*.8; c.strokeStyle='#E6C77F'; c.lineWidth=4; c.beginPath(); c.arc(cxb,base-hFull*1.55-70,40+220*rpEase(rp),0,7); c.stroke(); c.restore(); }
             c.save(); c.globalAlpha=SA*Math.min(1,zs*1.4); const mt={}; D.ops.forEach(o=>{ if(+o.m.fecha.slice(5,7)-1===m) mt[o.mon]=(mt[o.mon]||0)+o.tot; }); const lbl=['USD','CRC'].filter(k=>mt[k]).map(k=>fmtMon(Math.round(mt[k]*rpEase(zp)),k)).join(' + ')||(v2+' negocios'); let fs=76; c.font='800 '+fs+'px '+RP_FONT; while(c.measureText(lbl).width>820&&fs>44){ fs-=4; c.font='800 '+fs+'px '+RP_FONT; } const lw=c.measureText(lbl).width+80, lh=fs+50, lx=Math.max(60,Math.min(1020-lw,cxb-lw/2)), ly=base-hFull*(1+.55*zs)-70*zs-lh-40;
-            c.translate(lx+lw/2,ly+lh/2); c.scale(.7+.3*zs,.7+.3*zs); c.translate(-(lx+lw/2),-(ly+lh/2)); c.shadowColor='rgba(230,199,127,.8)'; c.shadowBlur=40; c.fillStyle='#E6C77F'; rr(lx,ly,lw,lh,lh/2); c.fill(); c.shadowBlur=0;
+            c.translate(lx+lw/2,ly+lh/2); c.scale(.7+.3*zs,.7+.3*zs); c.translate(-(lx+lw/2),-(ly+lh/2)); c.shadowColor='rgba(230,199,127,.8)'; c.shadowBlur=0; c.fillStyle='#E6C77F'; rr(lx,ly,lw,lh,lh/2); c.fill(); c.shadowBlur=0;
             rpText(c,lbl,lx+lw/2,ly+lh/2+fs*.36,fs,800,'#141414','center'); c.restore(); }
           anim(lt,s0+200,500,()=>rpText(c,RP_MES[m][0].toUpperCase(),cxb,base+50,30,600,'rgba(255,255,255,.55)','center'),{dy:12}); };
         D.meses.forEach((v2,m)=>{ if(!(m===D.topM&&D.maxM>1)) drawBar(v2,m); }); if(D.maxM>1) drawBar(D.meses[D.topM],D.topM); }
@@ -4144,11 +4147,11 @@ function rpSongSet(file){
   RP_SONG=file||null; SET.replaySong=file?file.name:''; persist();
   try{ const db=window.MH_IDB; if(db){ const tx=db.transaction('kv','readwrite'), os=tx.objectStore('kv'); if(file){ os.put(file,'replay_song'); IDBMEM['replay_song']=file; } else { os.delete('replay_song'); delete IDBMEM['replay_song']; } } }catch(e){}
   toast(file?'✓ Canción elegida para los videos':'✓ Se usará la música de MH Finance'); renderAnual(); }
-async function replayVideo(nombreEnc,y){
+async function replayVideo(nombreEnc,y,modo){ const FOTOS=modo==='fotos';
   const n=decodeURIComponent(nombreEnc); const mime=rpVideoMime();
-  if(mime===null){ toast('Este navegador no puede crear video; se comparten las imágenes'); return replayImagenes(nombreEnc,y); }
-  let ac=null; try{ ac=new (window.AudioContext||window.webkitAudioContext)(); ac.resume&&ac.resume(); }catch(e){ ac=null; } // dentro del toque, para que iPhone permita el audio
-  const ov=document.createElement('div'); ov.className='rpv'; ov.innerHTML='<div class="rpvbox"><b>Creando el video…</b><div class="rpvbar"><i></i></div><small>Dejá la app abierta y la pantalla encendida (cerca de 1 minuto).</small></div>'; document.body.appendChild(ov);
+  if(mime===null&&!FOTOS){ toast('Este navegador no puede crear video; se comparten las imágenes'); return replayVideo(nombreEnc,y,'fotos'); }
+  let ac=null; if(!FOTOS) try{ ac=new (window.AudioContext||window.webkitAudioContext)(); ac.resume&&ac.resume(); }catch(e){ ac=null; } // dentro del toque, para que iPhone permita el audio
+  const ov=document.createElement('div'); ov.className='rpv'; ov.innerHTML=(FOTOS?'<div class="rpvbox"><b>Creando las imágenes…</b>':'<div class="rpvbox"><b>Creando el video…</b>')+'<div class="rpvbar"><i></i></div><small>Dejá esta pantalla abierta y encendida, sin cambiar de app ni de ventana (cerca de 1 minuto). Si te salís, se pausa y sigue al volver.</small></div>'; document.body.appendChild(ov);
   const L=await replayCanvases(n,y,true); if(!L.length){ ov.remove(); toast('Sin cierres con '+n+' en '+y); return; }
   const big=await rpLoadLogo(520), logoS=await rpLoadLogo(120); const D=replayData(n,y); const SC=rpScenes(D,y,logoS); RPV.dur=rpDurs(D);
   const W=1080,H=1920, out=document.createElement('canvas'); out.width=W; out.height=H; const c=out.getContext('2d');
@@ -4209,7 +4212,7 @@ async function replayVideo(nombreEnc,y){
     drawFW(lt,a);
     const cx=W/2, e1=rpEase((lt-700)/1000), e2=rpEase((lt-1500)/900), e3=rpEase((lt-2000)/900), e4=rpEase((lt-2500)/900), e5=rpEase((lt-3100)/1000);
     // «¡Feliz 2027!» entra con escala suave y brillo dorado
-    if(e1>0){ c.save(); c.globalAlpha=e1*a; c.translate(cx,1170); const z=.86+.14*e1; c.scale(z,z); c.font='800 150px '+RP_FONT; c.textAlign='center'; c.shadowColor='rgba(230,199,127,.55)'; c.shadowBlur=40*e1; c.fillStyle='#fff'; c.fillText('¡Feliz '+(y+1)+'!',0,0); c.restore(); c.globalAlpha=1; }
+    if(e1>0){ c.save(); c.globalAlpha=e1*a; c.translate(cx,1170); const z=.86+.14*e1; c.scale(z,z); c.font='800 150px '+RP_FONT; c.textAlign='center'; c.shadowColor='rgba(230,199,127,.55)'; c.shadowBlur=0; c.fillStyle='#fff'; c.fillText('¡Feliz '+(y+1)+'!',0,0); c.restore(); c.globalAlpha=1; }
     const lw=e2*300; if(lw>0){ c.globalAlpha=a; c.fillStyle='#E6C77F'; c.fillRect(cx-lw,1235,lw*2,4); c.globalAlpha=1; }
     txt('te desea',cx,1320,44,500,'rgba(255,255,255,.7)','center',e3*a,(1-e3)*24);
     txt('Mario Herrera',cx,1410,72,700,'#fff','center',e4*a,(1-e4)*24);
@@ -4226,11 +4229,22 @@ async function replayVideo(nombreEnc,y){
       zoomed(.86+.14*p,90*(1-p),()=>seg(cur,t-cur.t,p));
       const fl=Math.sin(p*Math.PI)*.22; if(fl>0){ c.save(); c.globalCompositeOperation='lighter'; const g=c.createRadialGradient(W/2,H*.45,0,W/2,H*.45,H*.7); g.addColorStop(0,'rgba(255,236,200,'+fl+')'); g.addColorStop(1,'rgba(255,236,200,0)'); c.fillStyle=g; c.fillRect(0,0,W,H); c.restore(); } }
     else seg(cur,t-cur.t,1);
-    if(cur.k==='slide'){ c.globalAlpha=prev&&prev.k!=='slide'?p:1; bars(cur.i,t-cur.t); c.globalAlpha=1; }
-    else if(prev&&prev.k==='slide'){ c.globalAlpha=1-p; bars(prev.i,t-prev.t); c.globalAlpha=1; }
     c.drawImage(vig,0,0); if(grain){ c.save(); c.globalAlpha=.06; c.fillStyle=grain; c.translate(-((t*7)%256),-((t*13)%256)); c.fillRect(0,0,W+256,H+256); c.restore(); } const pf=pulse(); if(pf>.05){ c.save(); c.globalCompositeOperation='lighter'; c.globalAlpha=pf*.07; c.fillStyle='#E6C77F'; c.fillRect(0,0,W,H); c.restore(); }
     const fin=Math.max(1-Math.min(1,t/900), Math.min(1,Math.max(0,(t-(total-1600))/1500))); // aparece desde negro y se apaga al final
     if(fin>0){ c.globalAlpha=rpEaseIO(fin); c.fillStyle='#000'; c.fillRect(0,0,W,H); c.globalAlpha=1; } };
+  if(modo==='medir'){ ov.remove(); window.__rpM={draw,segs,total,flush:()=>c.getImageData(0,0,1,1)}; return; }
+  if(FOTOS){ // fotos = el momento final de cada diapositiva del video (mismo diseño)
+    const tk=[]; segs.forEach((sg,j)=>{ if(sg.k==='intro') tk.push(sg.t+3200); else if(sg.k==='outro') tk.push(sg.t+5600);
+      else { if(sg.i===3){ rpBeats4(D).forEach((b,bi,arr)=>{ if(bi<arr.length-1) tk.push(sg.t+700+bi*2900+2100); }); } tk.push(sg.t+sg.d-RPV.fade-60); } });
+    const files=[], urls=[];
+    for(let k=0;k<tk.length;k++){ draw(tk[k]); const b=await new Promise(r=>out.toBlob(r,'image/jpeg',.93)); const nm=n.replace(/[^\wÁÉÍÓÚÑáéíóúñ ]+/g,'').trim()+' '+y+' '+(k+1)+'.jpg'; files.push(new File([b],nm,{type:'image/jpeg'})); urls.push(URL.createObjectURL(b)); ov.querySelector('.rpvbar i').style.width=((k+1)/tk.length*100)+'%'; await new Promise(r=>setTimeout(r,0)); }
+    ov.innerHTML=`<div class="rpvbox"><div class="rpvthumbs">${urls.map(u=>'<img src="'+u+'">').join('')}</div><small>${files.length} imágenes verticales (1080 × 1920), con el mismo diseño del video.</small>
+      <div class="rpvbtns"><button class="dbtn" id="rpvShare">Compartir fotos</button><button class="dbtn ghost" id="rpvClose">Cerrar</button></div></div>`;
+    ov.querySelector('#rpvClose').onclick=()=>{ ov.remove(); urls.forEach(u=>URL.revokeObjectURL(u)); };
+    let sh=false; ov.querySelector('#rpvShare').onclick=async()=>{ if(sh) return; sh=true; setTimeout(()=>sh=false,4000);
+      try{ if(navigator.canShare&&navigator.canShare({files})){ await navigator.share({files}); return; } }catch(e){ return; }
+      files.forEach((f,i)=>setTimeout(()=>{ const a=document.createElement('a'); a.href=urls[i]; a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); },i*350)); toast('✓ Imágenes descargadas'); };
+    return; }
   draw(0);
   let blob;
   try{
@@ -4242,12 +4256,20 @@ async function replayVideo(nombreEnc,y){
     const rec=new MediaRecorder(st,mime?{mimeType:mime,videoBitsPerSecond:10e6,audioBitsPerSecond:192000}:{videoBitsPerSecond:10e6}); const parts=[];
     rec.ondataavailable=e=>{ if(e.data&&e.data.size) parts.push(e.data); };
     const done=new Promise(r=>rec.onstop=r); rec.start(500);
-    if(dest){ try{ const os=segs[segs.length-1].t; rpMusica(ac,dest,total/1000,FW.map(b=>(os+b.t)/1000),os/1000,segs.slice(1).map(sg=>sg.t/1000),song); }catch(e){} }
-    const t0=performance.now(); const bar=ov.querySelector('.rpvbar i');
-    await new Promise(res=>{ const step=()=>{ const t=performance.now()-t0; draw(Math.min(t,total-1)); bar.style.width=Math.min(100,t/total*100)+'%'; if(t<total+300) requestAnimationFrame(step); else res(); }; requestAnimationFrame(step); });
+    let acStart=null; if(dest){ try{ acStart=ac.currentTime+0.06; const os=segs[segs.length-1].t; rpMusica(ac,dest,total/1000,FW.map(b=>(os+b.t)/1000),os/1000,segs.slice(1).map(sg=>sg.t/1000),song); }catch(e){ acStart=null; } }
+    // Reloj: manda la música (si la app se va a segundo plano, música y grabación se pausan juntas y siguen al volver)
+    const t0=performance.now(); let paused=0, hidAt=null; const bar=ov.querySelector('.rpvbar i');
+    const onVis=()=>{ if(document.hidden){ if(hidAt==null){ hidAt=performance.now(); try{ rec.state==='recording'&&rec.pause(); }catch(e){} try{ ac&&ac.suspend(); }catch(e){} } }
+      else if(hidAt!=null){ paused+=performance.now()-hidAt; hidAt=null; try{ ac&&ac.resume(); }catch(e){} try{ rec.state==='paused'&&rec.resume(); }catch(e){} } };
+    document.addEventListener('visibilitychange',onVis);
+    let useAudio=acStart!=null, lastA=null, lastAT=performance.now();
+    const clock=()=>{ const pc=performance.now()-t0-paused; if(!useAudio) return pc;
+      const at=(ac.currentTime-acStart)*1000; if(lastA!==at){ lastA=at; lastAT=performance.now(); } else if(hidAt==null&&performance.now()-lastAT>800&&ac.state!=='running'){ useAudio=false; return pc; } return Math.max(0,at); };
+    await new Promise(res=>{ const step=()=>{ if(hidAt!=null){ requestAnimationFrame(step); return; } const t=clock(); draw(Math.min(t,total-1)); bar.style.width=Math.min(100,t/total*100)+'%'; if(t<total+300) requestAnimationFrame(step); else res(); }; requestAnimationFrame(step); });
+    document.removeEventListener('visibilitychange',onVis);
     rec.stop(); await done; st.getTracks().forEach(t=>t.stop()); if(ac) try{ ac.close(); }catch(e){}
     blob=new Blob(parts,{type:(rec.mimeType||mime||'video/webm').split(';')[0]});
-  }catch(e){ ov.remove(); if(ac) try{ ac.close(); }catch(_){} toast('No se pudo crear el video; se comparten las imágenes'); return replayImagenes(nombreEnc,y); }
+  }catch(e){ ov.remove(); if(ac) try{ ac.close(); }catch(_){} toast('No se pudo crear el video; se crean las imágenes'); return replayVideo(nombreEnc,y,'fotos'); }
   const ext=/mp4/.test(blob.type)?'mp4':'webm'; const name=n.replace(/[^\wÁÉÍÓÚÑáéíóúñ ]+/g,'').trim()+' '+y+'.'+ext;
   const file=new File([blob],name,{type:blob.type}); const url=URL.createObjectURL(blob);
   ov.innerHTML=`<div class="rpvbox"><video src="${url}" playsinline controls autoplay muted loop></video>
@@ -4255,8 +4277,10 @@ async function replayVideo(nombreEnc,y){
     <div class="rpvbtns"><button class="dbtn" id="rpvShare">Compartir video</button><button class="dbtn ghost" id="rpvClose">Cerrar</button></div></div>`;
   const close=()=>{ ov.remove(); URL.revokeObjectURL(url); };
   ov.querySelector('#rpvClose').onclick=close;
-  ov.querySelector('#rpvShare').onclick=async()=>{
-    try{ if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:n+' · '+y}); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
+  let sharing=false;
+  ov.querySelector('#rpvShare').onclick=async()=>{ if(sharing) return; sharing=true; setTimeout(()=>sharing=false,4000);
+    // solo el archivo (sin título ni texto): con texto, algunas apps lo mandan dos veces
+    try{ if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); return; } }catch(e){ return; }
     const a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); toast('✓ Video descargado'); };
 }
 async function replayImagenes(nombreEnc,y){
@@ -4265,7 +4289,7 @@ async function replayImagenes(nombreEnc,y){
   const blobs=await Promise.all(cvs.map(cv=>new Promise(r=>cv.toBlob(r,'image/png'))));
   const base=n.replace(/[^\wÁÉÍÓÚÑáéíóúñ ]+/g,'').trim()+' '+y;
   const files=blobs.map((b,i)=>new File([b],base+' '+(i+1)+'.png',{type:'image/png'}));
-  try{ if(navigator.canShare&&navigator.canShare({files})){ await navigator.share({files,title:n+' · '+y}); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
+  try{ if(navigator.canShare&&navigator.canShare({files})){ await navigator.share({files}); return; } }catch(e){ return; }
   files.forEach((f,i)=>setTimeout(()=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); },i*350));
   toast('✓ '+files.length+' imágenes descargadas');
 }
@@ -6051,7 +6075,7 @@ function renderManual(){
       <li><b>Lista de arranque:</b> guardar el respaldo de cierre, generar el informe anual, enviar las tarjetas a colegas, definir la meta y revisar los contratos que vencen el año siguiente. Cada paso se marca al tocar el círculo.</li>
       <li><b>Meta del año siguiente:</b> tres propuestas (conservadora +5%, base +15%, ambiciosa +30% sobre lo logrado) o la que escribás; te dice cuántos negocios necesitás con tu comisión promedio. Queda guardada como la meta de ese año (la misma de Histórico).</li>
       <li><b>Informe anual (para bancos y crédito):</b> PDF con resumen ejecutivo; resultados del negocio en montos (comisiones brutas, comisiones compartidas con colegas, ingreso neto, gastos operativos por categoría, utilidad y margen, contra el año anterior, con gráfico de cascada); evolución mensual contra el año anterior; composición por tipo, moneda y colocación; detalle de cada cierre; cartera administrada (propiedades, ocupación, renta mensual administrada y vencimientos por año); indicadores de solidez (constancia, comisión promedio, negocio más grande, concentración de clientes, red de colegas, citas); perspectiva del año siguiente (pipeline y meta) y perfil de la empresa. Los datos de la empresa y el texto de perfil y trayectoria se editan en la misma pantalla. No reemplaza los estados financieros del contador: los acompaña.</li>
-      <li><b>Agradecimiento a colegas («Nuestro año juntos»):</b> por cada colega con negocios compartidos en el año, se generan 5 tarjetas verticales con los colores de la marca: portada, negocios y comisión total antes de repartir, lista de propiedades con mes y cliente, lo destacado y tu mensaje. <b>▶ Video</b> las junta en un solo video vertical de unos 40 segundos: intro con el logo de MH Finance animado, las tarjetas animadas al estilo de las presentaciones de Apple (números que cuentan, negocios que entran uno por uno, barras que crecen, mensaje palabra por palabra), cierre «¡Feliz año nuevo! te desea Mario Herrera» con el logo y fuegos artificiales, y música de fondo «Motivation Epic Presentation» (Pixabay, libre de derechos): cada cambio de diapositiva cae en el compás de la música, todo aparece y se apaga de forma progresiva. En «Música del video» podés elegir otra canción (libre de derechos); se guarda solo en ese dispositivo. Trae vista previa y botón <b>Compartir video</b>: llega a WhatsApp como un solo archivo, en iPhone y Android. <b>Fotos</b> comparte las 5 imágenes sueltas (1080 × 1920, PNG), útiles para historias de Instagram. El mensaje se edita una vez y vale para todos. Si un colega está escrito de dos formas, usá «Unir con» para unificarlo. Toma de enero a diciembre todos los negocios con colegas: los ingresos donde anotaste al colega y también los pagos de comisión a su nombre registrados en Gastos, ligados al cierre de la misma propiedad.</li>
+      <li><b>Agradecimiento a colegas («Nuestro año juntos»):</b> por cada colega con negocios compartidos en el año, se generan 5 tarjetas verticales con los colores de la marca: portada, negocios y comisión total antes de repartir, lista de propiedades con mes y cliente, lo destacado y tu mensaje. <b>▶ Video</b> las junta en un solo video vertical de unos 40 segundos: intro con el logo de MH Finance animado, las tarjetas animadas al estilo de las presentaciones de Apple (números que cuentan, negocios que entran uno por uno, barras que crecen, mensaje palabra por palabra), cierre «¡Feliz año nuevo! te desea Mario Herrera» con el logo y fuegos artificiales, y música de fondo «Motivation Epic Presentation» (Pixabay, libre de derechos): cada cambio de diapositiva cae en el compás de la música, todo aparece y se apaga de forma progresiva. En «Música del video» podés elegir otra canción (libre de derechos); se guarda solo en ese dispositivo. Trae vista previa y botón <b>Compartir video</b>: llega a WhatsApp como un solo archivo, en iPhone y Android. <b>Fotos</b> crea imágenes verticales (1080 × 1920) con el mismo diseño del video, una por cada momento, para mandarlas sueltas. Mientras se crea el video, dejá la pantalla abierta: si cambiás de app se pausa y sigue al volver. El mensaje se edita una vez y vale para todos. Si un colega está escrito de dos formas, usá «Unir con» para unificarlo. Toma de enero a diciembre todos los negocios con colegas: los ingresos donde anotaste al colega y también los pagos de comisión a su nombre registrados en Gastos, ligados al cierre de la misma propiedad.</li>
     </ul>
 
     <div class="mh2"><span>11.</span> Coaching y Asistente (IA)</div>
