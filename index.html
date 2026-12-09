@@ -5252,11 +5252,12 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if((await passHash(a))!==(SET.passH||PASS_H0)){ toast('La clave actual no coincide'); return; }
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
+const APP_VER='2026.12.08-b';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
   <div class="section">
-    <h3>Ajustes</h3>
+    <h3>Ajustes <span class="small">versión ${APP_VER}</span></h3>
     <div class="setrow">
       <div class="l">Tipo de cambio por defecto<small>Se precarga al ingresar montos en dólares (editable por movimiento)</small></div>
       <input class="miniInput num" type="number" value="${SET.tc}" onchange="SET.tc=parseFloat(this.value)||0;persist();toast('Tipo de cambio guardado')">
@@ -6446,7 +6447,7 @@ function renderManual(){
       <li><span class="mno">✗</span> No dupliqués gastos que la app genera sola.</li>
       <li><span class="mno">✗</span> No pongás 0 en "IVA pagado" de un mes sin declarar — dejalo vacío.</li>
     </ul>
-   </div>`;
+   <p class="dhint" style="margin-top:18px">Versión de la app: ${APP_VER}</p></div>`;
 }
 
 /* helpers de pipeline */
