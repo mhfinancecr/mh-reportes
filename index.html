@@ -6285,7 +6285,7 @@ function renderManual(){
     <p>Proyecta el <b>cierre de año</b> de tu negocio (persona jurídica), de lo que cobrás (<b>bruto</b>) a lo que queda <b>neto</b> después de todo. Toma tus cifras reales y las completa con campos que llenás vos o tu contador. <b>No registra movimientos</b>: solo lee y proyecta.</p>
     <ul class="mul">
       <li><b>3 vistas</b> (botón arriba): <i>Anual proyectado</i> (todo el año), <i>Mensual prom.</i> (anual ÷ 12) y <i>Real a hoy</i> (solo lo cobrado, prorrateado a los meses transcurridos).</li>
-      <li><b>3 escenarios del pipeline</b> (con su bruto y neto lado a lado): <b>Conservador</b> = solo cobrado + por cobrar, sin pipeline (tu piso). <b>Probable</b> (el que se usa por defecto en Resumen y reportes) = cobrado + por cobrar + pipeline realista. <b>Optimista</b> = el cálculo anterior, todo el pipeline × su % (tu techo).</li>
+      <li><b>3 escenarios del pipeline</b> (con su bruto y neto lado a lado): <b>Conservador</b> = solo cobrado + por cobrar, sin pipeline (tu piso). <b>Probable</b> (el que se usa por defecto en Resumen y reportes) = cobrado + por cobrar + pipeline realista. <b>Optimista</b> = el cálculo anterior, todo el pipeline × su % (tu techo). <b>Tendencia por temporada:</b> el pipeline solo cubre el mes actual y el siguiente; los meses que quedan hasta diciembre se proyectan con tu ritmo de los últimos 2 años repartido según lo que solés colocar en cada mes (el mismo reparto de las metas mensuales). En Probable va con el % de contingencia; en Optimista, al ritmo de tu meta si es mayor; Conservador no la usa. A inicio de año el % de comisiones a colegas y gastos se toma sobre todo de tus 2 años anteriores y, conforme avanza el año, de lo real. Debajo de los escenarios ves cuánto del año cubre el escenario probable contra tu meta.</li>
       <li><b>Cómo se arma el pipeline probable:</b> (1) solo negocios vigentes — los de +3 meses en pipeline quedan fuera; (2) solo los que cierran este año según su plazo; (3) cada uno a la probabilidad de su <b>etapa</b>; si no tiene etapa, su % se topa en tu <b>tasa histórica de cierre</b> (cerrados ÷ cerrados + perdidos, desde 5 negocios decididos; antes, 50%); (4) se descuenta el <b>margen de contingencia</b> (15% por defecto, editable en «Lo que podés ajustar»). Además, las comisiones <b>por cobrar con más de 60 días</b> cuentan al 80%.</li>
       <li><b>3 niveles:</b> ① Bruto → ② Operativo (antes de impuestos) → ③ Neto (reserva del negocio).</li>
       <li>Cada línea marca <span class="mok">auto</span> (la calcula la app) o <b style="color:#9A6B1E">manual</b> (la llenás vos/tu contador).</li>
@@ -8137,7 +8137,12 @@ function fcPipeModel(cy){
     const pr = p.etapa&&ETAPA_PCT[p.etapa]!=null ? ETAPA_PCT[p.etapa] : Math.min(p.prob==null?100:+p.prob, hr.rate);
     prob+=base*pr/100; nIn++;
   });
-  return {opt, prob:prob*(1-contg/100), probBruto:prob, contg, venc, nextYear, nIn, hr};
+  // Tendencia: los meses que el pipeline todavía no cubre (de pasado el mes siguiente a diciembre) se proyectan con tu ritmo
+  // histórico de 2 años repartido según la temporada de cada mes (el mismo reparto de las metas mensuales).
+  let tend=0,tendOpt=0,tendN=0;
+  if(now.getFullYear()===cy && typeof metaModel==='function'){ const M=metaModel(cy), sh=(SET.metaMes&&SET.metaMes[cy])?metaShare(cy):M.share, meta=+metaForYear(cy)||0;
+    for(let i=nowM+1;i<12;i++){ tend+=M.base*sh[i]; tendOpt+=Math.max(M.base,meta)*sh[i]; tendN++; } }
+  return {opt, prob:prob*(1-contg/100), probBruto:prob, contg, venc, nextYear, nIn, hr, tend, tendP:tend*(1-contg/100), tendOpt, tendN};
 }
 function fcCompute(mode,esc){
   mode=mode||FCMODE; esc=esc||fcEsc();
@@ -8167,10 +8172,14 @@ function fcCompute(mode,esc){
   // vigentes que caen este año, % por etapa (o tope por tasa histórica) y margen de contingencia;
   // conservador = sin pipeline. Por cobrar con +60 días cuenta al 80% (salvo optimista).
   const pm=fcPipeModel(cy);
-  const pipePond = esc==='optimista'?pm.opt:(esc==='probable'?pm.prob:0);
+  const pipePond = esc==='optimista'?pm.opt+pm.tendOpt:(esc==='probable'?pm.prob+pm.tendP:0);
   if(esc!=='optimista') porCobrar=porCobrarAdj;
   const ingrCerrado=cobrado+porCobrar;
-  const rBiz= ingrCerrado>0 ? bizReal/ingrCerrado : 0;
+  // % de comisiones/gastos sobre lo proyectado: a inicio de año casi no hay datos, así que se mezcla con tu % de los 2 años anteriores
+  // (pesa más el historial en enero y casi nada en diciembre).
+  let hI=0,hG=0; DATA.forEach(m=>{ const y=+String(m.fecha).slice(0,4); if(y!==cy-1&&y!==cy-2) return; if(m.tipo==='ingreso'&&m.cobro!=='pend') hI+=crc(m); else if(m.tipo==='gasto'&&!m.virt&&!isIvaGasto(m)) hG+=crc(m); });
+  const hR=hI>0?hG/hI:0, K=hI/2*0.25*Math.max(0,1-elapsed/12);
+  const rBiz= (ingrCerrado+K)>0 ? (bizReal+hR*K)/(ingrCerrado+K) : 0;
   const rIva= ingrCerrado>0 ? ivaReal/ingrCerrado : 0;
   // CCSS: arreglo de pago hasta 08/2027
   const ccssYearMonths = cy<2027?12:(cy===2027?8:0);
@@ -8393,7 +8402,9 @@ function fcRecompute(){
       +(f.mode==='real'?'<p>En «Real a hoy» el escenario no aplica: solo cuenta lo cobrado.</p>':
        f.esc==='probable'?`<p>Pipeline probable: <b>${fmtCRC(Math.round(pm.prob))}</b> de ${pm.nIn} negocio${pm.nIn===1?'':'s'} que cierran este año · % según la etapa de cada uno (sin etapa: tope ${pm.hr.rate}%, ${pm.hr.real?'tu tasa histórica de cierre':'supuesto hasta tener 5 negocios cerrados o perdidos'}) · −${pm.contg}% de contingencia.${pm.venc?` Fuera: ${fmtCRC(Math.round(pm.venc))} vencidos (+3 meses).`:''}${pm.nextYear?` ${fmtCRC(Math.round(pm.nextYear))} cierran el próximo año.`:''} Por cobrar con +60 días al 80%.</p>`:
        f.esc==='optimista'?'<p>Supone que todo el pipeline cierra según el % que le pusiste, incluidos vencidos y los que cierran después de diciembre. Usalo como techo, no como plan.</p>':
-       '<p>Solo lo ya cobrado y por cobrar: el piso seguro si no cerrás nada más este año.</p>'); }
+       '<p>Solo lo ya cobrado y por cobrar: el piso seguro si no cerrás nada más este año.</p>')
+      +(f.mode!=='real'&&f.esc!=='conservador'&&pm.tendN?`<p>Incluye <b>${fmtCRC(Math.round(f.esc==='optimista'?pm.tendOpt:pm.tendP))}</b> de tendencia para ${pm.tendN} mes${pm.tendN===1?'':'es'} que el pipeline todavía no cubre, según lo que solés colocar en cada mes${f.esc==='optimista'?' (al ritmo de tu meta)':' (tu ritmo de 2 años, −'+pm.contg+'%)'}.</p>`:'')
+      +(()=>{ const mt=+metaForYear(f.cy)||0; if(!mt||f.mode==='real') return ''; const p=Math.round(E[1].bruto/mt*100); return `<p class="fcvsmeta">Contra tu meta ${fmtCRC(mt)}: el escenario probable llega al <b>${p}%</b>${p>=100?' ✓':' · te faltarían '+fmtCRC(Math.round(mt-E[1].bruto))}.</p>`; })(); }
   const rows=[
     ['head','Ingreso bruto', f.bruto, '', ''],
     ['','− Comisiones, referidos, legales', f.biz, 'neg', ''],
