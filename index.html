@@ -1503,6 +1503,8 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
 .mmdet{margin:10px 0}.mmdet summary{cursor:pointer;font-weight:600;font-size:13.5px}.mmt{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px}.mmt th{text-align:left;font-size:11.5px;color:var(--muted);font-weight:600;padding:4px}.mmt td{padding:6px 4px;border-top:1px solid var(--line,rgba(127,127,127,.18))}.mmt .num{text-align:right}.mmes{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;align-items:end;margin:12px 0 4px}.mmes div{display:flex;flex-direction:column;align-items:center;gap:3px}.mmes i{display:block;width:70%;background:var(--gold,#C99A33);border-radius:4px 4px 0 0;min-height:3px}.mmes b{font-size:9.5px;font-weight:600;white-space:nowrap}.mmes span{font-size:10px;color:var(--muted)}
 .mm3{display:grid;gap:8px;margin:6px 0 10px}.mmk{border-radius:14px;padding:12px 14px;background:rgba(127,127,127,.10)}.mmk span{display:block;font-size:12px;color:var(--muted);font-weight:600}.mmk b{font-size:26px;font-weight:800}.mmk small{display:block;color:var(--muted);font-size:11.5px}.mmk.big{background:rgba(201,154,51,.14)}.mmk.neto{background:rgba(21,128,90,.14)}.mmflow{padding:2px 6px}.mmflow div{display:flex;justify-content:space-between;font-size:13.5px;padding:4px 0}.mmflow .t{font-weight:700;border-top:1px solid var(--line,rgba(127,127,127,.2));border-bottom:1px solid var(--line,rgba(127,127,127,.2))}
 .mmm td{padding:5px 4px}.mmm .tot td{font-weight:700;border-top:2px solid var(--line,rgba(127,127,127,.3))}.mmbar{display:inline-block;height:8px;border-radius:4px;background:var(--gold,#C99A33);margin-right:7px;vertical-align:middle;opacity:.8}
+.mmm tr.mmcur td{background:rgba(201,154,51,.12)}
+.metabar.bonobar{height:14px}.metabar.bonobar.lock{opacity:.55}.metabar.bonobar .pct{font-size:11px}
 </style>
 </head>
 <body>
@@ -3971,18 +3973,44 @@ function metaModel(Y){
 }
 function metaShare(y){ const sh=SET.metaMes&&SET.metaMes[y]; return sh&&sh.length===12?sh:Array(12).fill(1/12); }
 function metaGShare(y){ const sh=SET.metaMesG&&SET.metaMesG[y]; return sh&&sh.length===12?sh:Array(12).fill(1/12); }
-function metaMesDe(y,i){ return (metaForYear(y)||0)*metaShare(y)[i]; }
+// Meta mensual móvil: cada mes reparte lo que falta del año (meta − lo logrado en los meses anteriores) entre los meses
+// que quedan, según el peso de temporada de cada uno. Si un mes quedaste corto, los siguientes suben; si te pasaste, bajan.
+function metaRoll(y,o){ o=o||{}; const N=o.N!=null?o.N:(+metaForYear(y)||0), G=o.G!=null?o.G:((SET.metaGas&&+SET.metaGas[y])||0), sh=o.sh||metaShare(y), gs=o.gs||metaGShare(y);
+  const NE=SET.metaNeto&&+SET.metaNeto[y]; const cp=o.cp!=null?o.cp:(SET.metaCol&&SET.metaCol[y]!=null?SET.metaCol[y]:(N&&NE?Math.max(0,(N-G-NE)/N):0));
+  const now=new Date(), cy=now.getFullYear(), cur=y<cy?12:(y>cy?0:now.getMonth()); // meses con índice < cur ya cerraron
+  const rI=Array(12).fill(0), rG=Array(12).fill(0), rC=Array(12).fill(0);
+  DATA.forEach(m=>{ if(!m.fecha||+m.fecha.slice(0,4)!==y) return; const i=+m.fecha.slice(5,7)-1, v=crc(m);
+    if(m.tipo==='ingreso'){ if(m.cobro!=='pend') rI[i]+=v; } else if(m.tipo==='gasto'){ if(/^Pago de comisiones/.test(m.categoria||'')) rC[i]+=v; else if(!(typeof isIvaGasto==='function'&&isIvaGasto(m))) rG[i]+=v; } });
+  const sum=(a,f,t)=>{ let x=0; for(let j=f;j<t;j++) x+=a[j]; return x; };
+  return sh.map((x,i)=>{ const k=Math.min(i,cur); // los meses futuros se reparten desde el mes en curso
+    const pend=Math.max(0,N-sum(rI,0,k)), pendG=Math.max(0,G-sum(rG,0,k)), rs=sum(sh,k,12)||1, rg=sum(gs,k,12)||1;
+    const neg=pend*x/rs, gas=pendG*gs[i]/rg, col=neg*cp;
+    return {neg,gas,col,neto:neg-col-gas,orig:N*x,real:rI[i],realG:rG[i],realNeto:rI[i]-rC[i]-rG[i],cerrado:i<cur,actual:y===cy&&i===cur}; }); }
+function metaMesDe(y,i){ return metaRoll(y)[i].neg; }
 function metaPlanMes(y){ const N=+metaForYear(y)||0, G=(SET.metaGas&&+SET.metaGas[y])||0, NE=(SET.metaNeto&&+SET.metaNeto[y])||0, cp=(SET.metaCol&&SET.metaCol[y]!=null)?SET.metaCol[y]:(N&&NE?Math.max(0,(N-G-NE)/N):0), s=metaShare(y), g=metaGShare(y);
   return s.map((x,i)=>{ const neg=N*x, col=neg*cp, gas=G*g[i]; return {neg,col,gas,neto:neg-col-gas}; }); }
 function metaMesActual(y,mes){ // meta acumulada hasta el mes (1–12): usa el reparto estacional guardado o, si no hay, partes iguales
   const meta=metaForYear(y)||0, sh=metaShare(y); let a=0; for(let i=0;i<mes;i++) a+=sh[i]; return meta*a; }
 function anMetaEsc(v,y){ SET.metas=SET.metas||{}; SET.metas[y]=v; const M=metaModel(y); SET.metaMes=SET.metaMes||{}; SET.metaMes[y]=M.share.map(x=>Math.round(x*10000)/10000); persist(); renderAnual(); toast('✓ Meta '+y+' guardada con reparto por mes'); }
-function anMetaUnica(y){ const M=metaModel(y), U=M.unica; SET.metas=SET.metas||{}; SET.metas[y]=U.negocio; SET.metaGas=SET.metaGas||{}; SET.metaGas[y]=U.gastos; SET.metaNeto=SET.metaNeto||{}; SET.metaNeto[y]=U.neto; SET.metaCol=SET.metaCol||{}; SET.metaCol[y]=M.colPct;
+function anMetaUnica(y){ const M=metaModel(y), U=M.unica; SET.metas=SET.metas||{}; SET.metas[y]=U.negocio; SET.metaGas=SET.metaGas||{}; SET.metaGas[y]=U.gastos; SET.metaNeto=SET.metaNeto||{}; SET.metaNeto[y]=U.neto; SET.metaCol=SET.metaCol||{}; SET.metaCol[y]=M.colPct; SET.metaRet=SET.metaRet||{}; SET.metaRet[y]=M.esc[2].v;
   SET.metaMes=SET.metaMes||{}; SET.metaMes[y]=M.share.map(x=>Math.round(x*10000)/10000); SET.metaMesG=SET.metaMesG||{}; SET.metaMesG[y]=M.gshare.map(x=>Math.round(x*10000)/10000); persist(); renderAnual(); toast('✓ Metas '+y+' guardadas'); }
 function anMetaNeg(y,v){ const n=distNum(v); if(!(n>0)) return; const M=metaModel(y); SET.metas=SET.metas||{}; SET.metas[y]=n; const col=n*M.colPct, gas=(SET.metaGas&&+SET.metaGas[y])||M.unica.gastos;
   SET.metaGas=SET.metaGas||{}; SET.metaGas[y]=gas; SET.metaNeto=SET.metaNeto||{}; SET.metaNeto[y]=Math.round((n-col-gas)/5e4)*5e4; SET.metaCol=SET.metaCol||{}; SET.metaCol[y]=M.colPct;
   SET.metaMes=SET.metaMes||{}; if(!SET.metaMes[y]) SET.metaMes[y]=M.share.map(x=>Math.round(x*10000)/10000); SET.metaMesG=SET.metaMesG||{}; if(!SET.metaMesG[y]) SET.metaMesG[y]=M.gshare.map(x=>Math.round(x*10000)/10000); persist(); renderAnual(); toast('✓ Meta '+y+' guardada'); }
 function anMetaGas(y,v){ const g=distNum(v); if(!(g>0)) return; SET.metaGas=SET.metaGas||{}; SET.metaGas[y]=g; const n=+metaForYear(y)||0, cp=(SET.metaCol&&SET.metaCol[y])??metaModel(y).colPct; SET.metaNeto=SET.metaNeto||{}; SET.metaNeto[y]=Math.round((n-n*cp-g)/5e4)*5e4; persist(); renderAnual(); }
+function anMetaRet(y,v){ const n=distNum(v); SET.metaRet=SET.metaRet||{}; if(n>0) SET.metaRet[y]=n; else delete SET.metaRet[y]; persist(); renderAnual(); }
+function anBonoPct(v){ const n=parseFloat(String(v).replace(',','.')); SET.bonoPct=isFinite(n)&&n>=0&&n<=100?n:10; persist(); renderAnual(); }
+function anQuitarGN(y){ if(!confirm('¿Quitar las metas de gastos y de ingreso neto de '+y+'? La meta de negocio se mantiene.')) return;
+  ['metaGas','metaNeto','metaCol','metaMesG'].forEach(k=>{ if(SET[k]) delete SET[k][y]; }); persist(); renderAnual(); toast('✓ Metas de gastos y neto '+y+' quitadas'); }
+function bonoCfg(y,meta){ const r=(SET.metaRet&&+SET.metaRet[y])||Math.round(meta*1.15/1e5)*1e5, pct=SET.bonoPct==null?10:+SET.bonoPct;
+  const cp=(SET.metaCol&&SET.metaCol[y]!=null)?SET.metaCol[y]:(typeof metaModel==='function'?metaModel(y).colPct:0); return {r,pct,cp}; }
+// Zona bono: de la meta al reto. El bono es un premio que te das: un % de lo que te queda (después de colegas) de cada colón por encima de la meta.
+function bonoHTML(y,ing,meta){ if(!meta) return ''; const B=bonoCfg(y,meta), exc=Math.max(0,ing-meta), tramo=B.r-meta;
+  const p=tramo>0?Math.min(100,Math.round(exc/tramo*100)):0, bono=Math.round(exc*(1-B.cp)*B.pct/100), reto=ing>=B.r;
+  return `<div class="metalbl" style="margin-top:13px">🎯 Zona bono · de la meta al reto ${fmtCRC(B.r)}</div>
+    <div class="metabar bonobar${exc>0?'':' lock'}"><div class="fill" style="width:${p}%;background:linear-gradient(90deg,#C99A33,#E8C35A)"></div><span class="pct">${exc>0?p+'%':'🔒'}</span></div>
+    <div class="metainfo">${exc>0?`<span><b>${fmtCRC(exc)}</b> sobre la meta</span><span>· tu bono: <b>${fmtCRC(bono)}</b></span>${reto?'<span class="hit">· 🏆 ¡Reto cumplido!</span>':`<span>· faltan ${fmtCRC(B.r-ing)} para el reto</span>`}`
+      :`<span>Se abre cuando pasás la meta. Premio: ${B.pct} % de lo que te queda, después de colegas, de cada colón por encima de la meta.</span>`}</div>`; }
 function metaModelHTML(y){ const M=metaModel(y), U=M.unica, k=v=>fmtCRCk(v), n1=v=>v.toFixed(1).replace('.',',');
   const ML=['E','F','M','A','M','J','J','A','S','O','N','D'];
   const neg=+metaForYear(y)||0, adoptada=neg>0&&SET.metaNeto&&SET.metaNeto[y]!=null;
@@ -3995,7 +4023,10 @@ function metaModelHTML(y){ const M=metaModel(y), U=M.unica, k=v=>fmtCRCk(v), n1=
       <div class="mmk neto"><span>Meta de ingreso neto</span><b class="num">${k(NE)}</b><small>lo que te queda</small></div>
     </div>
     ${adoptada?(neg!==U.negocio?`<p class="dhint">La propuesta con los datos de hoy es ${k(U.negocio)}. <button class="mini" onclick="anMetaUnica(${y})">Usar la propuesta</button></p>`:''):`<button class="dbtn" onclick="anMetaUnica(${y})">Adoptar estas metas ${y}</button>`}
-    <div class="dform" style="margin-top:10px"><div class="drow2"><label>Ajustar meta de negocio (₡)<input class="num" inputmode="decimal" value="${adoptada?N:''}" placeholder="${U.negocio}" onchange="anMetaNeg(${y},this.value)"></label><label>Ajustar tope de gastos (₡)<input class="num" inputmode="decimal" value="${adoptada?G:''}" placeholder="${U.gastos}" onchange="anMetaGas(${y},this.value)"></label></div></div>
+    <div class="dform" style="margin-top:10px"><div class="drow2"><label>Ajustar meta de negocio (₡)<input class="num" inputmode="decimal" value="${adoptada?N:''}" placeholder="${U.negocio}" onchange="anMetaNeg(${y},this.value)"></label><label>Ajustar tope de gastos (₡)<input class="num" inputmode="decimal" value="${adoptada?G:''}" placeholder="${U.gastos}" onchange="anMetaGas(${y},this.value)"></label></div>
+      <div class="drow2"><label>Reto · zona bono (₡)<input class="num" inputmode="decimal" value="${(SET.metaRet&&SET.metaRet[y])||''}" placeholder="${adoptada||neg?bonoCfg(y,N).r:M.esc[2].v}" onchange="anMetaRet(${y},this.value)"></label><label>Tu bono (% del excedente)<input class="num" inputmode="decimal" value="${SET.bonoPct==null?10:SET.bonoPct}" onchange="anBonoPct(this.value)"></label></div></div>
+    <p class="dhint">Zona bono: si pasás la meta de negocio, te das un premio del % que pongas sobre lo que te queda (después de colegas) de cada colón por encima de la meta. El reto es la meta retadora: ${k(M.esc[2].v)} (tu ritmo real + 25 %).</p>
+    ${adoptada?`<button class="mini" style="margin-top:4px" onclick="anQuitarGN(${y})">Quitar metas de gastos y neto ${y}</button>`:''}
     <details class="mmdet"><summary>Cómo se calculó</summary>
       <table class="mmt"><tr><th>Línea</th><th>Cierres/año</th><th>Comisión prom.</th><th>Aporte</th></tr>
         ${row('Alquileres',M.L.alq)}${row('Ventas',M.L.venta,M.L.venta.porPipe?'<small> (pipeline)</small>':'<small> (85 % del histórico)</small>')}${M.L.otro.v>0?row('Otros',M.L.otro):''}
@@ -4004,13 +4035,15 @@ function metaModelHTML(y){ const M=metaModel(y), U=M.unica, k=v=>fmtCRCk(v), n1=
       <p class="dhint">Cierres: ${y-2} ${M.B.alq.n} alquileres y ${M.B.venta.n} ventas · ${y-1} ${M.A.alq.n} alquileres y ${M.A.venta.n} ventas${M.A.f<1?' (a la fecha, proyectado a 12 meses)':''}. Ventas en el pipeline ponderadas por probabilidad: ${k(M.L.venta.pipe)}. Colegas: promedio de lo pagado sobre tus comisiones. Gastos: promedio de tus gastos operativos registrados (sin comisiones ni IVA; si anotás el dato de tu contador en «Gastos operativos según tu contador», se usa ese).</p>
     </details>
     ${(()=>{ const MN=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Setiembre','Octubre','Noviembre','Diciembre'];
-      const sh=adoptada?metaShare(y):M.share, gs=adoptada?metaGShare(y):M.gshare; const P=sh.map((x,i)=>{ const neg=N*x, col=neg*cp, gas=G*gs[i]; return {neg,gas,neto:neg-col-gas}; });
-      const mx=Math.max(...P.map(p=>p.neg)); const m1=v=>(v/1e6).toFixed(2).replace('.',',');
-      return `<div class="ddbt" style="margin-top:14px">Metas por mes <span class="small">en millones de colones</span></div>
-      <table class="mmt mmm"><tr><th>Mes</th><th class="num">Negocio</th><th class="num">Gastos</th><th class="num">Neto</th></tr>
-      ${P.map((p,i)=>`<tr><td><span class="mmbar" style="width:${Math.round(p.neg/mx*40)}px"></span>${MN[i]}</td><td class="num"><b>${m1(p.neg)}</b></td><td class="num">${m1(p.gas)}</td><td class="num">${m1(p.neto)}</td></tr>`).join('')}
-      <tr class="tot"><td>Año</td><td class="num"><b>${m1(N)}</b></td><td class="num">${m1(G)}</td><td class="num"><b>${m1(N-C-G)}</b></td></tr></table>
-      <p class="dhint">Cada mes pesa según lo que colocaste en ese mes en ${y-2} y ${y-1} (hasta 80 % tu historial y el resto parejo, para que ningún mes quede en cero). Los gastos se reparten con tu historial de gastos; como registrás pocos gastos en la app, se reparten casi parejo, y el neto de cada mes es negocio − colegas (${Math.round(cp*100)} %) − gastos. Con ${k(N)} en el año son unos ${Math.round(M.L.alq.n*N/M.base)} alquileres y ${Math.round(M.L.venta.n*N/M.base)} ventas.</p>`; })()}`;
+      const sh=adoptada?metaShare(y):M.share, gs=adoptada?metaGShare(y):M.gshare, cy=new Date().getFullYear(), vivo=y<=cy;
+      const P=metaRoll(y,{N,G,cp,sh,gs});
+      const mx=Math.max(...P.map(p=>Math.max(p.neg,p.real))), m1=v=>{ const d=vivo?1:2, t=(v/1e6).toFixed(d); return (+t===0?(0).toFixed(d):t).replace('.',','); }, sumR=P.reduce((a,p)=>a+p.real,0);
+      const lg=p=>p.cerrado||p.actual?`<span style="color:${p.real>=p.neg*.95?'var(--ingreso,#15805A)':p.actual?'var(--muted)':'var(--gasto,#B85138)'}">${m1(p.real)}</span>`:'·';
+      return `<div class="ddbt" style="margin-top:14px">Metas por mes <span class="small">en millones de colones${vivo?' · se ajustan con lo que vas logrando':''}</span></div>
+      <table class="mmt mmm"><tr><th>Mes</th><th class="num">${vivo?'Meta':'Negocio'}</th>${vivo?'<th class="num">Logrado</th>':''}<th class="num">Gastos</th><th class="num">Neto</th></tr>
+      ${P.map((p,i)=>`<tr${p.actual?' class="mmcur"':''}><td><span class="mmbar" style="width:${Math.round(p.neg/mx*(vivo?30:40))}px"></span>${vivo?MN[i].slice(0,3):MN[i]}</td><td class="num"><b>${m1(p.neg)}</b></td>${vivo?`<td class="num">${lg(p)}</td>`:''}<td class="num">${m1(p.gas)}</td><td class="num">${m1(p.neto)}</td></tr>`).join('')}
+      <tr class="tot"><td>Año</td><td class="num"><b>${m1(N)}</b></td>${vivo?`<td class="num"><b>${m1(sumR)}</b></td>`:''}<td class="num">${m1(G)}</td><td class="num"><b>${m1(N-C-G)}</b></td></tr></table>
+      <p class="dhint">Cada mes pesa según lo que colocaste en ese mes en ${y-2} y ${y-1} (hasta 80 % tu historial y el resto parejo, para que ningún mes quede en cero). La meta de cada mes no es fija: reparte lo que falta del año entre los meses que quedan, según ese peso. Si un mes quedás corto, lo que faltó se suma a los meses siguientes; si te pasás, los siguientes bajan. Lo mismo con el tope de gastos. El neto de cada mes es negocio − colegas (${Math.round(cp*100)} %) − gastos. Con ${k(N)} en el año son unos ${Math.round(M.L.alq.n*N/M.base)} alquileres y ${Math.round(M.L.venta.n*N/M.base)} ventas.</p>`; })()}`;
 }
 function anMeta(v){ const y=ANV.y+1; SET.metas=SET.metas||{}; SET.metas[y]=distNum(v)||''; persist(); renderAnual(); toast('✓ Meta '+y+' guardada'); }
 function renderAnual(){
@@ -4629,7 +4662,7 @@ function metaSectionHTML(){
   const pReal=Math.round(ing/meta*100); const p=Math.min(100,pReal);
   const falta=Math.max(0,meta-ing);
   const mesesRest=12-(new Date().getMonth()+1)+1;
-  const porMes=falta>0&&mesesRest>0?`<span>· necesitás ${fmtCRC(Math.ceil(falta/mesesRest))}/mes</span>`:'';
+  const porMes=falta>0&&mesesRest>0?`<span>· meta de este mes ${fmtCRC(Math.round(metaMesDe(cy,new Date().getMonth())))}</span>`:'';
   const prevMeta=(SET.metas&&+SET.metas[cy-1])||0;
   const prevReal=DATA.filter(m=>m.tipo==='ingreso'&&m.cobro!=='pend'&&+m.fecha.slice(0,4)===cy-1).reduce((a,m)=>a+crc(m),0);
   const base=prevMeta||prevReal;
@@ -4656,7 +4689,8 @@ function metaSectionHTML(){
   const perYears=[...new Set(perMonths.map(mk=>+mk.slice(0,4)))];
   const knownMonths=perMonths.filter(mk=>metaForYear(+mk.slice(0,4))!==null);
   const missingYears=perYears.filter(y=>metaForYear(y)===null);
-  const metaPer=knownMonths.reduce((a,mk)=>a+Math.round(metaMesDe(+mk.slice(0,4),+mk.slice(5,7)-1)),0);
+  // un solo mes: meta ajustada (con lo que faltó o sobró antes); varios meses: el plan original de esos meses
+  const metaPer=knownMonths.reduce((a,mk)=>{ const yy=+mk.slice(0,4), ii=+mk.slice(5,7)-1; return a+Math.round(knownMonths.length===1?metaMesDe(yy,ii):(metaForYear(yy)||0)*metaShare(yy)[ii]); },0);
   const ingPer=DATA.filter(m=>m.tipo==='ingreso'&&m.cobro!=='pend'&&mkey(m.fecha)>=perMonths[0]&&mkey(m.fecha)<=perMonths[nPer-1]).reduce((a,m)=>a+crc(m),0);
   const pMReal=metaPer?Math.round(ingPer/metaPer*100):0; const pM=Math.min(100,pMReal);
   const ratioM=metaPer?ingPer/metaPer:0;
@@ -4672,6 +4706,7 @@ function metaSectionHTML(){
     <div class="metalbl">Año completo · ${fmtCRC(meta)}</div>
     <div class="metabar"><div class="fill" style="width:${p}%;background:${grad}"></div><span class="pct">${pReal}%</span></div>
     <div class="metainfo"><span><b>${fmtCRC(ing)}</b> alcanzado (${pReal}%)</span>${falta>0?`<span>· pendiente ${fmtCRC(falta)} (${100-p}%)</span>${porMes}`:'<span class="hit">· ¡Meta alcanzada! 🎉</span>'}${overBadge(ratio,pReal)}</div>
+    ${bonoHTML(cy,ing,meta)}
     <div class="metalbl" style="margin-top:13px">A la fecha · YTD ${nowM} ${nowM===1?'mes':'meses'} · ${fmtCRC(metaYtd)}</div>
     <div class="metabar"><div class="fill" style="width:${pY}%;background:${gradY}"></div><span class="pct">${pYReal}%</span></div>
     <div class="metainfo"><span><b>${fmtCRC(ing)}</b> alcanzado (${pYReal}%)</span>${faltaY>0?`<span>· pendiente ${fmtCRC(faltaY)} (${100-pY}%)</span>`:`<span class="hit">· ¡Al día con la meta! ✓</span>`}${overBadge(ratioY,pYReal)}</div>
@@ -6377,7 +6412,7 @@ function renderManual(){
       <li><b>Meta del año siguiente:</b> tres propuestas (conservadora +5%, base +15%, ambiciosa +30% sobre lo logrado) o la que escribás; te dice cuántos negocios necesitás con tu comisión promedio. Queda guardada como la meta de ese año (la misma de Histórico).</li>
       <li><b>Informe anual (para bancos y crédito):</b> PDF con resumen ejecutivo; resultados del negocio en montos (comisiones brutas, comisiones compartidas con colegas, ingreso neto, gastos operativos por categoría, utilidad y margen, contra el año anterior, con gráfico de cascada); evolución mensual contra el año anterior; composición por tipo, moneda y colocación; detalle de cada cierre; cartera administrada (propiedades, ocupación, renta mensual administrada y vencimientos por año); indicadores de solidez (constancia, comisión promedio, negocio más grande, concentración de clientes, red de colegas, citas); perspectiva del año siguiente (pipeline y meta) y perfil de la empresa. Los datos de la empresa y el texto de perfil y trayectoria se editan en la misma pantalla. No reemplaza los estados financieros del contador: los acompaña.</li>
       <li><b>Agradecimiento a colegas («Nuestro año juntos»):</b> por cada colega con negocios compartidos en el año, se generan 5 tarjetas verticales con los colores de la marca: portada, negocios y comisión total antes de repartir, lista de propiedades con mes y cliente, lo destacado y tu mensaje. <b>▶ Video</b> las junta en un solo video vertical de unos 40 segundos: intro con el logo de MH Finance animado, las tarjetas animadas al estilo de las presentaciones de Apple (números que cuentan, negocios que entran uno por uno, barras que crecen, mensaje palabra por palabra), cierre «¡Feliz año nuevo! te desea Mario Herrera» con el logo y fuegos artificiales, y música de fondo «Motivation Epic Presentation» (Pixabay, libre de derechos): cada cambio de diapositiva cae en el compás de la música, todo aparece y se apaga de forma progresiva. En «Música del video» podés elegir otra canción (libre de derechos); se guarda solo en ese dispositivo. Trae vista previa y botón <b>Compartir video</b>: llega a WhatsApp como un solo archivo, en iPhone y Android. <b>Fotos</b> crea imágenes verticales (1080 × 1920) con el mismo diseño del video, una por cada momento, para mandarlas sueltas. Mientras se crea el video, dejá la pantalla abierta: si cambiás de app se pausa y sigue al volver. El mensaje se edita una vez y vale para todos. Si un colega está escrito de dos formas, usá «Unir con» para unificarlo. Toma de enero a diciembre todos los negocios con colegas: los ingresos donde anotaste al colega y también los pagos de comisión a su nombre registrados en Gastos, ligados al cierre de la misma propiedad.</li>
-      <li><b>Metas del año siguiente (calculadas):</b> una sola meta de negocio y dos metas que salen de ella. <b>Meta de negocio</b> = tu ritmo real + 10 %. El ritmo real sale de tus dos últimos años (el más reciente pesa 60 %, el anterior 40 %; el año en curso se proyecta a 12 meses), por línea: alquileres, ventas y otros (cierres × comisión promedio), con los dólares al tipo de cambio actual; las ventas se toman al 85 % del histórico o por lo que haya en el pipeline ponderado, lo que sea mayor. De ahí: <b>− colegas y referidos</b> (tu porcentaje histórico) = <b>lo que te toca generar para vos</b>; <b>− tope de gastos operativos</b> (tu promedio, o el dato de tu contador) = <b>meta de ingreso neto</b>. Tocás «Adoptar estas metas» y quedan guardadas con el reparto por mes según tu temporada. Podés ajustar la meta de negocio o el tope de gastos y el neto se recalcula. En Resumen, la sección de la meta muestra además el avance del ingreso neto y de los gastos contra su tope. <b>Metas por mes:</b> la tabla reparte los tres rubros mes a mes según tus 24 meses de historial: cada mes pesa lo que colocaste en ese mes en los dos años (hasta 80 % tu historial y el resto parejo, para que ningún mes quede en cero; si un rubro tiene pocos meses con datos, se reparte más parejo); los gastos se reparten con tu historial de gastos y el neto de cada mes es negocio − colegas − gastos. En Resumen, la meta del mes, la meta a la fecha, el plan de neto y de gastos y la proyección de cierre de año usan ese reparto.</li>
+      <li><b>Metas del año siguiente (calculadas):</b> una sola meta de negocio y dos metas que salen de ella. <b>Meta de negocio</b> = tu ritmo real + 10 %. El ritmo real sale de tus dos últimos años (el más reciente pesa 60 %, el anterior 40 %; el año en curso se proyecta a 12 meses), por línea: alquileres, ventas y otros (cierres × comisión promedio), con los dólares al tipo de cambio actual; las ventas se toman al 85 % del histórico o por lo que haya en el pipeline ponderado, lo que sea mayor. De ahí: <b>− colegas y referidos</b> (tu porcentaje histórico) = <b>lo que te toca generar para vos</b>; <b>− tope de gastos operativos</b> (tu promedio, o el dato de tu contador) = <b>meta de ingreso neto</b>. Tocás «Adoptar estas metas» y quedan guardadas con el reparto por mes según tu temporada. Podés ajustar la meta de negocio o el tope de gastos y el neto se recalcula. En Resumen, la sección de la meta muestra además el avance del ingreso neto y de los gastos contra su tope. <b>Metas por mes:</b> la tabla reparte los tres rubros mes a mes según tus 24 meses de historial: cada mes pesa lo que colocaste en ese mes en los dos años (hasta 80 % tu historial y el resto parejo, para que ningún mes quede en cero; si un rubro tiene pocos meses con datos, se reparte más parejo); los gastos se reparten con tu historial de gastos y el neto de cada mes es negocio − colegas − gastos. En Resumen, la meta del mes, la meta a la fecha, el plan de neto y de gastos y la proyección de cierre de año usan ese reparto. <b>La meta mensual se ajusta sola:</b> cada mes reparte lo que falta del año (meta − lo logrado en los meses anteriores) entre los meses que quedan, según el peso de temporada. Si un mes quedás corto, ese faltante se suma a los meses siguientes; si te pasás, los siguientes bajan. Igual con el tope de gastos y, por lo tanto, con el neto. En el año en curso la tabla muestra la meta ajustada y lo logrado en cada mes, y en Resumen «meta de este mes» es la meta ajustada. <b>Zona bono:</b> debajo de la barra del año aparece un tramo extra que va de tu meta al reto (la meta retadora: tu ritmo real + 25 %; la podés cambiar en Cierre de año). Está con candado hasta que pasás la meta; desde ahí muestra cuánto vas por encima, tu bono (por defecto 10 % de lo que te queda después de colegas de cada colón sobre la meta; el % lo cambiás en Cierre de año) y si cumpliste el reto. <b>Quitar metas de gastos y neto:</b> en Cierre de año, el botón borra la meta de gastos y la de neto de ese año y deja la de negocio.</li>
     </ul>
 
     <div class="mh2"><span>11.</span> Coaching y Asistente (IA)</div>
