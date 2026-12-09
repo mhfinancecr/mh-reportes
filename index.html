@@ -1505,6 +1505,7 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
 .mmm td{padding:5px 4px}.mmm .tot td{font-weight:700;border-top:2px solid var(--line,rgba(127,127,127,.3))}.mmbar{display:inline-block;height:8px;border-radius:4px;background:var(--gold,#C99A33);margin-right:7px;vertical-align:middle;opacity:.8}
 .mmm tr.mmcur td{background:rgba(201,154,51,.12)}
 .metabar.bonobar{height:14px}.metabar.bonobar.lock{opacity:.55}.metabar.bonobar .pct{font-size:11px}
+.mmquitar{border:1px solid var(--line,rgba(127,127,127,.35));background:transparent;color:var(--tint,#C99A33);font-weight:600;font-size:12.5px;border-radius:999px;padding:6px 13px;margin-top:6px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -3994,7 +3995,7 @@ function metaMesActual(y,mes){ // meta acumulada hasta el mes (1–12): usa el r
 function anMetaEsc(v,y){ SET.metas=SET.metas||{}; SET.metas[y]=v; const M=metaModel(y); SET.metaMes=SET.metaMes||{}; SET.metaMes[y]=M.share.map(x=>Math.round(x*10000)/10000); persist(); renderAnual(); toast('✓ Meta '+y+' guardada con reparto por mes'); }
 function anMetaUnica(y){ const M=metaModel(y), U=M.unica; SET.metas=SET.metas||{}; SET.metas[y]=U.negocio; SET.metaGas=SET.metaGas||{}; SET.metaGas[y]=U.gastos; SET.metaNeto=SET.metaNeto||{}; SET.metaNeto[y]=U.neto; SET.metaCol=SET.metaCol||{}; SET.metaCol[y]=M.colPct; SET.metaRet=SET.metaRet||{}; SET.metaRet[y]=M.esc[2].v;
   SET.metaMes=SET.metaMes||{}; SET.metaMes[y]=M.share.map(x=>Math.round(x*10000)/10000); SET.metaMesG=SET.metaMesG||{}; SET.metaMesG[y]=M.gshare.map(x=>Math.round(x*10000)/10000); persist(); renderAnual(); toast('✓ Metas '+y+' guardadas'); }
-function anMetaNeg(y,v){ const n=distNum(v); if(!(n>0)) return; const M=metaModel(y); SET.metas=SET.metas||{}; SET.metas[y]=n; const col=n*M.colPct, gas=(SET.metaGas&&+SET.metaGas[y])||M.unica.gastos;
+function anMetaNeg(y,v){ const n=distNum(v); if(!(n>0)) return; const M=metaModel(y); SET.metas=SET.metas||{}; const solo=+SET.metas[y]>0&&!(SET.metaNeto&&SET.metaNeto[y]!=null); SET.metas[y]=n; if(solo){ persist(); renderAnual(); toast('✓ Meta '+y+' guardada'); return; } const col=n*M.colPct, gas=(SET.metaGas&&+SET.metaGas[y])||M.unica.gastos;
   SET.metaGas=SET.metaGas||{}; SET.metaGas[y]=gas; SET.metaNeto=SET.metaNeto||{}; SET.metaNeto[y]=Math.round((n-col-gas)/5e4)*5e4; SET.metaCol=SET.metaCol||{}; SET.metaCol[y]=M.colPct;
   SET.metaMes=SET.metaMes||{}; if(!SET.metaMes[y]) SET.metaMes[y]=M.share.map(x=>Math.round(x*10000)/10000); SET.metaMesG=SET.metaMesG||{}; if(!SET.metaMesG[y]) SET.metaMesG[y]=M.gshare.map(x=>Math.round(x*10000)/10000); persist(); renderAnual(); toast('✓ Meta '+y+' guardada'); }
 function anMetaGas(y,v){ const g=distNum(v); if(!(g>0)) return; SET.metaGas=SET.metaGas||{}; SET.metaGas[y]=g; const n=+metaForYear(y)||0, cp=(SET.metaCol&&SET.metaCol[y])??metaModel(y).colPct; SET.metaNeto=SET.metaNeto||{}; SET.metaNeto[y]=Math.round((n-n*cp-g)/5e4)*5e4; persist(); renderAnual(); }
@@ -4002,7 +4003,7 @@ function anMetaRet(y,v){ const n=distNum(v); SET.metaRet=SET.metaRet||{}; if(n>0
 function anBonoPct(v){ const n=parseFloat(String(v).replace(',','.')); SET.bonoPct=isFinite(n)&&n>=0&&n<=100?n:10; persist(); renderAnual(); }
 function anQuitarGN(y){ if(!confirm('¿Quitar las metas de gastos y de ingreso neto de '+y+'? La meta de negocio se mantiene.')) return;
   ['metaGas','metaNeto','metaCol','metaMesG'].forEach(k=>{ if(SET[k]) delete SET[k][y]; }); persist(); renderAnual(); toast('✓ Metas de gastos y neto '+y+' quitadas'); }
-function bonoCfg(y,meta){ const r=(SET.metaRet&&+SET.metaRet[y])||Math.round(meta*1.15/1e5)*1e5, pct=SET.bonoPct==null?10:+SET.bonoPct;
+function bonoCfg(y,meta){ const rs=SET.metaRet&&+SET.metaRet[y], r=rs>meta?rs:Math.round(meta*1.15/1e5)*1e5, pct=SET.bonoPct==null?10:+SET.bonoPct;
   const cp=(SET.metaCol&&SET.metaCol[y]!=null)?SET.metaCol[y]:(typeof metaModel==='function'?metaModel(y).colPct:0); return {r,pct,cp}; }
 // Zona bono: de la meta al reto. El bono es un premio que te das: un % de lo que te queda (después de colegas) de cada colón por encima de la meta.
 function bonoHTML(y,ing,meta){ if(!meta) return ''; const B=bonoCfg(y,meta), exc=Math.max(0,ing-meta), tramo=B.r-meta;
@@ -4013,20 +4014,20 @@ function bonoHTML(y,ing,meta){ if(!meta) return ''; const B=bonoCfg(y,meta), exc
       :`<span>Se abre cuando pasás la meta. Premio: ${B.pct} % de lo que te queda, después de colegas, de cada colón por encima de la meta.</span>`}</div>`; }
 function metaModelHTML(y){ const M=metaModel(y), U=M.unica, k=v=>fmtCRCk(v), n1=v=>v.toFixed(1).replace('.',',');
   const ML=['E','F','M','A','M','J','J','A','S','O','N','D'];
-  const neg=+metaForYear(y)||0, adoptada=neg>0&&SET.metaNeto&&SET.metaNeto[y]!=null;
-  const N=adoptada?neg:U.negocio, cp=adoptada&&SET.metaCol&&SET.metaCol[y]!=null?SET.metaCol[y]:M.colPct, G=adoptada?(+SET.metaGas[y]||U.gastos):U.gastos, C=Math.round(N*cp/5e4)*5e4, T=N-C, NE=adoptada?+SET.metaNeto[y]:(T-G);
+  const neg=+metaForYear(y)||0, adoptada=neg>0&&SET.metaNeto&&SET.metaNeto[y]!=null, solaNeg=neg>0&&!adoptada;
+  const N=(adoptada||solaNeg)?neg:U.negocio, cp=adoptada&&SET.metaCol&&SET.metaCol[y]!=null?SET.metaCol[y]:M.colPct, G=adoptada?(+SET.metaGas[y]||U.gastos):U.gastos, C=Math.round(N*cp/5e4)*5e4, T=N-C, NE=adoptada?+SET.metaNeto[y]:(T-G);
   const row=(l,o,extra)=>`<tr><td>${l}</td><td class="num">${n1(o.n)}</td><td class="num">${k(o.tk)}</td><td class="num"><b>${k(o.v)}</b>${extra||''}</td></tr>`;
-  return `<p class="dhint" style="margin-top:0">${adoptada?'Tus metas '+y+' guardadas:':'Propuesta calculada con tus cierres de '+(y-1)+' (pesa '+Math.round(M.w1*100)+' %) y '+(y-2)+' (pesa '+Math.round(M.w2*100)+' %), con los dólares al tipo de cambio actual (₡'+M.tc+').'}</p>
+  return `<p class="dhint" style="margin-top:0">${solaNeg?'Tu meta de negocio '+y+' guardada (sin metas de gastos ni de neto):':adoptada?'Tus metas '+y+' guardadas:':'Propuesta calculada con tus cierres de '+(y-1)+' (pesa '+Math.round(M.w1*100)+' %) y '+(y-2)+' (pesa '+Math.round(M.w2*100)+' %), con los dólares al tipo de cambio actual (₡'+M.tc+').'}</p>
     <div class="mm3">
       <div class="mmk big"><span>Meta de negocio</span><b class="num">${k(N)}</b><small>comisiones totales de tus cierres</small></div>
-      <div class="mmflow"><div><span>− Colegas y referidos (${Math.round(cp*100)} %)</span><b class="num">${k(C)}</b></div><div class="t"><span>= Lo que te toca generar para vos</span><b class="num">${k(T)}</b></div><div><span>− Tope de gastos operativos</span><b class="num">${k(G)}</b></div></div>
-      <div class="mmk neto"><span>Meta de ingreso neto</span><b class="num">${k(NE)}</b><small>lo que te queda</small></div>
+      <div class="mmflow"><div><span>− Colegas y referidos (${Math.round(cp*100)} %)</span><b class="num">${k(C)}</b></div><div class="t"><span>= Lo que te toca generar para vos</span><b class="num">${k(T)}</b></div>${solaNeg?'':`<div><span>− Tope de gastos operativos</span><b class="num">${k(G)}</b></div>`}</div>
+      ${solaNeg?'':`<div class="mmk neto"><span>Meta de ingreso neto</span><b class="num">${k(NE)}</b><small>lo que te queda</small></div>`}
     </div>
-    ${adoptada?(neg!==U.negocio?`<p class="dhint">La propuesta con los datos de hoy es ${k(U.negocio)}. <button class="mini" onclick="anMetaUnica(${y})">Usar la propuesta</button></p>`:''):`<button class="dbtn" onclick="anMetaUnica(${y})">Adoptar estas metas ${y}</button>`}
-    <div class="dform" style="margin-top:10px"><div class="drow2"><label>Ajustar meta de negocio (₡)<input class="num" inputmode="decimal" value="${adoptada?N:''}" placeholder="${U.negocio}" onchange="anMetaNeg(${y},this.value)"></label><label>Ajustar tope de gastos (₡)<input class="num" inputmode="decimal" value="${adoptada?G:''}" placeholder="${U.gastos}" onchange="anMetaGas(${y},this.value)"></label></div>
-      <div class="drow2"><label>Reto · zona bono (₡)<input class="num" inputmode="decimal" value="${(SET.metaRet&&SET.metaRet[y])||''}" placeholder="${adoptada||neg?bonoCfg(y,N).r:M.esc[2].v}" onchange="anMetaRet(${y},this.value)"></label><label>Tu bono (% del excedente)<input class="num" inputmode="decimal" value="${SET.bonoPct==null?10:SET.bonoPct}" onchange="anBonoPct(this.value)"></label></div></div>
-    <p class="dhint">Zona bono: si pasás la meta de negocio, te das un premio del % que pongas sobre lo que te queda (después de colegas) de cada colón por encima de la meta. El reto es la meta retadora: ${k(M.esc[2].v)} (tu ritmo real + 25 %).</p>
-    ${adoptada?`<button class="mini" style="margin-top:4px" onclick="anQuitarGN(${y})">Quitar metas de gastos y neto ${y}</button>`:''}
+    ${(adoptada||solaNeg)?(neg!==U.negocio?`<p class="dhint">La propuesta con los datos de hoy es ${k(U.negocio)}. <button class="mmquitar" onclick="anMetaUnica(${y})">Usar la propuesta</button></p>`:''):`<button class="dbtn" onclick="anMetaUnica(${y})">Adoptar estas metas ${y}</button>`}
+    <div class="dform" style="margin-top:10px"><div class="drow2"><label>Ajustar meta de negocio (₡)<input class="num" inputmode="decimal" value="${(adoptada||solaNeg)?N:''}" placeholder="${U.negocio}" onchange="anMetaNeg(${y},this.value)"></label><label>Ajustar tope de gastos (₡)<input class="num" inputmode="decimal" value="${adoptada?G:''}" placeholder="${U.gastos}" onchange="anMetaGas(${y},this.value)"></label></div>
+      <div class="drow2"><label>Reto · zona bono (₡)<input class="num" inputmode="decimal" value="${(SET.metaRet&&SET.metaRet[y])||''}" placeholder="${bonoCfg(y,N).r}" onchange="anMetaRet(${y},this.value)"></label><label>Tu bono (% del excedente)<input class="num" inputmode="decimal" value="${SET.bonoPct==null?10:SET.bonoPct}" onchange="anBonoPct(this.value)"></label></div></div>
+    <p class="dhint">Zona bono: si pasás la meta de negocio, te das un premio del % que pongas sobre lo que te queda (después de colegas) de cada colón por encima de la meta. El reto queda en ${k(bonoCfg(y,N).r)}: ${M.esc[2].v>N?'la meta retadora (tu ritmo real + 25 %)':'tu meta + 15 %, porque tu meta ya es más alta que la retadora calculada'}. Si escribís otro monto, se usa ese.</p>
+    ${adoptada?`<button class="mmquitar" onclick="anQuitarGN(${y})">Quitar metas de gastos y neto ${y}</button>`:''}
     <details class="mmdet"><summary>Cómo se calculó</summary>
       <table class="mmt"><tr><th>Línea</th><th>Cierres/año</th><th>Comisión prom.</th><th>Aporte</th></tr>
         ${row('Alquileres',M.L.alq)}${row('Ventas',M.L.venta,M.L.venta.porPipe?'<small> (pipeline)</small>':'<small> (85 % del histórico)</small>')}${M.L.otro.v>0?row('Otros',M.L.otro):''}
@@ -4040,9 +4041,9 @@ function metaModelHTML(y){ const M=metaModel(y), U=M.unica, k=v=>fmtCRCk(v), n1=
       const mx=Math.max(...P.map(p=>Math.max(p.neg,p.real))), m1=v=>{ const d=vivo?1:2, t=(v/1e6).toFixed(d); return (+t===0?(0).toFixed(d):t).replace('.',','); }, sumR=P.reduce((a,p)=>a+p.real,0);
       const lg=p=>p.cerrado||p.actual?`<span style="color:${p.real>=p.neg*.95?'var(--ingreso,#15805A)':p.actual?'var(--muted)':'var(--gasto,#B85138)'}">${m1(p.real)}</span>`:'·';
       return `<div class="ddbt" style="margin-top:14px">Metas por mes <span class="small">en millones de colones${vivo?' · se ajustan con lo que vas logrando':''}</span></div>
-      <table class="mmt mmm"><tr><th>Mes</th><th class="num">${vivo?'Meta':'Negocio'}</th>${vivo?'<th class="num">Logrado</th>':''}<th class="num">Gastos</th><th class="num">Neto</th></tr>
-      ${P.map((p,i)=>`<tr${p.actual?' class="mmcur"':''}><td><span class="mmbar" style="width:${Math.round(p.neg/mx*(vivo?30:40))}px"></span>${vivo?MN[i].slice(0,3):MN[i]}</td><td class="num"><b>${m1(p.neg)}</b></td>${vivo?`<td class="num">${lg(p)}</td>`:''}<td class="num">${m1(p.gas)}</td><td class="num">${m1(p.neto)}</td></tr>`).join('')}
-      <tr class="tot"><td>Año</td><td class="num"><b>${m1(N)}</b></td>${vivo?`<td class="num"><b>${m1(sumR)}</b></td>`:''}<td class="num">${m1(G)}</td><td class="num"><b>${m1(N-C-G)}</b></td></tr></table>
+      <table class="mmt mmm"><tr><th>Mes</th><th class="num">${vivo?'Meta':'Negocio'}</th>${vivo?'<th class="num">Logrado</th>':''}${solaNeg?'':'<th class="num">Gastos</th><th class="num">Neto</th>'}</tr>
+      ${P.map((p,i)=>`<tr${p.actual?' class="mmcur"':''}><td><span class="mmbar" style="width:${Math.round(p.neg/mx*(vivo?30:40))}px"></span>${vivo?MN[i].slice(0,3):MN[i]}</td><td class="num"><b>${m1(p.neg)}</b></td>${vivo?`<td class="num">${lg(p)}</td>`:''}${solaNeg?'':`<td class="num">${m1(p.gas)}</td><td class="num">${m1(p.neto)}</td>`}</tr>`).join('')}
+      <tr class="tot"><td>Año</td><td class="num"><b>${m1(N)}</b></td>${vivo?`<td class="num"><b>${m1(sumR)}</b></td>`:''}${solaNeg?'':`<td class="num">${m1(G)}</td><td class="num"><b>${m1(N-C-G)}</b></td>`}</tr></table>
       <p class="dhint">Cada mes pesa según lo que colocaste en ese mes en ${y-2} y ${y-1} (hasta 80 % tu historial y el resto parejo, para que ningún mes quede en cero). La meta de cada mes no es fija: reparte lo que falta del año entre los meses que quedan, según ese peso. Si un mes quedás corto, lo que faltó se suma a los meses siguientes; si te pasás, los siguientes bajan. Lo mismo con el tope de gastos. El neto de cada mes es negocio − colegas (${Math.round(cp*100)} %) − gastos. Con ${k(N)} en el año son unos ${Math.round(M.L.alq.n*N/M.base)} alquileres y ${Math.round(M.L.venta.n*N/M.base)} ventas.</p>`; })()}`;
 }
 function anMeta(v){ const y=ANV.y+1; SET.metas=SET.metas||{}; SET.metas[y]=distNum(v)||''; persist(); renderAnual(); toast('✓ Meta '+y+' guardada'); }
