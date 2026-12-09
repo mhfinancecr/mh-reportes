@@ -1497,6 +1497,7 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
 .rpvbar{height:8px;border-radius:4px;background:rgba(127,127,127,.25);overflow:hidden}.rpvbar i{display:block;height:100%;width:0;background:#C0392B}
 .rpvbtns{display:flex;gap:10px;justify-content:center}.rpvbtns .dbtn{border:none;background:var(--tint,#1C3D60);color:#fff;font-weight:600;font-size:15px;border-radius:12px;padding:12px 16px;flex:1}.dbtn.ghost{background:var(--fillg,rgba(118,118,128,.14))!important;color:inherit!important}.rpvbox small{color:var(--muted,#666);font-size:12.5px;line-height:1.45}
 .rpvthumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:52vh;overflow:auto}.rpvthumbs img{width:100%;border-radius:8px;display:block}
+.ddmx{width:100%;border-collapse:collapse;margin:4px 0 2px}.ddmx td{padding:9px 4px;border-bottom:1px solid var(--line,rgba(127,127,127,.18));vertical-align:top;font-size:14px}.ddmx td small{display:block;color:var(--muted,#888);font-size:11.5px;margin:1px 0 3px}.ddmx .ddsc{text-align:right;width:56px}.ddmx .ddsc span{display:inline-block;min-width:30px;text-align:center;font-weight:800;border-radius:8px;padding:3px 8px}.ddmx .ddpend{color:var(--muted,#888);font-weight:600!important;font-size:12px}.ddmx .ddtot td{border-bottom:none}.ddmx .ddtot .ddsc span{background:rgba(127,127,127,.15)}.dddet{color:#B85138;font-weight:600;margin-top:4px}.ddmed{font-size:13px;margin:6px 0 0;color:var(--muted,#666)}
 </style>
 </head>
 <body>
@@ -1911,6 +1912,8 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
       <div class="formrow"><label>Teléfono</label><input type="tel" id="citaTel" placeholder="0000-0000"></div>
     </div>
     <div class="formrow"><label>Correo del cliente</label><input type="email" id="citaMail" placeholder="correo@ejemplo.com"></div>
+    <div class="formrow"><label>Ocupación del cliente <span class="small">(opcional · para el expediente de cumplimiento)</span></label><input id="citaOcup" placeholder="ej. ingeniera asalariada, comerciante independiente"></div>
+    <div class="formrow"><label>Ingreso mensual declarado <span class="small">(opcional · ₡, o escribí $ si es en dólares)</span></label><input id="citaIngMes" inputmode="decimal" placeholder="ej. 1 500 000 o $3000"></div>
     <div class="formrow" id="citaCorredorRow" style="display:none"><label>Corredor del cliente <small style="font-weight:500;text-transform:none;letter-spacing:0">· si lo trajo un colega</small></label><input type="text" id="citaCorredor" list="corredoresList" placeholder="Nombre del corredor / colega"></div>
     <div class="formrow"><label>Ingreso del prospecto</label><button type="button" class="wheelfield" id="citaIngBtn" onclick="pickCitaIng()">Elegir fecha</button></div>
     <div class="twocol">
@@ -2971,6 +2974,7 @@ function distPresupuesto(){ // promedio de gastos del negocio de los últimos 6 
   for(let i=1;i<=6;i++){ const d=new Date(+now.slice(0,4),+now.slice(5,7)-1-i,1); t+=distGastoNegocioMes(mkLocal(d)); }
   return t/6;
 }
+function ddNum(v){ let t=String(v==null?'':v).replace(/[^\d.,]/g,''); if(/^\d{1,3}([.,]\d{3})+$/.test(t)) t=t.replace(/[.,]/g,''); else t=t.replace(',','.'); return parseFloat(t)||0; }
 function distNum(v){ v=parseFloat(String(v==null?'':v).replace(/[^\d.,-]/g,'').replace(',','.')); return isNaN(v)?0:v; }
 function distTC(){ return distNum(DIST.tc)||+SET.tc||0; }
 function distOp(){ const d=distCfg(); return d.op!=null?d.op:Math.round(distPresupuesto()); }
@@ -3311,7 +3315,7 @@ function ddAuto(m){
     else if(S.precio){ A.monto=+S.precio; A.mon=S.precioMon; A.src.monto='detalle de la venta'; A.src.mon='detalle de la venta'; }
     ['cli','con'].forEach(r=>{ const inf=ddIdInfo(A[r].id,A[r].nombre); if(inf.tipo){ A[r].tipo=inf.tipo; A.src[r+'.tipo']='según la cédula o el nombre'; } if(inf.nac){ A[r].nac=inf.nac; A.src[r+'.nac']='según la cédula'; }
       const rp=String(A[r].nombre||'').split(/\s+[-–]\s+/); if(A[r].tipo==='jur'&&rp.length>1) A[r].rep=rp.slice(1).join(' - '); });
-    return A;
+    ddPerfilCita(m,A); return A;
   }
   const k=propKey(m.propiedad);
   const otros=DATA.filter(x=>x.id!==m.id&&x.tipo==='ingreso'&&x.alquiler&&propKey(x.propiedad)===k).sort((x,y)=>y.fecha.localeCompare(x.fecha));
@@ -3330,8 +3334,9 @@ function ddAuto(m){
   let cu=a.cuota?a:null; if(!cu){ const o=otros.find(x=>x.alquiler.cuota); if(o) cu=o.alquiler; }
   if(cu){ A.monto=cu.cuota*12; A.mon=cu.cuotaMon||'CRC'; A.src['monto']='renta anual (12 cuotas) del contrato'; A.src['mon']='contrato'; }
   if(a.inicio){ A.docs.contrato=true; A.src['docs.contrato']='contrato'; }
-  return A;
+  ddPerfilCita(m,A); return A;
 }
+function ddPerfilCita(m,A){ const c=citaGanadora(m); if(!c) return; if(c.ocup){ A.cli.ocup=c.ocup; A.src['cli.ocup']='cita que cerró'; } if(+c.ingMes){ A.cli.ingreso=+c.ingMes; A.cli.ingMon=c.ingMon||'CRC'; A.src['cli.ingreso']='cita que cerró'; } }
 function ddOf(m){ // vista combinada: lo automático + lo que escribiste (lo tuyo manda)
   const S=m.dd||{}, A=ddAuto(m), d={};
   Object.keys(S).forEach(k=>{ if(!['cli','con','docs'].includes(k)) d[k]=S[k]; });
@@ -3342,19 +3347,109 @@ function ddOf(m){ // vista combinada: lo automático + lo que escribiste (lo tuy
   return d;
 }
 function ddUSD(n,mon,m){ return mon==='USD'?+n||0:(+n||0)/((m&&m.tc)||SET.tc||1); }
+/* Matriz de riesgo según el Manual de Cumplimiento MC-MHF v1.2, sección 5.3 (solo compradores y arrendatarios):
+   5 factores con puntaje 1 (bajo) a 3 (alto); promedio: 1,0–1,5 bajo · 1,6–2,2 medio · 2,3–3,0 alto (sección 5.4).
+   Criterios determinantes (PEP, coincidencia en listas, criptoactivos, fondos de jurisdicción no cooperante/GAFI, sociedad sin beneficiario final):
+   el caso queda en ALTO aunque el promedio sea menor, porque exigen debida diligencia reforzada (secciones 5.3.1, 5.3.2 y 5.8).
+   Cada dato se calcula solo si se puede (contrato, cédula, ficha, política de pagos); lo que elegís en el expediente manda. */
+const DD_FAC=[['perfil','Perfil del cliente','5.3.1'],['fondos','Origen y trazabilidad de los fondos','5.3.2'],['monto','Tipo y monto de la operación','5.3.3'],['canal','Canal y forma de relación','5.3.4'],['zona','Ubicación geográfica','5.3.5']];
+const DD_OPC={
+  perfil:[['','— elegir'],['asal','Asalariado o profesional liberal con ingresos demostrables'],['indep','Independiente con ingresos demostrados'],['nodem','Ingresos no demostrables o inconsistentes']],
+  arraigo:[['','— elegir'],['res','Residente con arraigo y documentación completa'],['sin','Sin arraigo o con documentación insuficiente']],
+  estr:[['','— elegir'],['simple','Estructura simple (socios y beneficiario final claros)'],['compleja','Estructura compleja o en capas']],
+  fondos:[['','— elegir'],['cr','Entidad financiera supervisada en Costa Rica, con respaldo bancario'],['ext','Banco extranjero en jurisdicción cooperante, con documentación completa'],['nocoop','Jurisdicción no cooperante, de alto riesgo GAFI o paraíso fiscal'],['nojust','Origen no justificado']],
+  pago:[['','— elegir'],['simple','Simple, con estructura de pago clara y respaldo bancario'],['mixto','Mixta: fondos propios + crédito, pagos por etapas, copropietarios o sociedad familiar'],['atipico','Atípica: pagos de terceros no vinculados o estructura inusual']],
+  canal:[['','— elegir'],['pres','Presencial, con verificación personal de identidad'],['firma','Electrónica verificable con firma digital'],['remoto','Sin contacto personal o por intermediario sin poder acreditado']],
+  zona:[['','— elegir'],['gam','GAM o zonas urbanas aledañas'],['region','Otra región del país (validación documental adicional)'],['alta','Zona de mayor exposición: fronteriza, Limón o costa turística del Pacífico']],
+  listas:[['','— sin revisar'],['sin','Sin coincidencias (ONU / OFAC)'],['coinc','Hay una coincidencia']],
+};
+function ddZonaAuto(prop){ const t=String(prop||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  if(/guanacaste|tamarindo|nosara|samara|flamingo|conchal|liberia|papagayo|playas del coco|jaco|herradura|puntarenas|quepos|manuel antonio|dominical|uvita|ojochal|golfito|pavones|santa teresa|malpais|montezuma|limon|puerto viejo|cahuita|tortuguero|sixaola|paso canoas|los chiles|upala|la cruz|penas blancas/.test(t)) return ['alta','por la ubicación en el nombre de la propiedad'];
+  if(/san carlos|ciudad quesada|perez zeledon|san isidro del general|turrialba|grecia|naranjo|san ramon|palmares|atenas|orotina|nicoya|zarcero|sarapiqui|guapiles|siquirres|buenos aires|osa\b/.test(t)) return ['region','por la ubicación en el nombre de la propiedad'];
+  return ['gam','tu zona habitual de trabajo (GAM)'];
+}
+function ddFactores(m){
+  const d=ddOf(m), a=m.alquiler, c=ddCfg(), tc=+SET.tc||510, cli=d.cli||{}, F={}, det=[], alert=[];
+  const set=(k,s,why,auto)=>{ F[k]={s,why,auto:auto||''}; };
+  const CR=/costa ?rica|costarricense|^cr$/i;
+  // 5.3.1 Perfil del cliente
+  if(cli.pep==='si') det.push('El cliente es PEP: debida diligencia reforzada');
+  if(cli.tipo==='jur'){
+    const benef=d.docs.benef||String(cli.benef||'').trim();
+    if(!benef){ set('perfil',3,'Persona jurídica sin beneficiario final identificado'); det.push('Sociedad sin beneficiario final identificado'); }
+    else if(cli.estr==='compleja'||cli.cambios) set('perfil',3,cli.cambios?'Sociedad con cambios frecuentes de socios o representantes':'Persona jurídica de estructura compleja');
+    else if(cli.estr==='simple') set('perfil',2,'Persona jurídica de estructura simple');
+    else set('perfil',null,'Falta indicar la estructura de la sociedad');
+  } else {
+    const nac=String(cli.nac||''); const ext=nac&&!CR.test(nac);
+    if(ext){ const arr=cli.arraigo||(/residente|dimex/i.test(nac)?'res':''); const au=!cli.arraigo&&arr?'según la identificación (DIMEX)':'';
+      if(arr==='sin') set('perfil',3,'Extranjero sin arraigo o con documentación insuficiente');
+      else if(arr==='res') set('perfil',2,'Extranjero residente con arraigo',au);
+      else set('perfil',null,'Falta indicar el arraigo del cliente extranjero'); }
+    else { let p=cli.perfil, au='';
+      if(!p){ const o=String(cli.ocup||''); if(/independ|comerci|negocio propio|emprend|due[ñn]o de/i.test(o)){ p='indep'; au='según la ocupación'; } else if(/asalariad|emplead|profesional|ingenier|m[eé]dic|abogad|docente|profesor|enfermer|contador|arquitect|administrador|gerente|analista|t[eé]cnic|funcionari|pensionad/i.test(o)){ p='asal'; au='según la ocupación'; } }
+      if(p==='asal') set('perfil',1,'Costarricense asalariado o profesional con ingresos demostrables',au);
+      else if(p==='indep') set('perfil',2,'Trabajador independiente con ingresos demostrados',au);
+      else if(p==='nodem') set('perfil',3,'Ingresos no demostrables o inconsistentes');
+      else set('perfil',null,'Falta indicar la actividad del cliente'); }
+  }
+  if(cli.pep==='si'&&F.perfil) F.perfil={s:3,why:'Persona expuesta políticamente (PEP)',auto:''};
+  // 5.3.2 Origen y trazabilidad de los fondos
+  const ef=ddUSD(d.efectivo,'USD'); const forma=d.forma||'';
+  if(forma==='cripto'){ set('fondos',3,'Pago con criptoactivos'); det.push('Pago con criptoactivos (el manual no los acepta)'); }
+  else if(forma==='efectivo'||forma==='mixto'||ef>0) set('fondos',3,'Fondos en efectivo'+(ef?' ('+fmtUSD(ef)+')':''));
+  else { let f=d.fondosT, au='';
+    if(!f){ if(forma==='fin'){ f='cr'; au='crédito bancario'; }
+      else if(/\b(bac|bcr|banco nacional|bn\b|banco de costa rica|popular|promerica|davivienda|scotia|lafise|cathay|improsa|bct|coopenae|coopeservidores|multimoney|mutual|grupo mutual|banco general)\b/i.test(String(d.origen||''))){ f='cr'; au='según el origen de los fondos'; }
+      else if(a&&(!cli.nac||CR.test(cli.nac)||/residente|dimex/i.test(cli.nac))&&(forma===''||forma==='transf'||forma==='cheque')){ f='cr'; au='canon por transferencia o cheque de gerencia (política de pagos del manual, sección 7)'; } }
+    if(f==='cr') set('fondos',1,'Entidad financiera supervisada en Costa Rica',au);
+    else if(f==='ext') set('fondos',2,'Banco extranjero en jurisdicción cooperante');
+    else if(f==='nocoop'){ set('fondos',3,'Fondos de jurisdicción no cooperante o de alto riesgo GAFI'); det.push('Fondos vinculados a jurisdicción de alto riesgo GAFI'); }
+    else if(f==='nojust') set('fondos',3,'Origen de los fondos no justificado');
+    else set('fondos',null,'Falta indicar de dónde vienen los fondos'); }
+  // 5.3.3 Tipo y monto de la operación
+  if(a){ const anual=+d.monto||0, cu=anual?{cuota:anual/12,cuotaMon:d.mon||'CRC'}:null; // canon = renta anual del expediente / 12 (sale del contrato)
+    const ing=+cli.ingreso||0;
+    if(!cu) set('monto',null,'Falta el canon (renta anual en «La operación»)');
+    else if(!ing) set('monto',null,'Falta el ingreso mensual declarado del inquilino');
+    else { const canonCRC=cu.cuota*(cu.cuotaMon==='USD'?tc:1), ingCRC=ing*(cli.ingMon==='USD'?tc:1), r=canonCRC/ingCRC, pct=Math.round(r*100)+'%';
+      if(r<.4) set('monto',1,'Canon igual al '+pct+' del ingreso (menos del 40%)'); else if(r<=.6) set('monto',2,'Canon igual al '+pct+' del ingreso (entre 40% y 60%)'); else set('monto',3,'Canon igual al '+pct+' del ingreso (más del 60%)'); }
+  } else {
+    const mo=+d.monto||0; const crc=mo*(d.mon==='CRC'?1:tc);
+    if(!mo) set('monto',null,'Falta el precio de la operación');
+    else { let s=crc<60e6?1:crc<=125e6?2:3, why='Compraventa de '+fmtCRC(Math.round(crc/1e6)*1e6)+(crc<60e6?' (menos de ₡60 millones)':crc<=125e6?' (entre ₡60 y ₡125 millones)':' (más de ₡125 millones)');
+      if(d.pago==='mixto'&&s<2){ s=2; why+=' · estructura de pago mixta'; }
+      if(d.pago==='atipico'){ s=3; why+=' · pagos de terceros o estructura atípica'; }
+      if(ef>0){ s=3; why+=' · incluye efectivo'; }
+      if(d.precioAtip){ s=3; why+=' · precio notoriamente distinto al de mercado'; alert.push('Precio muy distinto al valor de mercado (señal de alerta, sección 5.7)'); }
+      set('monto',s,why,d._src&&d._src.monto?'precio '+(d._src.monto.indexOf('precio')===0?'de la ficha de venta':'del '+d._src.monto):''); } }
+  // 5.3.4 Canal
+  { const k=d.canal||'pres', au=d.canal?'':'tu forma habitual de trabajo (presencial)';
+    set('canal',k==='pres'?1:k==='firma'?2:3,{pres:'Presencial, con verificación personal de identidad',firma:'Electrónica con firma digital',remoto:'Sin contacto personal o sin poder acreditado'}[k],au); }
+  // 5.3.5 Ubicación
+  { let z=d.zona, au=''; if(!z){ const za=ddZonaAuto(m.propiedad); z=za[0]; au=za[1]; }
+    set('zona',z==='gam'?1:z==='region'?2:3,{gam:'Gran Área Metropolitana',region:'Otra región del país',alta:'Zona de mayor exposición (fronteriza, Limón o costa turística del Pacífico)'}[z],au); }
+  // 5.8 Listas de sanciones
+  if(d.listas==='coinc') det.push('Coincidencia en listas de sanciones: no continuar la operación y comunicar a la UIF');
+  if((d.con||{}).pep==='si') alert.push('La contraparte (propietario o vendedor) es PEP: documentalo y aplicá la revisión en listas');
+  return {F,det,alert};
+}
 function ddRiesgo(m){
-  const d=ddOf(m), c=ddCfg(), r=[]; let lvl=0; const up=v=>{ if(v>lvl) lvl=v; };
-  const ef=ddUSD(d.efectivo,'USD');
-  if(d.cli.pep==='si'||d.con.pep==='si'){ r.push('Persona expuesta políticamente (PEP)'); up(2); }
-  if(ef>=c.umbral){ r.push('Pago en efectivo de '+fmtUSD(ef)+' (umbral '+fmtUSD(c.umbral)+')'); up(2); }
-  else if(ef>0){ r.push('Incluye efectivo'); up(1); }
-  if(d.forma==='cripto'){ r.push('Pago con criptoactivos'); up(2); }
-  if((d.cli.tipo==='jur'&&!d.docs.benef)||(d.con.tipo==='jur'&&!d.docs.benef)){ r.push('Sociedad sin beneficiario final identificado'); up(2); }
-  else if(d.cli.tipo==='jur'||d.con.tipo==='jur'){ r.push('Interviene una persona jurídica'); up(1); }
-  if(d.cli.nac&&!/costa ?rica|costarricense|^cr$/i.test(d.cli.nac)){ r.push('Cliente extranjero ('+d.cli.nac+')'); up(1); }
-  if(!String(d.origen||'').trim()){ r.push('Origen de los fondos sin documentar'); up(1); }
-  if(d.riesgoMan){ lvl={bajo:0,medio:1,alto:2}[d.riesgoMan]; r.push('Nivel asignado a mano'); }
-  return {lvl,txt:['Bajo','Medio','Alto'][lvl],r};
+  const d=ddOf(m), {F,det,alert}=ddFactores(m);
+  const vals=DD_FAC.map(([k])=>F[k]&&F[k].s).filter(v=>v);
+  const prom=vals.length?Math.round(vals.reduce((a,b)=>a+b,0)/vals.length*10)/10:null;
+  let lvl=prom==null?0:prom<=1.5?0:prom<=2.2?1:2;
+  const prelim=vals.length<DD_FAC.length;
+  if(det.length) lvl=2;
+  const r=[]; det.forEach(x=>r.push(x)); alert.forEach(x=>r.push(x));
+  DD_FAC.forEach(([k,n])=>{ const f=F[k]; if(f&&f.s>=2) r.push(n+': '+f.why); });
+  let man=false; if(d.riesgoMan){ lvl={bajo:0,medio:1,alto:2}[d.riesgoMan]; man=true; r.push('Nivel ajustado a mano (ver notas)'); }
+  return {lvl,txt:['Bajo','Medio','Alto'][lvl]+(prelim&&!man?' (preliminar)':''),r,F,prom,prelim,det,alert,man};
+}
+function ddMatrizHTML(m){
+  const R=ddRiesgo(m), col=s=>['#15805A','#B98A2F','#B85138'][s-1];
+  return `<table class="ddmx">${DD_FAC.map(([k,n,sec])=>{ const f=R.F[k]||{}; return `<tr><td><b>${n}</b><small>${sec}${f.auto?' · automático: '+f.auto:''}</small><div>${f.why||''}</div></td><td class="ddsc">${f.s?`<span style="background:${col(f.s)}22;color:${col(f.s)}">${f.s}</span>`:'<span class="ddpend">falta</span>'}</td></tr>`; }).join('')}
+    <tr class="ddtot"><td><b>Promedio</b><small>1,0–1,5 bajo · 1,6–2,2 medio · 2,3–3,0 alto (sección 5.4)</small>${R.det.length?`<div class="dddet">Criterio determinante → riesgo alto: ${R.det.join('; ')}</div>`:''}</td><td class="ddsc"><span>${R.prom==null?'—':String(R.prom).replace('.',',')}</span></td></tr></table>`;
 }
 function ddFaltan(m){
   const d=ddOf(m), f=[];
@@ -3362,6 +3457,7 @@ function ddFaltan(m){
   if(!d.cli.pep) f.push('si el cliente es PEP'); if(!d.forma) f.push('forma de pago'); if(!String(d.origen||'').trim()) f.push('origen de los fondos');
   if(!d.docs.id) f.push('verificar identificación'); if(!d.docs.listas) f.push('revisión en listas');
   if(d.cli.tipo==='jur'&&!d.docs.benef) f.push('beneficiario final');
+  const R=ddRiesgo(m); DD_FAC.forEach(([k,n])=>{ if(!R.F[k]||!R.F[k].s) f.push((R.F[k]&&R.F[k].why||n).replace(/^Falta (indicar )?/,'').replace(/^el |^la |^de /,'')); });
   return f;
 }
 function ddEstado(m){ if(!m.dd) return 'sin'; return ddFaltan(m).length?'inc':'ok'; }
@@ -3386,6 +3482,7 @@ function ddEditorHTML(m){
     <h3>Expediente · ${m.propiedad} <span class="small">${fmtFecha(m.fecha)} · ${m.categoria}</span></h3>
     <div class="ddsum"><span class="ddrisk" style="background:${rcol}1f;color:${rcol}">Riesgo ${R.txt}</span>${fal.length?`<span class="ddfal">Falta: ${fal.join(', ')}</span>`:'<span class="ddok">✓ Expediente completo</span>'}</div>
     ${R.r.length?`<ul class="ddr">${R.r.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
+    <p class="ddmed">${['Debida diligencia estándar: identificación, origen de los fondos y revisión en listas.','Debida diligencia con verificación documental adicional del origen de los fondos y de la capacidad económica.','Debida diligencia reforzada: respaldo completo del origen de los fondos, beneficiario final, revisión en listas y aprobación documentada antes de continuar.'][R.lvl]}${R.prelim&&!R.man?' Evaluación preliminar: faltan datos de la matriz.':''}</p>
     <div class="dform">
       ${persona('cli','Cliente ('+(m.alquiler?'inquilino':'comprador')+')')}
       ${persona('con','Contraparte ('+(m.alquiler?'propietario':'vendedor')+')')}
@@ -3397,9 +3494,22 @@ function ddEditorHTML(m){
       <div class="ddblk"><div class="ddbt">Documentos y verificaciones</div>
         ${DD_DOCS.map(([k,l])=>`<label class="dck"><input type="checkbox" ${d.docs[k]?'checked':''} onchange="ddSetR(${id},'docs.${k}',this.checked)"> ${l}</label>`).join('')}
       </div>
+      <div class="ddblk"><div class="ddbt">Matriz de riesgo <span class="small">Manual de cumplimiento v1.2, sección 5.3</span></div>
+        ${ddMatrizHTML(m)}
+        <div class="ddbt" style="margin-top:12px">Datos para la matriz</div>
+        ${d.cli.tipo==='jur'?`<div class="drow2"><label>Estructura de la sociedad${sel('cli.estr',d.cli.estr,DD_OPC.estr,true)}</label><label class="dck" style="align-self:end"><input type="checkbox" ${d.cli.cambios?'checked':''} onchange="ddSetR(${id},'cli.cambios',this.checked)"> Cambia seguido de socios o representantes</label></div>`
+          :(d.cli.nac&&!/costa ?rica|costarricense|^cr$/i.test(d.cli.nac))?`<label>Arraigo del cliente extranjero${sel('cli.arraigo',d.cli.arraigo,DD_OPC.arraigo,true)}</label>`
+          :`<label>Actividad del cliente${sel('cli.perfil',d.cli.perfil,DD_OPC.perfil,true)}</label>`}
+        ${m.alquiler?`<div class="drow2"><label>Ingreso mensual declarado del inquilino${auto('cli.ingreso')}<input inputmode="decimal" value="${d.cli.ingreso||''}" placeholder="ej. 1500000" onchange="ddSetR(${id},'cli.ingreso',ddNum(this.value)||'')"></label><label>Moneda del ingreso${sel('cli.ingMon',d.cli.ingMon||'CRC',[['CRC','₡'],['USD','US$']],true)}</label></div>`:''}
+        <label>Origen de los fondos (tipo)${sel('fondosT',d.fondosT,DD_OPC.fondos,true)}</label>
+        ${!m.alquiler?`<div class="drow2"><label>Estructura del pago${sel('pago',d.pago,DD_OPC.pago,true)}</label><label class="dck" style="align-self:end"><input type="checkbox" ${d.precioAtip?'checked':''} onchange="ddSetR(${id},'precioAtip',this.checked)"> Precio muy distinto al valor de mercado</label></div>`:''}
+        <div class="drow2"><label>Canal y forma de relación${sel('canal',d.canal,DD_OPC.canal,true)}</label><label>Ubicación de la propiedad${sel('zona',d.zona,DD_OPC.zona,true)}</label></div>
+        <label>Resultado de la revisión en listas (ONU / OFAC)${sel('listas',d.listas,DD_OPC.listas,true)}</label>
+        <p class="dhint">Si dejás un dato en «— elegir», la app usa el valor automático que ves en la matriz (del contrato, la cédula, la ficha de venta o tu forma habitual de trabajo). Elegilo vos para confirmarlo o corregirlo.</p>
+      </div>
       <div class="ddblk"><div class="ddbt">Evaluación</div>
-        <div class="drow2"><label>Nivel de riesgo${sel('riesgoMan',d.riesgoMan,[['','Automático ('+['bajo','medio','alto'][ddRiesgo(Object.assign({},m,{dd:Object.assign({},m.dd||{},{riesgoMan:''})})).lvl]+')'],['bajo','Bajo'],['medio','Medio'],['alto','Alto']],true)}</label><label>Revisado el${inp('f',d.f||todayISO(),'',"date")}</label></div>
-        <label>Notas (señales de alerta, decisiones, a quién se consultó)<textarea rows="3" onchange="ddSet(${id},'notas',this.value)">${(d.notas||'').replace(/</g,'&lt;')}</textarea></label>
+        <div class="drow2"><label>Nivel de riesgo${sel('riesgoMan',d.riesgoMan,[['','Según la matriz ('+['bajo','medio','alto'][ddRiesgo(Object.assign({},m,{dd:Object.assign({},m.dd||{},{riesgoMan:''})})).lvl]+')'],['bajo','Bajo (ajuste manual)'],['medio','Medio (ajuste manual)'],['alto','Alto (ajuste manual)']],true)}</label><label>Revisado el${inp('f',d.f||todayISO(),'',"date")}</label></div>
+        <label>Notas (señales de alerta, decisiones, por qué ajustaste el nivel)<textarea rows="3" onchange="ddSet(${id},'notas',this.value)">${(d.notas||'').replace(/</g,'&lt;')}</textarea></label>
       </div>
       ${ddUSD(d.efectivo,'USD')>=c.umbral?`<p class="ddwarn">Pago en efectivo igual o mayor a ${fmtUSD(c.umbral)}: revisá con tu oficial de cumplimiento si corresponde registrarlo o reportarlo según el Acuerdo SUGEF 13-19.</p>`:''}
       ${isVentaCat(m.categoria)&&!m.alquiler?`<p class="dhint">Los campos con etiqueta verde se leen solos de la ficha de venta (vendedor, comprador y precio), de la cita que cerró el negocio o del detalle. Si los corregís en la ficha, se actualizan aquí; lo que escribás en el expediente manda.</p><button class="dbtn sec" onclick="openForm(${id})">Abrir la ficha de venta</button>`:''}
@@ -3436,7 +3546,7 @@ function renderCumplimiento(){
         <label>¿Incluir alquileres?<select onchange="ddCfgSet('alq',this.value==='si')"><option value="no"${c.alq?'':' selected'}>No, solo ventas</option><option value="si"${c.alq?' selected':''}>Sí, también alquileres</option></select></label></div>
       </div>
     </details>
-    <p class="dhint">Cada operación de compraventa en la que intervenís lleva su expediente: quiénes son las partes, si alguna es PEP, quién es el beneficiario final si es una sociedad, de dónde salen los fondos y cómo se paga, con los documentos que revisaste. La app calcula un nivel de riesgo y te avisa si el efectivo llega al umbral. Es una guía para ordenar tu registro: los criterios y plazos que aplican son los de tu manual de cumplimiento y la normativa SUGEF vigente; confirmalos con tu oficial de cumplimiento. El expediente queda en tus respaldos .json.</p>
+    <p class="dhint">Cada operación de compraventa en la que intervenís lleva su expediente: quiénes son las partes, si alguna es PEP, quién es el beneficiario final si es una sociedad, de dónde salen los fondos y cómo se paga, con los documentos que revisaste. El nivel de riesgo se calcula solo con la matriz de tu Manual de Cumplimiento v1.2 (sección 5.3): cinco factores con puntaje de 1 a 3, promedio y clasificación según la sección 5.4; PEP, coincidencia en listas, criptoactivos, fondos de jurisdicciones de alto riesgo o sociedades sin beneficiario final lo llevan a alto. Podés ajustarlo a mano dejando la razón en notas. Es una guía para ordenar tu registro: confirmá los criterios con tu manual vigente y la normativa SUGEF. El expediente queda en tus respaldos .json.</p>
   </div>`;
 }
 function ddPDF(id){
@@ -3449,6 +3559,7 @@ function ddPDF(id){
     +S('Cliente ('+(m.alquiler?'inquilino':'comprador')+')')+per(d.cli)
     +S('Contraparte ('+(m.alquiler?'propietario':'vendedor')+')')+per(d.con)
     +S('Documentos y verificaciones')+'<table class="ftbl">'+DD_DOCS.map(([k,l])=>row(l,d.docs[k]?'✓ Sí':'No')).join('')+'</table>'
+    +S('Matriz de riesgo (Manual v1.2, sección 5.3)')+'<table class="ftbl">'+DD_FAC.map(([k,n,sec])=>{ const f=R.F[k]||{}; return row(n+' ('+sec+')',(f.s?f.s+' · ':'Falta dato · ')+(f.why||'')+(f.auto?' (automático: '+f.auto+')':'')); }).join('')+row('Promedio',R.prom==null?'—':String(R.prom).replace('.',',')+'  (1,0–1,5 bajo · 1,6–2,2 medio · 2,3–3,0 alto)')+(R.det.length?row('Criterios determinantes',R.det.join('; ')):'')+'</table>'
     +S('Evaluación')+'<table class="ftbl">'+row('Nivel de riesgo',R.txt)+row('Factores',R.r.join(' · ')||'Ninguno')+row('Pendiente',fal.join(', ')||'Nada: expediente completo')+row('Revisado el',d.f?fmtFecha(d.f):'')+row('Notas',d.notas)+'</table>'
     +bizFoot('Expediente de debida diligencia','Confidencial · uso interno');
   bizPrint('Debida diligencia '+m.propiedad,inner);
@@ -3987,7 +4098,11 @@ function rpMusica(ac,dest,T,fw,os,trans,song){
 /* Escenas estilo keynote: una idea por momento; cada elemento entra y sale por su cuenta (zoom, vuelo lateral, giro), tarjetas que se apilan, partículas de luz. */
 const rpBack=t=>{ if(t<=0) return 0; if(t>=1) return 1; const c1=1.70158,c3=c1+1; return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2); };
 function rpBeats4(D){ const B=[]; if(D.big) B.push('big'); if(D.fast&&D.ops.length>1) B.push('fast'); if(D.ops.length>1) B.push('mes'); return B; }
-function rpDurs(D){ const n=Math.min(8,D.ops.length); const X=2200; return [4800+X, 6800+X, Math.max(5600,900+n*1000+1900)+X, Math.max(5200,700+rpBeats4(D).length*2900+1200)+X+2200, 7400+X]; }
+const RP_BEAT=4000; // cada dato destacado: 4 s (2 compases) en pantalla
+function rpCardGap(n){ return n<=3?2000:n<=6?1500:1250; } // tiempo de cada tarjeta en grande, según cuántas hay
+function rpDurs(D){ const n=Math.min(8,D.ops.length), B=rpBeats4(D), last=B[B.length-1];
+  const lastNeed=last==='mes'?(D.maxM>1?7400:5200):4600;
+  return [7000, 9000, 1000+n*rpCardGap(n)+650+2800, 500+(B.length-1)*RP_BEAT+lastNeed+1200, 9600]; }
 const RP_GLOW=(()=>{ const mk=(col)=>{ const cv=document.createElement('canvas'); cv.width=cv.height=128; const x=cv.getContext('2d'), g=x.createRadialGradient(64,64,0,64,64,64); g.addColorStop(0,col); g.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=g; x.fillRect(0,0,128,128); return cv; };
   return {gold:mk('rgba(230,199,127,1)'), white:mk('rgba(255,255,255,1)'), dark:mk('rgba(0,0,0,1)')}; })();
 function rpScenes(D,y,logoS){
@@ -4067,15 +4182,15 @@ function rpScenes(D,y,logoS){
       c.restore(); } }
   });
   // 3 · negocios: cada uno es una tarjeta que vuela desde un lado y se apila detrás cuando llega la siguiente
-  S.push(lt=>{ dust(lt,3); head(lt); title(lt,'Nuestros negocios',String(y)); const L=D.ops.slice(0,8); const gap=1000, t0=900;
+  S.push(lt=>{ dust(lt,3); head(lt); title(lt,'Nuestros negocios',String(y)); const L=D.ops.slice(0,8); const gap=rpCardGap(L.length), t0=1000;
     const CW=860, CH=560, cy=1060, n=L.length, cols=n<=3?1:2, rows=Math.ceil(n/cols), top=540, avail=1290;
     const zs=Math.min(cols===1?.78:.55,(avail/rows-24)/CH), cellH=avail/rows;
     const CC=[['#C0392B','#6E1F17'],['#2F6FB5','#15365C'],['#C99A33','#6B4E12'],['#1C3D60','#0B1A2B'],['#6FA0D6','#24476E'],['#8E44AD','#3E1A4D'],['#E6C77F','#8A6A28'],['#5C6470','#23272E']];
     const ML=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SETIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
-    const order=[]; for(let k=0;k<n;k++){ const tIn=t0+k*gap; if(lt<tIn) continue; const settle=rpEaseIO(prog(lt,tIn+850,650)); order.push({k,tIn,settle}); }
+    const order=[]; for(let k=0;k<n;k++){ const tIn=t0+k*gap; if(lt<tIn) continue; const settle=rpEaseIO(prog(lt,tIn+gap-450,650)); order.push({k,tIn,settle}); }
     order.sort((a,b)=>((a.settle<1)-(b.settle<1))||a.k-b.k); // las ya acomodadas atrás; la que llega, al frente
     order.forEach(({k,tIn,settle})=>{ const o=L[k], pin=prog(lt,tIn,650), e=rpEase(pin), side=k%2?1:-1;
-      const col=cols===1?0:k%cols, row=Math.floor(k/cols); const sx=cols===1?CX:CX+(col?1:-1)*(CW*zs/2+14), sy=top+cellH*row+cellH/2;
+      const col=cols===1?0:k%cols, row=Math.floor(k/cols); const lone=cols===2&&k===n-1&&n%2===1; const sx=cols===1||lone?CX:CX+(col?1:-1)*(CW*zs/2+14), sy=top+cellH*row+cellH/2;
       const hx=CX+side*760*(1-e), hy=cy, hz=(.75+.25*rpBack(pin));
       const x=hx+(sx-hx)*settle, yy=hy+(sy-hy)*settle, z=hz+(zs-hz)*settle;
       const cc=CC[k%CC.length];
@@ -4093,7 +4208,7 @@ function rpScenes(D,y,logoS){
   });
   // 4 · destacados: un dato a la vez, cada uno entra y sale; al final las barras crecen
   S.push(lt=>{ dust(lt,4); head(lt); title(lt,'Lo destacado',String(y)); const B=rpBeats4(D); const ML=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','setiembre','octubre','noviembre','diciembre'];
-    B.forEach((b,i)=>{ const st=700+i*2900, last=i===B.length-1, out=last?null:[st+2300,600];
+    B.forEach((b,i)=>{ const st=500+i*RP_BEAT, last=i===B.length-1, out=last?null:[st+RP_BEAT-600,600];
       let k,v,d,amt=null;
       if(b==='big'){ k=D.ops.length>1?'EL NEGOCIO MÁS GRANDE':'NUESTRO NEGOCIO'; v=D.big.m.propiedad||''; d=D.big.tipo+' · '+fmtFecha(D.big.m.fecha); amt=[D.big.tot,D.big.mon]; }
       else if(b==='fast'){ k='EL CIERRE MÁS RÁPIDO'; v=D.fast.dias+(D.fast.dias===1?' día':' días'); d=(D.fast.m.propiedad||'')+', de la captación al cierre'; }
@@ -4168,13 +4283,13 @@ async function replayVideo(nombreEnc,y,modo){ const FOTOS=modo==='fotos';
     for(let j=0;j<segs.length-1;j++) segs[j].d=segs[j+1].t+F-segs[j].t;
     const last=segs[segs.length-1]; last.d=4*BAR+F/2; total=last.t+last.d; }
   segs.forEach(sg=>{ if(sg.k==='slide') RPV.dur[sg.i]=sg.d; });
-  let NOW=0; const pulse=()=>{ if(!syncBeat) return 0; const x=NOW-310; if(x<0) return 0; const ph=x%500, beat=Math.floor(x/500); return Math.exp(-ph/160)*(beat%4===0?1:.45); };
+  let NOW=0; const pulse=()=>{ if(!syncBeat) return 0; const x=NOW-310; if(x<0) return 0; const ph=x%500, beat=Math.floor(x/500); const env=ph<90?Math.sin(ph/90*Math.PI/2):Math.exp(-(ph-90)/260); return env*(beat%4===0?1:.5); }; // pulso suave: sube en 90 ms y se apaga lento (sin saltos)
   window.__rpPulse=pulse;
   // grano fino: evita las franjas/bloques en los degradados oscuros al comprimir
   let grain=null; { const g=document.createElement('canvas'); g.width=g.height=256; const gx=g.getContext('2d'), im=gx.createImageData(256,256); for(let i=0;i<im.data.length;i+=4){ const v=Math.random()*255; im.data[i]=im.data[i+1]=im.data[i+2]=v; im.data[i+3]=255; } gx.putImageData(im,0,0); try{ grain=c.createPattern(g,'repeat'); }catch(e){} }
   // viñeta cinematográfica
   const vig=document.createElement('canvas'); vig.width=W; vig.height=H; { const v=vig.getContext('2d'), g=v.createRadialGradient(W/2,H*.48,H*.28,W/2,H*.5,H*.78); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,.62)'); v.fillStyle=g; v.fillRect(0,0,W,H); }
-  const bgDrift=(img,lt,d,a,seed)=>{ const p=lt/d, z=1.04+0.07*p+0.022*pulse(), dx=Math.sin(p*Math.PI+seed)*26, dy=Math.cos(p*Math.PI*.8+seed)*34;
+  const bgDrift=(img,lt,d,a,seed)=>{ const p=lt/d, z=1.04+0.07*p+0.008*pulse(), dx=Math.sin(p*Math.PI+seed)*26, dy=Math.cos(p*Math.PI*.8+seed)*34;
     c.globalAlpha=a; c.drawImage(img,(W-W*z)/2+dx,(H-H*z)/2+dy,W*z,H*z); c.globalAlpha=1; };
   // revela el texto de arriba hacia abajo (como si cada línea entrara en orden) con leve subida
   const fgReveal=(img,lt,a)=>{ const p=rpEase(lt/1500), edge=380, yl=-edge+(H+edge*2)*p;
@@ -4229,13 +4344,13 @@ async function replayVideo(nombreEnc,y,modo){ const FOTOS=modo==='fotos';
       zoomed(.86+.14*p,90*(1-p),()=>seg(cur,t-cur.t,p));
       const fl=Math.sin(p*Math.PI)*.22; if(fl>0){ c.save(); c.globalCompositeOperation='lighter'; const g=c.createRadialGradient(W/2,H*.45,0,W/2,H*.45,H*.7); g.addColorStop(0,'rgba(255,236,200,'+fl+')'); g.addColorStop(1,'rgba(255,236,200,0)'); c.fillStyle=g; c.fillRect(0,0,W,H); c.restore(); } }
     else seg(cur,t-cur.t,1);
-    c.drawImage(vig,0,0); if(grain){ c.save(); c.globalAlpha=.06; c.fillStyle=grain; c.translate(-((t*7)%256),-((t*13)%256)); c.fillRect(0,0,W+256,H+256); c.restore(); } const pf=pulse(); if(pf>.05){ c.save(); c.globalCompositeOperation='lighter'; c.globalAlpha=pf*.07; c.fillStyle='#E6C77F'; c.fillRect(0,0,W,H); c.restore(); }
+    c.drawImage(vig,0,0); const pf=pulse(); if(pf>.05){ c.save(); c.globalCompositeOperation='lighter'; c.globalAlpha=pf*.03; c.fillStyle='#E6C77F'; c.fillRect(0,0,W,H); c.restore(); }
     const fin=Math.max(1-Math.min(1,t/900), Math.min(1,Math.max(0,(t-(total-1600))/1500))); // aparece desde negro y se apaga al final
     if(fin>0){ c.globalAlpha=rpEaseIO(fin); c.fillStyle='#000'; c.fillRect(0,0,W,H); c.globalAlpha=1; } };
-  if(modo==='medir'){ ov.remove(); window.__rpM={draw,segs,total,flush:()=>c.getImageData(0,0,1,1)}; return; }
+  if(modo==='medir'){ ov.remove(); window.__rpM={draw,segs,total,flush:()=>c.getImageData(0,0,1,1),canvas:out,FW,D}; return; }
   if(FOTOS){ // fotos = el momento final de cada diapositiva del video (mismo diseño)
     const tk=[]; segs.forEach((sg,j)=>{ if(sg.k==='intro') tk.push(sg.t+3200); else if(sg.k==='outro') tk.push(sg.t+5600);
-      else { if(sg.i===3){ rpBeats4(D).forEach((b,bi,arr)=>{ if(bi<arr.length-1) tk.push(sg.t+700+bi*2900+2100); }); } tk.push(sg.t+sg.d-RPV.fade-60); } });
+      else { if(sg.i===3){ rpBeats4(D).forEach((b,bi,arr)=>{ if(bi<arr.length-1) tk.push(sg.t+500+bi*RP_BEAT+RP_BEAT-900); }); } tk.push(sg.t+sg.d-RPV.fade-60); } });
     const files=[], urls=[];
     for(let k=0;k<tk.length;k++){ draw(tk[k]); const b=await new Promise(r=>out.toBlob(r,'image/jpeg',.93)); const nm=n.replace(/[^\wÁÉÍÓÚÑáéíóúñ ]+/g,'').trim()+' '+y+' '+(k+1)+'.jpg'; files.push(new File([b],nm,{type:'image/jpeg'})); urls.push(URL.createObjectURL(b)); ov.querySelector('.rpvbar i').style.width=((k+1)/tk.length*100)+'%'; await new Promise(r=>setTimeout(r,0)); }
     ov.innerHTML=`<div class="rpvbox"><div class="rpvthumbs">${urls.map(u=>'<img src="'+u+'">').join('')}</div><small>${files.length} imágenes verticales (1080 × 1920), con el mismo diseño del video.</small>
@@ -6059,6 +6174,8 @@ function renderManual(){
     <p>Expediente de debida diligencia por cada operación de compraventa en la que intervenís (y, si lo activás en Ajustes de cumplimiento, también por alquiler).</p>
     <ul class="mul">
       <li><b>Lista por año</b> con cuatro recuadros que filtran: sin expediente, incompletos, completos y riesgo alto.</li>
+      <li><b>Nivel de riesgo automático (matriz del Manual de Cumplimiento v1.2, sección 5.3):</b> el expediente puntúa de 1 a 3 los cinco factores del manual: perfil del cliente, origen de los fondos, tipo y monto (en ventas: menos de ₡60 millones, entre ₡60 y ₡125 millones o más; en alquileres: qué porcentaje del ingreso mensual se va en el canon, menos de 40 %, 40–60 % o más), canal y ubicación. Promedia y clasifica: 1,0–1,5 bajo, 1,6–2,2 medio, 2,3–3,0 alto. Si el cliente es PEP, aparece en listas, paga con criptoactivos, trae fondos de una jurisdicción de alto riesgo GAFI o es una sociedad sin beneficiario final, queda en alto. Cada factor muestra de dónde salió el dato (contrato, cédula, ficha de venta, cita, política de pagos o tu forma habitual de trabajo) y podés confirmarlo o cambiarlo en «Datos para la matriz». Mientras falte algún dato, el nivel dice «preliminar». Podés ajustar el nivel a mano dejando la razón en notas.</li>
+      <li><b>Perfil desde la cita:</b> en la cita podés anotar la ocupación y el ingreso mensual que te declara el cliente (las preguntas de perfil que hacés antes de visitar). Cuando esa cita cierra el negocio, pasan solos al expediente y sirven para calcular el perfil y el porcentaje del canon.</li>
       <li><b>Expediente:</b> tocá una operación y completá cliente y contraparte (física o jurídica, identificación, nacionalidad, actividad, si es PEP y, si es sociedad, el beneficiario final), el monto, la forma de pago, el efectivo y el origen de los fondos, y marcá los documentos y verificaciones que hiciste. Se guarda solo, al cambiar cada campo.</li>
       <li><b>Ventas sin digitar dos veces:</b> el expediente toma al comprador (cliente) y al vendedor (contraparte) de <b>Partes de la venta</b> en la ficha, y el monto del precio de venta. En ventas viejas sin partes registradas, sugiere al vendedor y el precio a partir de lo que escribiste en Detalle («Propietaria vendedora: …», «Precio de venta $…») y al comprador desde la cita que cerró; en la ficha aparecen como «Sugerido» para que los confirmés.</li>
       <li><b>Alquileres sin digitar dos veces:</b> el expediente lee solo del contrato el nombre y la cédula del inquilino y del propietario, el monto (renta anual: 12 cuotas) y la moneda, y marca «Contrato firmado» si el contrato tiene fecha de inicio. Si el contrato no tiene propietario, lo toma del contrato más reciente de la misma propiedad. Por la cédula o el nombre deduce si es persona física o jurídica (S.A., Ltda., cédula 3-1xx) y la nacionalidad; si es una sociedad con «Nombre S.A. - Representante», sugiere al representante para que confirmés el beneficiario final. Esos campos llevan una etiqueta verde («del contrato») y se actualizan si corregís el contrato; lo que escribás en el expediente manda. El botón <b>Abrir el contrato</b> te lleva a completar lo que falte allá.</li>
@@ -6615,7 +6732,7 @@ function openCita(id,pre){
     const c=CITAS.find(x=>x.id===id); if(!c)return;
     citaEditId=id; setCitaTipo(c.tipo||'venta');
     document.getElementById('citaProp').value=c.propiedad||'';
-    document.getElementById('citaCli').value=c.cliente||''; document.getElementById('citaCed').value=c.ced||''; document.getElementById('citaTel').value=c.tel||''; document.getElementById('citaMail').value=c.mail||'';
+    document.getElementById('citaCli').value=c.cliente||''; document.getElementById('citaCed').value=c.ced||''; document.getElementById('citaTel').value=c.tel||''; document.getElementById('citaMail').value=c.mail||''; document.getElementById('citaOcup').value=c.ocup||''; document.getElementById('citaIngMes').value=c.ingMes?((c.ingMon==='USD'?'$':'')+c.ingMes):'';
     citaIng=c.ingreso||''; citaFec=c.fecha||''; citaHor=c.hora||'';
     document.getElementById('citaEstado').value=c.estado||'agendada';
     document.getElementById('citaMotivo').value=c.motivo||'';
@@ -6629,7 +6746,7 @@ function openCita(id,pre){
   } else {
     citaEditId=null; setCitaTipo(pre.tipo||'venta');
     document.getElementById('citaProp').value=pre.propiedad||'';
-    document.getElementById('citaCli').value=''; ['citaCed','citaTel','citaMail'].forEach(i=>document.getElementById(i).value='');
+    document.getElementById('citaCli').value=''; ['citaCed','citaTel','citaMail','citaOcup','citaIngMes'].forEach(i=>document.getElementById(i).value='');
     citaIng=isoLocal(); citaFec=''; citaHor='';
     document.getElementById('citaEstado').value=pre.lid?'agendada':'poragendar';
     document.getElementById('citaMotivo').value='';
@@ -6704,7 +6821,8 @@ function saveCita(){
   if(!prop){toast('Indicá la propiedad');return;}
   const rec={ id:citaEditId||Date.now(), lid:citaLid||null, tipo:citaTipo,
     propiedad:prop, cliente:document.getElementById('citaCli').value.trim(),
-    ced:document.getElementById('citaCed').value.trim(), tel:document.getElementById('citaTel').value.trim(), mail:document.getElementById('citaMail').value.trim(),
+    ced:document.getElementById('citaCed').value.trim(), tel:document.getElementById('citaTel').value.trim(), mail:document.getElementById('citaMail').value.trim(), ocup:document.getElementById('citaOcup').value.trim(),
+    ingMes:ddNum(document.getElementById('citaIngMes').value)||'', ingMon:/\$|usd/i.test(document.getElementById('citaIngMes').value)?'USD':'CRC',
     ingreso:citaIng||'', fecha:citaFec||'', hora:citaHor||'',
     estado:document.getElementById('citaEstado').value,
     origen:document.getElementById('citaOrigen').value,
