@@ -1521,6 +1521,9 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
 .gce{font-style:normal;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(127,127,127,.15)}.gce.ok{background:rgba(21,128,90,.15);color:#1FA36B}.gce.falta{background:rgba(184,81,56,.15);color:#D4775F}.gce.sobra{background:rgba(201,154,51,.18);color:#C99A33}
 .gcv button{border:1px solid var(--line,rgba(127,127,127,.35));background:transparent;color:var(--tint,#C99A33);font-size:11px;font-weight:600;border-radius:999px;padding:3px 9px;cursor:pointer}
 .gcusd{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line,rgba(127,127,127,.3));border-radius:12px;padding:10px 12px;margin:0 0 12px;cursor:pointer;font-size:13px}.gcusd input{margin-top:3px;width:18px;height:18px;flex:0 0 auto}.gcusd small{display:block;font-size:11.5px;color:var(--muted);line-height:1.4;margin-top:2px}
+.cmtabs{display:flex;gap:6px;margin:0 0 12px}.cmtabs button{flex:1;border:1px solid var(--line,rgba(127,127,127,.3));background:transparent;color:inherit;border-radius:999px;padding:8px 10px;font-weight:600;font-size:13px;cursor:pointer}.cmtabs button.on{background:var(--tint,#C99A33);border-color:transparent;color:#fff}.cmdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#D4775F;margin-left:4px;vertical-align:middle}
+.sicper{margin:0 0 14px;padding:14px;border-radius:16px;background:var(--card,rgba(127,127,127,.06));border:1px solid var(--line,rgba(127,127,127,.2))}.sicph{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:8px}.sicph small{display:block;font-size:11px;color:var(--muted)}
+.sicmes{padding:8px 0;border-top:1px solid var(--sep,rgba(127,127,127,.18))}.sicmh{display:flex;justify-content:space-between;align-items:center}.sicc{display:flex;justify-content:space-between;gap:10px;padding:6px 0 0 10px}.sicc small{display:block;font-size:11px;color:var(--muted);line-height:1.35}.sicc .num{font-weight:700;white-space:nowrap}.sicav{margin:4px 0 0}.gce.nd{background:rgba(127,127,127,.15)}
 </style>
 </head>
 <body>
@@ -3672,6 +3675,93 @@ function cmBloque(){ const m=cmManual();
      :`<p class="dhint" style="margin-top:0">Subí el PDF de tu manual vigente para tenerlo a mano mientras llenás expedientes. Queda guardado en este dispositivo y viaja en tu respaldo; no se publica en GitHub.</p>
       <label class="dbtn" style="display:block;text-align:center;cursor:pointer">Subir manual (PDF)<input type="file" accept="application/pdf,.pdf" style="display:none" onchange="cmSubir(this.files[0])"></label>`}
   </div>`; }
+/* ---------- SICVECA: transacciones de un mismo cliente ≥ umbral en un mes (Acuerdo SUGEF 13-19 art. 22; Circular SGF-3341-2021) ----------
+   SET.sic = {tipo:1|2|3, umbral, tc, vence (día del mes siguiente al cierre del período), dep (meses de depósito al firmar), canones (incluir cánones mensuales)}
+   Constancias de carga: clave 'sic_const' = {periodo:{nombre,fecha,size,type,b64}}, solo en el dispositivo y en el respaldo. */
+const SIC_LEN={1:2,2:3,3:4};
+function sicCfg(){ const c=SET.sic||(SET.sic={}); if(!c.tipo) c.tipo=3; if(c.umbral==null) c.umbral=10000; if(c.vence==null) c.vence=10; if(c.dep==null) c.dep=1; if(c.canones==null) c.canones=false;
+  if(!c.desde){ const n=new Date(), L=SIC_LEN[c.tipo]||4, a=Math.floor(n.getMonth()/L)*L+1; c.desde=n.getFullYear()+'-'+String(a).padStart(2,'0'); try{ persist(); }catch(e){} } // control desde el período en curso: lo anterior no genera alertas
+  return c; }
+function sicTC(){ const c=sicCfg(); return +c.tc||+SET.tc||0; }
+function sicSet(k,v){ const c=sicCfg(); if(k==='tipo') c.tipo=+v; else if(k==='canones') c.canones=!!v; else if(k==='tc') c.tc=distNum(v)||null; else c[k]=distNum(v); persist(); renderCumplimiento(); }
+function sicConstAll(){ try{ const v=load('sic_const'); return v?JSON.parse(v):{}; }catch(e){ return {}; } }
+function sicPeriodos(y){ const L=SIC_LEN[sicCfg().tipo]||4, out=[];
+  for(let a=1;a<=12;a+=L){ const ms=[]; for(let i=a;i<a+L&&i<=12;i++) ms.push(y+'-'+String(i).padStart(2,'0'));
+    const fin=new Date(y,a-1+L,1), venc=new Date(fin.getFullYear(),fin.getMonth(),Math.min(28,+sicCfg().vence||10));
+    out.push({key:y+'-'+String(a).padStart(2,'0')+'_'+L,ms,lbl:MES[a-1]+'–'+MES[Math.min(12,a+L-1)-1]+' '+y,venc:venc.getFullYear()+'-'+String(venc.getMonth()+1).padStart(2,'0')+'-'+String(venc.getDate()).padStart(2,'0'),cierre:ms[ms.length-1]}); }
+  return out; }
+function sicCed(x){ return String(x||'').replace(/[^0-9A-Za-z]/g,'').toUpperCase(); }
+// operaciones en que interviene: ventas y alquileres propios o compartidos (no las de colega)
+function sicOps(){ return DATA.filter(m=>m.tipo==='ingreso'&&!m.virt&&(m.propiedad||'').trim()&&m.coloc!=='colega'&&(isVentaCat(m.categoria)||m.alquiler||isAlquilerCat(m.categoria))); }
+function sicTx(mk){ const c=sicCfg(), tc=sicTC(), T=[], aviso=[];
+  const usd=(v,mon)=>mon==='USD'?+v:(tc?+v/tc:0);
+  const push=(m,p,rol,monto,mon,fecha,conc,forma)=>{ if(!(+monto>0)) return; const ced=sicCed(p.id);
+    T.push({ced,nombre:p.nombre||'',key:ced||('N:'+String(p.nombre||'').toLowerCase().trim()),rol,op:m.id,prop:m.propiedad,conc,fecha,monto:+monto,mon:mon||'USD',usd:usd(monto,mon||'USD'),forma:forma||''});
+  };
+  sicOps().forEach(m=>{ const d=ddOf(m), a=m.alquiler;
+    if(a){ const ini=a.inicio||m.fecha; const cu=+a.cuota||0, mon=a.cuotaMon||'CRC';
+      if(mkey(ini)===mk){ const v=cu*(1+(+c.dep||0)); if(!cu) aviso.push(m.propiedad+' (contrato sin canon)');
+        push(m,d.cli,'pagó',v,mon,ini,'Canon del primer mes'+(+c.dep?' + depósito de garantía':'')+' (firma del contrato)',d.forma);
+        push(m,d.con,'recibió',v,mon,ini,'Canon del primer mes'+(+c.dep?' + depósito de garantía':'')+' (firma del contrato)',d.forma); }
+      else if(c.canones&&cu&&mk>mkey(ini)&&(!a.vencimiento||mk<=mkey(a.vencimiento))&&!(a.cancelado&&a.salida&&mk>mkey(a.salida))&&a.estado!=='cancelado'){
+        push(m,d.cli,'pagó',cu,mon,mk+'-01','Canon mensual',d.forma); push(m,d.con,'recibió',cu,mon,mk+'-01','Canon mensual',d.forma); }
+    } else if(isVentaCat(m.categoria)&&mkey(m.fecha)===mk){ if(!(+d.monto>0)) aviso.push(m.propiedad+' (venta sin precio en el expediente)');
+      push(m,d.cli,'pagó',d.monto,d.mon,m.fecha,'Precio de compraventa',d.forma); push(m,d.con,'recibió',d.monto,d.mon,m.fecha,'Precio de compraventa',d.forma); }
+  });
+  const G={}; T.forEach(t=>{ const g=G[t.key]||(G[t.key]={ced:t.ced,nombre:t.nombre,tot:0,tx:[]}); g.tot+=t.usd; g.tx.push(t); if(!g.nombre&&t.nombre) g.nombre=t.nombre; });
+  const L=Object.values(G).sort((a,b)=>b.tot-a.tot);
+  return {all:L,rep:L.filter(g=>g.tot>=(+c.umbral||10000)-0.005),aviso:[...new Set(aviso)]}; }
+function sicEstado(P){ const K=sicConstAll()[P.key], hoy=todayISO(), dias=Math.round((new Date(P.venc+'T12:00:00')-new Date(hoy+'T12:00:00'))/864e5), curso=thisMonth()<=P.cierre;
+  if(K) return {cls:'ok',t:'✓ Cargado el '+fmtFecha(K.fecha),dias};
+  if(P.cierre<sicCfg().desde) return {cls:'nd',t:'Antes del control en la app',dias,antes:true};
+  if(curso) return {cls:'nd',t:'En curso · se presenta al cierre de '+fmtMesAno(P.cierre),dias};
+  if(dias<0) return {cls:'falta',t:'Vencido hace '+(-dias)+' días',dias};
+  return {cls:dias<=10?'falta':'sobra',t:'Vence el '+fmtFecha(P.venc)+(dias===0?' (hoy)':' · faltan '+dias+' días'),dias}; }
+function sicExport(pk){ const y=+pk.slice(0,4), P=sicPeriodos(y).find(x=>x.key===pk); if(!P) return; const c=sicCfg(), tc=sicTC(), q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"', n=v=>(Math.round(v*100)/100).toFixed(2);
+  const rows=[['Mes','Resultado','Cédula','Nombre','Rol','Concepto','Propiedad','Fecha','Monto','Moneda','Monto US$','Total del cliente en el mes US$','Forma de pago'].map(q).join(',')];
+  P.ms.forEach(mk=>{ const R=sicTx(mk); if(!R.rep.length){ rows.push([fmtMesAno(mk),'Omisión'].map(q).join(',')); return; }
+    R.rep.forEach(g=>g.tx.forEach(t=>rows.push([fmtMesAno(mk),'Reportable',g.ced,g.nombre,t.rol,t.conc,t.prop,t.fecha,n(t.monto),t.mon,n(t.usd),n(g.tot),DD_FORMAS[t.forma]||''].map(q).join(',')))); });
+  rows.push(''); rows.push([q('Tipo SUGEF '+c.tipo+' · umbral US$'+c.umbral+' · tipo de cambio ₡'+tc+' · generado '+todayISO())].join(','));
+  dl('SICVECA '+P.lbl.replace('–','-')+'.csv','﻿'+rows.join('\n'),'text/csv'); toast('✓ Datos del período exportados'); }
+function sicSubir(pk,f){ if(!f) return; if(f.size>8*1024*1024){ toast('El archivo pesa más de 8 MB'); return; }
+  const r=new FileReader(); r.onload=()=>{ const A=sicConstAll(); A[pk]={nombre:f.name,fecha:todayISO(),size:f.size,type:f.type||'application/pdf',b64:String(r.result).split(',')[1]}; store('sic_const',JSON.stringify(A)); toast('✓ Constancia guardada'); renderCumplimiento(); }; r.readAsDataURL(f); }
+function sicVer(pk){ const K=sicConstAll()[pk]; if(!K) return; const bin=atob(K.b64), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+  const url=URL.createObjectURL(new Blob([u],{type:K.type})); const a=document.createElement('a'); a.href=url; a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000); }
+function sicQuitar(pk){ if(!confirm('¿Quitar la constancia de este período?')) return; const A=sicConstAll(); delete A[pk]; store('sic_const',JSON.stringify(A)); renderCumplimiento(); }
+function sicAlertas(){ try{ const y=new Date().getFullYear(); return [y-1,y].flatMap(sicPeriodos).filter(P=>{ const E=sicEstado(P); return E.cls!=='ok'&&!E.antes&&!(thisMonth()<=P.cierre)&&E.dias<=10; }); }catch(e){ return []; } }
+function sicHTML(){ const c=sicCfg(), tc=sicTC(), yNow=new Date().getFullYear(); if(DDV.sy==null){ const al=sicAlertas(); DDV.sy=al.length?+al[0].ms[0].slice(0,4):yNow; }
+  const y=DDV.sy, Ps=sicPeriodos(y), u=v=>fmtUSD(Math.round(v*100)/100);
+  const per=P=>{ const E=sicEstado(P), K=sicConstAll()[P.key];
+    const meses=P.ms.map(mk=>{ const fut=mk>thisMonth(), R=fut?null:sicTx(mk);
+      return `<div class="sicmes"><div class="sicmh"><b>${fmtMesAno(mk)}</b>${fut?'<em class="gce nd">Aún no</em>':R.rep.length?`<em class="gce falta">${R.rep.length} reportable${R.rep.length===1?'':'s'}</em>`:'<em class="gce ok">Omisión</em>'}</div>
+        ${R&&R.rep.length?R.rep.map(g=>`<div class="sicc"><div><b>${String(g.nombre||'Sin nombre').replace(/</g,'&lt;')}</b><small>${g.ced||'⚠ sin cédula'} · ${g.tx.map(t=>t.rol+' '+(t.mon==='USD'?u(t.monto):fmtCRC(Math.round(t.monto)))+' ('+t.prop+')').join(' · ')}</small></div><span class="num">${u(g.tot)}</span></div>`).join(''):''}
+        ${R&&R.aviso.length?`<p class="dhint sicav">⚠ No se pudo sumar: ${R.aviso.join(', ')}. Completalo para confirmar que no llega al umbral.</p>`:''}</div>`; }).join('');
+    return `<div class="section dd sicper"><div class="sicph"><div><b>${P.lbl}</b><small>Período Tipo ${c.tipo} · se presenta mes por mes</small></div><em class="gce ${E.cls}">${E.t}</em></div>
+      ${meses}
+      <div class="drow2" style="margin-top:8px"><button class="dbtn sec" onclick="sicExport('${P.key}')">Exportar datos del período</button>
+      ${K?`<button class="dbtn sec" onclick="sicVer('${P.key}')">Ver constancia</button>`:`<label class="dbtn" style="text-align:center;cursor:pointer">Adjuntar constancia de carga<input type="file" accept="application/pdf,image/*" style="display:none" onchange="sicSubir('${P.key}',this.files[0])"></label>`}</div>
+      ${K?`<p class="dhint">${String(K.nombre).replace(/</g,'&lt;')} · <a href="javascript:void 0" onclick="sicQuitar('${P.key}')">quitar</a></p>`:''}</div>`; };
+  const years=[...new Set([yNow,yNow-1].concat(DATA.filter(m=>m.tipo==='ingreso').map(m=>+m.fecha.slice(0,4))))].sort((a,b)=>b-a);
+  return `<div class="section dd">
+    <h3>SICVECA <span class="small">transacciones ≥ US$${(+c.umbral).toLocaleString('es-CR')} por cliente al mes</span></h3>
+    <div class="dmes"><select onchange="DDV.sy=+this.value;renderCumplimiento()">${years.map(x=>`<option value="${x}"${x===y?' selected':''}>${x}</option>`).join('')}</select></div>
+    <p class="dhint" style="margin-top:6px">Cada mes la app suma por cédula lo que cada cliente pagó o recibió en tus operaciones (precio de ventas; canon y depósito al firmar alquileres${c.canones?'; cánones mensuales':''}), en dólares. Los que llegan a US$${(+c.umbral).toLocaleString('es-CR')} se reportan; un mes sin ninguno se presenta como <b>Omisión</b>.</p>
+  </div>
+  ${Ps.slice().reverse().filter(P=>P.ms[0]<=thisMonth()).map(per).join('')||'<div class="section dd"><div class="empty">Todavía no empezó ningún período de este año.</div></div>'}
+  <div class="section dd">
+    <details class="dcfg" style="margin-top:0;border-top:none;padding-top:0"><summary>Configuración SICVECA</summary>
+      <div class="dform">
+        <div class="drow2"><label>Tipo SUGEF<select onchange="sicSet('tipo',this.value)">${[1,2,3].map(t=>`<option value="${t}"${c.tipo===t?' selected':''}>Tipo ${t} · cada ${SIC_LEN[t]} meses</option>`).join('')}</select></label>
+        <label>Umbral (US$)<input class="num" inputmode="decimal" value="${c.umbral}" onchange="sicSet('umbral',this.value)"></label></div>
+        <div class="drow2"><label>Tipo de cambio (₡ por US$)<input class="num" inputmode="decimal" value="${c.tc||''}" placeholder="${+SET.tc||''}" onchange="sicSet('tc',this.value)"></label>
+        <label>Vence el día (del mes siguiente al cierre)<input class="num" inputmode="decimal" value="${c.vence}" onchange="sicSet('vence',this.value)"></label></div>
+        <div class="drow2"><label>Meses de depósito al firmar un alquiler<input class="num" inputmode="decimal" value="${c.dep}" onchange="sicSet('dep',this.value)"></label>
+        <label>Controlar desde (mes)<input type="month" value="${c.desde}" onchange="sicCfg().desde=this.value||sicCfg().desde;persist();renderCumplimiento()"></label></div>
+        <div class="drow2"><label>¿Cánones mensuales?<select onchange="sicSet('canones',this.value==='si')"><option value="no"${c.canones?'':' selected'}>No: solo la firma</option><option value="si"${c.canones?' selected':''}>Sí: todos los meses del contrato</option></select></label><span></span></div>
+      </div>
+      <p class="dhint">Activá «cánones mensuales» solo si los pagos mensuales del inquilino pasan por vos. Confirmá el día de vencimiento con tu calendario de la SUGEF. La constancia de carga queda guardada solo en tus dispositivos y en tus respaldos; conservala 10 años.</p>
+    </details>
+  </div>`; }
 function renderCumplimiento(){
   const c=ddCfg(); const yNow=new Date().getFullYear(); if(DDV.y==null) DDV.y=yNow;
   const ops=ddOps(DDV.y==='todos'?null:DDV.y);
@@ -3683,7 +3773,9 @@ function renderCumplimiento(){
     return `<div class="ddrow${DDV.sel===m.id?' on':''}" onclick="ddSel(${m.id})"><div><b>${m.propiedad}</b><small>${fmtFecha(m.fecha)} · ${m.categoria}${(()=>{const n=ddOf(m).cli.nombre; return n?' · '+n:'';})()}</small></div><div class="ddtags"><span class="ddst ${e}">${stl[e]}</span>${R?`<span class="ddst r${R.lvl}">Riesgo ${R.txt.toLowerCase()}</span>`:''}</div></div>`; };
   const fb=(k,n,l)=>`<div class="stat statf${DDV.f===k?' on':''}" onclick="DDV.f=DDV.f==='${k}'?'todas':'${k}';renderCumplimiento()"><div class="sv num">${n}</div><div class="sk">${l}</div></div>`;
   const ed=DDV.sel?DATA.find(x=>x.id===DDV.sel):null;
-  document.getElementById('view').innerHTML=`
+  const tabs=`<div class="cmtabs"><button class="${DDV.tab==='sic'?'':'on'}" onclick="DDV.tab='dd';renderCumplimiento()">Debida diligencia</button><button class="${DDV.tab==='sic'?'on':''}" onclick="DDV.tab='sic';renderCumplimiento()">SICVECA${(()=>{ const n=sicAlertas().length; return n?' <i class="cmdot"></i>':''; })()}</button></div>`;
+  if(DDV.tab==='sic'){ document.getElementById('view').innerHTML=tabs+sicHTML(); return; }
+  document.getElementById('view').innerHTML=tabs+`
   <div class="section dd">
     <h3>Debida diligencia <span class="small">APNFD · Ley 7786, art. 15 bis</span></h3>
     <div class="dmes"><select onchange="DDV.y=this.value==='todos'?'todos':+this.value;DDV.sel=null;renderCumplimiento()">${['todos'].concat(years).map(y=>`<option value="${y}"${String(DDV.y)===String(y)?' selected':''}>${y==='todos'?'Todos los años':y}</option>`).join('')}</select><small>${ops.length} ${ops.length===1?'operación':'operaciones'}${c.alq?' (ventas y alquileres)':' de venta'}</small></div>
@@ -3856,6 +3948,8 @@ function pendItems(){
     DATA.filter(m=>m.tipo==='ingreso'&&m.cobro!=='pend'&&!m.virt&&m.fecha>=desde&&!H[m.id]&&(+m.monto||0)>0).forEach(m=>add('rep:'+m.id,2,'⇄','Registrá el reparto: '+(m.propiedad||m.categoria),'Cobrada el '+fmtFecha(m.fecha)+' · aún no está en tus saldos','Repartir',"DIST.mk='"+m.fecha.slice(0,7)+"';DIST.sel='"+m.id+"';go('cuentas')")); }
   // cumplimiento: expedientes de venta del año sin completar
   try{ const y=new Date().getFullYear(); const inc=ddOps(y).filter(m=>ddEstado(m)!=='ok'); if(inc.length) add('dd:'+y+':'+inc.length,2,'§','Cumplimiento: '+inc.length+' '+(inc.length===1?'expediente pendiente':'expedientes pendientes'),'Operaciones de '+y+' sin debida diligencia completa','Revisar',"go('cumplimiento')"); }catch(e){}
+  // SICVECA: 10 días antes del vencimiento, o vencido
+  try{ sicAlertas().forEach(P=>{ const E=sicEstado(P); add('sic:'+P.key,E.dias<0?0:1,'§','SICVECA '+P.lbl+(E.dias<0?': vencido':': vence pronto'),E.t+' · presentá cada mes (o la omisión) y adjuntá la constancia','Abrir',"DDV.tab='sic';DDV.sy="+P.ms[0].slice(0,4)+";go('cumplimiento')"); }); }catch(e){}
   const P=pendCfg();
   return out.filter(x=>!P.ign[x.key]&&!(P.snooze[x.key]&&P.snooze[x.key]>hoy)).sort((a,b)=>a.pr-b.pr);
 }
@@ -5398,7 +5492,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if((await passHash(a))!==(SET.passH||PASS_H0)){ toast('La clave actual no coincide'); return; }
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.08-j';
+const APP_VER='2026.12.10-a';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -5703,20 +5797,7 @@ function renderAlquileres(keepFocus){
      ${rentStatBtn('aviso',aviso.length,'En aviso','#B5651D')}
      ${rentStatBtn('can',can.length,'Cancelados','var(--gasto)')}
    </div>
-   <div class="section">
-    <div class="mh2"><span>·</span> Reparto con gastos fijos y reservas</div>
-    <ul class="mul">
-      <li>En Más → Cuentas, el reparto de cada comisión toma los <b>gastos fijos de la pantalla de Forecast</b>: contador, internet, CCSS (hasta agosto 2027), las provisiones de SUGEF, EEFF y firma digital, y tu salario. Si cambiás un monto en Forecast, el reparto se ajusta solo.</li>
-      <li><b>Orden en que cada comisión cubre el mes:</b> colegas y referidos → IVA y renta → fondo de emergencia/ahorro → <b>contador y provisiones</b> (a Promérica · Gastos contabilidad) → <b>operación</b>: internet, CCSS y otros gastos (a Promérica · MH Finance ₡) → <b>tu salario</b> (a Promérica · Mario H ₡) → lo que sobra queda como colchón.</li>
-      <li><b>Gastos fijos del mes y reservas:</b> la tabla muestra cuánto necesitás cada mes y en qué cuenta va cada gasto. Para lo que no se paga cada mes (canon SUGEF, EEFF, firma digital) apartás una cuota mensual y la app te dice cuánto deberías tener apartado hoy y cuándo es el próximo pago.</li>
-      <li><b>Fondo de emergencia:</b> 6 meses de lo que necesitás cada mes (gastos fijos + otros gastos + tu salario), mitad en colones y mitad en dólares. La tarjeta muestra cuántos meses te cubre sin ningún cierre.</li>
-      <li>En «Ajustes del reparto» podés poner otro monto para operación, contador y provisiones o salario; si los dejás vacíos, se toman de Forecast.</li>
-          <li><b>Tu guía de cuentas</b> (arriba en Más → Cuentas): cada cuenta muestra su <b>saldo</b>, su <b>meta</b> y un estado: <b>✓ Bien</b>, <b>Falta</b> o <b>Sobra</b>. Metas: Gastos contabilidad = contador del mes + IVA del mes + provisiones apartadas a la fecha + la parte en colones de la reserva de renta e impuesto de jurídica (montos de Forecast); MH Finance $ = la parte en dólares de esa reserva; MH Finance ₡ = un mes de operación; Mario H = tu salario del mes; Multimoney ₡ (1) y BAC $ = cada uno la mitad del fondo de emergencia; Multimoney $ (1) = colchón de 2 meses de lo que necesitás. Las cuentas de ahorro no tienen tope.</li>
-      <li><b>Saldo:</b> tocá «Poner saldo» y escribí lo que ves en el banco. Desde ahí la app suma los repartos que registrás con «Ya lo hice». Cuando no coincida con el banco (gastos con tarjeta, intereses), tocá «Actualizar saldo». Lo ideal: una vez al mes, el día 1.</li>
-      <li><b>💵 Mantener en dólares:</b> si el tipo de cambio está bajo, activá esta casilla arriba de la guía. El reparto y la guía solo te piden vender lo que vas a pagar en colones ese mes (contador, IVA, operación y salario). La reserva de renta y las provisiones se quedan en Promérica · MH Finance $, y el fondo de emergencia completo en BAC $. Cuando el tipo de cambio mejore, la desactivás y vuelve a mitad colones, mitad dólares.</li>
-      <li><b>Qué hacer ahora:</b> la app usa el colchón (Multimoney $ (1)) para llenar lo que falta del mes, en este orden: Gastos contabilidad → MH Finance $ → MH Finance ₡ → Mario H. El fondo de emergencia solo se llena con lo que el colchón tenga por encima de sus 2 meses; si no, se va llenando con el ahorro de cada comisión. Operación y salario se calculan por lo que queda del mes (el día 1 es el mes completo). En enero, febrero y marzo, la meta de Gastos contabilidad incluye la renta del año anterior, que se paga en marzo; y hasta el 15 de cada mes, el IVA del mes anterior. Si el colchón pasa de 2 meses, te sugiere pasar el excedente al ahorro de largo plazo.</li>
-</ul>
-  </div>
+   
   <div class="section">
      <h3>Alquileres <span class="small">contratos y estado</span></h3>
      <p style="font-size:12.5px;color:var(--muted);margin:-4px 0 8px;line-height:1.5">Comisiones por alquiler con el detalle de su contrato. Tocá una tarjeta para editar fechas, día de pago o estado (vigente / cancelado).</p>
@@ -6532,6 +6613,19 @@ function renderManual(){
     </ul>
     <div class="mtip">La app no mueve dinero: solo anota lo que vos hacés en el banco. Es una guía de organización, no asesoría financiera ni tributaria.</div>
 
+    <p><b>Reparto con gastos fijos, guía de cuentas y reservas</b></p>
+    <ul class="mul">
+      <li>En Más → Cuentas, el reparto de cada comisión toma los <b>gastos fijos de la pantalla de Forecast</b>: contador, internet, CCSS (hasta agosto 2027), las provisiones de SUGEF, EEFF y firma digital, y tu salario. Si cambiás un monto en Forecast, el reparto se ajusta solo.</li>
+      <li><b>Orden en que cada comisión cubre el mes:</b> colegas y referidos → IVA y renta → fondo de emergencia/ahorro → <b>contador y provisiones</b> (a Promérica · Gastos contabilidad) → <b>operación</b>: internet, CCSS y otros gastos (a Promérica · MH Finance ₡) → <b>tu salario</b> (a Promérica · Mario H ₡) → lo que sobra queda como colchón.</li>
+      <li><b>Gastos fijos del mes y reservas:</b> la tabla muestra cuánto necesitás cada mes y en qué cuenta va cada gasto. Para lo que no se paga cada mes (canon SUGEF, EEFF, firma digital) apartás una cuota mensual y la app te dice cuánto deberías tener apartado hoy y cuándo es el próximo pago.</li>
+      <li><b>Fondo de emergencia:</b> 6 meses de lo que necesitás cada mes (gastos fijos + otros gastos + tu salario), mitad en colones y mitad en dólares. La tarjeta muestra cuántos meses te cubre sin ningún cierre.</li>
+      <li>En «Ajustes del reparto» podés poner otro monto para operación, contador y provisiones o salario; si los dejás vacíos, se toman de Forecast.</li>
+          <li><b>Tu guía de cuentas</b> (arriba en Más → Cuentas): cada cuenta muestra su <b>saldo</b>, su <b>meta</b> y un estado: <b>✓ Bien</b>, <b>Falta</b> o <b>Sobra</b>. Metas: Gastos contabilidad = contador del mes + IVA del mes + provisiones apartadas a la fecha + la parte en colones de la reserva de renta e impuesto de jurídica (montos de Forecast); MH Finance $ = la parte en dólares de esa reserva; MH Finance ₡ = un mes de operación; Mario H = tu salario del mes; Multimoney ₡ (1) y BAC $ = cada uno la mitad del fondo de emergencia; Multimoney $ (1) = colchón de 2 meses de lo que necesitás. Las cuentas de ahorro no tienen tope.</li>
+      <li><b>Saldo:</b> tocá «Poner saldo» y escribí lo que ves en el banco. Desde ahí la app suma los repartos que registrás con «Ya lo hice». Cuando no coincida con el banco (gastos con tarjeta, intereses), tocá «Actualizar saldo». Lo ideal: una vez al mes, el día 1.</li>
+      <li><b>💵 Mantener en dólares:</b> si el tipo de cambio está bajo, activá esta casilla arriba de la guía. El reparto y la guía solo te piden vender lo que vas a pagar en colones ese mes (contador, IVA, operación y salario). La reserva de renta y las provisiones se quedan en Promérica · MH Finance $, y el fondo de emergencia completo en BAC $. Cuando el tipo de cambio mejore, la desactivás y vuelve a mitad colones, mitad dólares.</li>
+      <li><b>Qué hacer ahora:</b> la app usa el colchón (Multimoney $ (1)) para llenar lo que falta del mes, en este orden: Gastos contabilidad → MH Finance $ → MH Finance ₡ → Mario H. El fondo de emergencia solo se llena con lo que el colchón tenga por encima de sus 2 meses; si no, se va llenando con el ahorro de cada comisión. Operación y salario se calculan por lo que queda del mes (el día 1 es el mes completo). En enero, febrero y marzo, la meta de Gastos contabilidad incluye la renta del año anterior, que se paga en marzo; y hasta el 15 de cada mes, el IVA del mes anterior. Si el colchón pasa de 2 meses, te sugiere pasar el excedente al ahorro de largo plazo.</li>
+</ul>
+
     <div class="mh2"><span>10.4</span> Cumplimiento APNFD (Más → Cumplimiento)</div>
     <p>Expediente de debida diligencia por cada operación de compraventa en la que intervenís (y, si lo activás en Ajustes de cumplimiento, también por alquiler).</p>
     <ul class="mul">
@@ -6565,6 +6659,17 @@ function renderManual(){
     </ul>
     <p><b>Mi manual de cumplimiento:</b> en Más → Cumplimiento podés subir el PDF de tu manual vigente (botón «Subir manual»). Queda guardado solo en tus dispositivos y viaja en el respaldo .json, así lo tenés en todos al restaurar. No se publica en GitHub. Desde ahí lo abrís, lo compartís (por ejemplo para mandarlo a la SUGEF o a tu contador) o lo reemplazás cuando aprobés una versión nueva.</p>
     <div class="mtip"><b>Documentos:</b> no se suben a la app. Guardalos en una carpeta cifrada (por ejemplo iCloud Drive con la Protección de datos avanzada activada), una carpeta por operación, y en el expediente marcá la casilla correspondiente. Así, si la SUGEF te lo pide, sabés dónde está cada cosa sin que los datos sensibles de tus clientes viajen en los respaldos. Conservalos 10 años (manual, sección 8).</div>
+
+<p><b>Reporte SICVECA</b> (Más → Cumplimiento → pestaña <b>SICVECA</b>):</p>
+    <div class="mtip"><b>7.1 Reporte SICVECA.</b> La empresa no acepta efectivo, pero reporta a la SUGEF por SICVECA las transacciones en efectivo u otros medios de pago (incluidas transferencias) de un mismo cliente, únicas o sumadas en un mes calendario, iguales o mayores a US$10,000, en las operaciones en que interviene. Se presenta cada 2, 3 o 4 meses según el Tipo asignado (1, 2 o 3), mes por mes; si un mes no tiene transacciones reportables, se presenta como omisión. La app hace el cálculo mensual y se conserva la constancia de carga por 10 años (Acuerdo SUGEF 13-19 art. 22; Circular SGF-3341-2021).</div>
+    <ul class="mul">
+      <li><b>Cálculo mensual:</b> cada mes la app suma por cédula lo que cada cliente pagó o recibió en tus operaciones (ventas y alquileres propios o compartidos; no las de colega), convertido a dólares: en ventas, el precio (lo pagó el comprador y lo recibió el vendedor); en alquileres, el canon del primer mes más el depósito al firmar (lo pagó el inquilino y lo recibió el propietario) y, si lo activás, los cánones de cada mes. Marca a quien llega al umbral.</li>
+      <li><b>Pantalla por período:</b> Tipo 1 = cada 2 meses, Tipo 2 = cada 3, Tipo 3 = cada 4. Cada período muestra sus meses, mes por mes, con los clientes reportables o <b>Omisión</b> si no hubo ninguno. Los datos salen del expediente de cada operación (partes, cédulas, precio) y del contrato (canon); si falta una cédula o un precio, la app te avisa en ese mes.</li>
+      <li><b>Vencimiento:</b> el día que configurés del mes siguiente al cierre del período (10 por defecto; confirmalo con tu calendario SUGEF). Desde 10 días antes aparece en Pendientes y con un punto en la pestaña SICVECA, hasta que adjuntés la constancia. Los períodos anteriores a «Controlar desde» (por defecto, el período en curso cuando empezaste a usar SICVECA en la app) se pueden revisar y exportar, pero no generan alertas.</li>
+      <li><b>Exportar datos del período:</b> descarga un archivo CSV (se abre en Excel o Numbers) con cada mes, cédula, nombre, rol, concepto, propiedad, fecha, monto, moneda y monto en US$, o «Omisión», para cargarlo en SICVECA.</li>
+      <li><b>Constancia de carga:</b> al presentar, adjuntá la constancia (PDF o captura). Queda guardada solo en tus dispositivos y viaja en tu respaldo; el período queda marcado como cargado.</li>
+      <li><b>Configuración:</b> Tipo SUGEF (1, 2 o 3), umbral (US$10 000), tipo de cambio para convertir colones, día de vencimiento, meses de depósito y si se incluyen los cánones mensuales. Todo editable.</li>
+    </ul>
 
 <div class="mh2"><span>10.5</span> Cierre de año y arranque (Más → Cierre de año)</div>
     <p>Para cerrar el año y preparar el siguiente. Con ‹ › elegís el año (en enero y febrero arranca en el año anterior).</p>
@@ -8640,7 +8745,7 @@ function exportJSON(){
   const dev=devName(), name='MH Gestion '+stamp+' '+dev+'.json';
   SET.lastBackup=now.toISOString().slice(0,10); SET.lastBackupAt=now.toISOString(); SET.lastBackupDev=dev;
   const payload={data:DATA,set:SET,pipe:PIPE,lost:LOST,citas:CITAS,coach:COACH,mkt:MKT};
-  { const mm=load('cump_manual'); if(mm) payload.manual=mm; }
+  { const mm=load('cump_manual'); if(mm) payload.manual=mm; const sc=load('sic_const'); if(sc&&sc.length>4) payload.sicConst=sc; }
   payload.meta={app:'MH Gestión',exportedAt:now.toISOString(),device:dev,counts:bkCounts(payload)};
   const content=JSON.stringify(payload,null,2);
   const done=()=>{ persist(); toast('✓ Respaldo listo'); if(CURRENT==='ajustes') render(); };
@@ -8674,7 +8779,7 @@ function importJSON(e){
   };
   r.readAsText(f);
 }
-function applyBackup(o){ if(typeof o.manual==='string'&&o.manual.length>100) store('cump_manual',o.manual); DATA=o.data; if(o.set) SET=o.set; if(Array.isArray(o.pipe))PIPE=o.pipe; if(Array.isArray(o.lost))LOST=o.lost; if(Array.isArray(o.citas))CITAS=o.citas; if(Array.isArray(o.coach))COACH=o.coach; if(o.mkt&&typeof o.mkt==='object'&&!Array.isArray(o.mkt))MKT=o.mkt; persist(); render(); }
+function applyBackup(o){ if(typeof o.manual==='string'&&o.manual.length>100) store('cump_manual',o.manual); if(typeof o.sicConst==='string'&&o.sicConst.length>4) store('sic_const',o.sicConst); DATA=o.data; if(o.set) SET=o.set; if(Array.isArray(o.pipe))PIPE=o.pipe; if(Array.isArray(o.lost))LOST=o.lost; if(Array.isArray(o.citas))CITAS=o.citas; if(Array.isArray(o.coach))COACH=o.coach; if(o.mkt&&typeof o.mkt==='object'&&!Array.isArray(o.mkt))MKT=o.mkt; persist(); render(); }
 function undoInfo(){ try{ const u=JSON.parse(load('mh_undo_restore')||'null'); if(!u||!u.at) return null; if((Date.now()-new Date(u.at))/864e5>7) return null; return u; }catch(e){ return null; } }
 function undoRestore(){ const u=undoInfo(); if(!u) return; if(!confirm('¿Volver a los datos que tenías antes de restaurar (copia del '+fmtFecha(u.at.slice(0,10))+')?')) return; applyBackup(u.payload); try{ store('mh_undo_restore',''); }catch(e){} toast('✓ Restauración deshecha'); }
 
