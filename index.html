@@ -1524,6 +1524,7 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
 .cmtabs{display:flex;gap:6px;margin:0 0 12px}.cmtabs button{flex:1;border:1px solid var(--line,rgba(127,127,127,.3));background:transparent;color:inherit;border-radius:999px;padding:8px 10px;font-weight:600;font-size:13px;cursor:pointer}.cmtabs button.on{background:var(--tint,#C99A33);border-color:transparent;color:#fff}.cmdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#D4775F;margin-left:4px;vertical-align:middle}
 .sicper{margin:0 0 14px;padding:14px;border-radius:16px;background:var(--card,rgba(127,127,127,.06));border:1px solid var(--line,rgba(127,127,127,.2))}.sicph{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:8px}.sicph small{display:block;font-size:11px;color:var(--muted)}
 .sicmes{padding:8px 0;border-top:1px solid var(--sep,rgba(127,127,127,.18))}.sicmh{display:flex;justify-content:space-between;align-items:center}.sicc{display:flex;justify-content:space-between;gap:10px;padding:6px 0 0 10px}.sicc small{display:block;font-size:11px;color:var(--muted);line-height:1.35}.sicc .num{font-weight:700;white-space:nowrap}.sicav{margin:4px 0 0}.gce.nd{background:rgba(127,127,127,.15)}
+.cumcal,.cumhab{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--sep,rgba(127,127,127,.18))}.cumcal small,.cumhab small{display:block;font-size:11px;color:var(--muted);line-height:1.35}.cumcal em,.cumhab em{flex:0 0 auto;white-space:nowrap}.cumbt{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:11px}.cumrv{padding:8px 10px;border-radius:12px;background:rgba(201,154,51,.08);margin:0 0 8px}.ddhab{font-size:12px;margin:6px 0 0;color:var(--muted)}.ddck2{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
 </style>
 </head>
 <body>
@@ -3482,7 +3483,7 @@ function ddOf(m){ // vista combinada: lo automático + lo que escribiste (lo tuy
   return d;
 }
 function ddUSD(n,mon,m){ return mon==='USD'?+n||0:(+n||0)/((m&&m.tc)||SET.tc||1); }
-/* Matriz de riesgo según el Manual de Cumplimiento MC-MHF v1.2, sección 5.3 (solo compradores y arrendatarios):
+/* Matriz de riesgo según el Manual de Cumplimiento MC-MHF v1.4, sección 5.3 (solo compradores y arrendatarios):
    5 factores con puntaje 1 (bajo) a 3 (alto); promedio: 1,0–1,5 bajo · 1,6–2,2 medio · 2,3–3,0 alto (sección 5.4).
    Criterios determinantes (PEP, coincidencia en listas, criptoactivos, fondos de jurisdicción no cooperante/GAFI, sociedad sin beneficiario final):
    el caso queda en ALTO aunque el promedio sea menor, porque exigen debida diligencia reforzada (secciones 5.3.1, 5.3.2 y 5.8).
@@ -3509,9 +3510,14 @@ function ddFactores(m){
   const CR=/costa ?rica|costarricense|^cr$/i;
   // 5.3.1 Perfil del cliente
   if(cli.pep==='si') det.push('El cliente es PEP: debida diligencia reforzada');
+  if(cli.pep==='fam') det.push('El cliente es familiar o allegado de una PEP: debida diligencia reforzada');
+  const pjExt=cli.tipo==='jur'&&(cli.pjExt||(cli.pais&&!ddIsCR(cli.pais)));
+  if(pjExt) det.push('Persona jurídica extranjera (art. 16): debida diligencia reforzada');
+  if(cli.gafi) det.push('Cliente vinculado a jurisdicción de alto riesgo GAFI');
   if(cli.tipo==='jur'){
     const benef=d.docs.benef||String(cli.benef||'').trim();
     if(!benef){ set('perfil',3,'Persona jurídica sin beneficiario final identificado'); det.push('Sociedad sin beneficiario final identificado'); }
+    else if(pjExt) set('perfil',3,'Persona jurídica extranjera');
     else if(cli.estr==='compleja'||cli.cambios) set('perfil',3,cli.cambios?'Sociedad con cambios frecuentes de socios o representantes':'Persona jurídica de estructura compleja');
     else if(cli.estr==='simple') set('perfil',2,'Persona jurídica de estructura simple');
     else set('perfil',null,'Falta indicar la estructura de la sociedad');
@@ -3528,7 +3534,7 @@ function ddFactores(m){
       else if(p==='nodem') set('perfil',3,'Ingresos no demostrables o inconsistentes');
       else set('perfil',null,'Falta indicar la actividad del cliente'); }
   }
-  if(cli.pep==='si'&&F.perfil) F.perfil={s:3,why:'Persona expuesta políticamente (PEP)',auto:''};
+  if(ddPepOn(cli.pep)&&F.perfil) F.perfil={s:3,why:cli.pep==='fam'?'Familiar o allegado de una PEP':'Persona expuesta políticamente (PEP)',auto:''};
   // 5.3.2 Origen y trazabilidad de los fondos
   const ef=ddUSD(d.efectivo,'USD'); const forma=d.forma||'';
   if(forma==='cripto'){ set('fondos',3,'Pago con criptoactivos'); det.push('Pago con criptoactivos (el manual no los acepta)'); }
@@ -3568,6 +3574,7 @@ function ddFactores(m){
     set('zona',z==='gam'?1:z==='region'?2:3,{gam:'Gran Área Metropolitana',region:'Otra región del país',alta:'Zona de mayor exposición (fronteriza, Limón o costa turística del Pacífico)'}[z],au); }
   // 5.8 Listas de sanciones
   if(d.listas==='coinc') det.push('Coincidencia en listas de sanciones: no continuar la operación y comunicar a la UIF');
+  { const al=DD_ALERTAS.filter(([k])=>d.al&&d.al[k]); if(al.length) det.push('Señal de alerta marcada ('+al.length+'): debida diligencia reforzada y estudio de operación inusual'); }
   if(d.listasCon==='coinc') det.push('El propietario aparece en listas de sanciones: no continuar y comunicar a la UIF');
   return {F,det,alert};
 }
@@ -3580,8 +3587,9 @@ function ddRiesgo(m){
   if(det.length) lvl=2;
   const r=[]; det.forEach(x=>r.push(x)); alert.forEach(x=>r.push(x));
   DD_FAC.forEach(([k,n])=>{ const f=F[k]; if(f&&f.s>=2) r.push(n+': '+f.why); });
-  let man=false; if(d.riesgoMan){ lvl={bajo:0,medio:1,alto:2}[d.riesgoMan]; man=true; r.push('Nivel ajustado a mano (ver notas)'); }
-  return {lvl,txt:['Bajo','Medio','Alto'][lvl]+(prelim&&!man?' (preliminar)':''),r,F,prom,prelim,det,alert,man};
+  let man=false; if(d.riesgoMan){ lvl={bajo:0,medio:1,alto:2}[d.riesgoMan]; man=true; r.push('Nivel ajustado a mano'+(d.ajusteJust?': '+d.ajusteJust:' (falta la justificación escrita)')); }
+  const bloq=d.listas==='coinc'||d.listasCon==='coinc';
+  return {lvl,txt:['Bajo','Medio','Alto'][lvl]+(prelim&&!man?' (preliminar)':''),r,F,prom,prelim,det,alert,man,bloq};
 }
 function ddMatrizHTML(m){
   const R=ddRiesgo(m), col=s=>['#15805A','#B98A2F','#B85138'][s-1];
@@ -3598,31 +3606,58 @@ function ddFaltan(m){
   if(!d.con.nombre) f.push('nombre del propietario');
   if(!d.docs.registral) f.push('verificación registral del propietario'); if(!d.docs.listasCon) f.push('propietario en listas');
   const R=ddRiesgo(m); DD_FAC.forEach(([k,n])=>{ if(!R.F[k]||!R.F[k].s) f.push((R.F[k]&&R.F[k].why||n).replace(/^Falta (indicar )?/,'').replace(/^el |^la |^de /,'')); });
+  if(ddV14(m)) f.push(...ddFaltan14(m,R));
   return f;
 }
-function ddEstado(m){ if(!m.dd) return 'sin'; return ddFaltan(m).length?'inc':'ok'; }
+// Requisitos nuevos del Manual v1.4: solo en operaciones desde su aprobación (SET.cum.v14)
+function ddFaltan14(m,R){ const d=ddOf(m), f=[], C=ddCatProp(m), con=d.con||{}, cli=d.cli||{};
+  if(!con.id) f.push('identificación del propietario'); if(!con.nac) f.push('nacionalidad del propietario'); if(!con.pep) f.push('declaración PEP del propietario');
+  if(!con.nacF) f.push(con.tipo==='jur'?'constitución del propietario':'fecha y lugar de nacimiento del propietario'); if(!con.dom) f.push('domicilio del propietario');
+  if(cli.tipo==='jur'&&!cli.pais) f.push('país de constitución del cliente'); if(con.tipo==='jur'&&!con.pais) f.push('país de constitución del propietario');
+  if(cli.tipo==='jur'&&String(cli.benef||'').trim()&&!cli.benefPep) f.push('condición PEP del beneficiario final');
+  if(!d.listasF) f.push('fecha de la consulta en listas del cliente'); if(!d.listasConF) f.push('fecha de la consulta en listas del propietario');
+  if((d.listasF||d.listasConF)&&!String(d.listasDonde||'').trim()) f.push('dónde guardaste las capturas de listas');
+  if(R.lvl===1&&!(d.vFondos&&d.vCapac)) f.push('verificación adicional de fondos y capacidad económica (riesgo medio)');
+  if(R.lvl===2&&!(d.refOrigen&&d.refPatr)) f.push('debida diligencia reforzada: origen de fondos y de patrimonio');
+  if(C.lvl===2&&ddPepOn(con.pep)&&!d.refAdq) f.push('cómo adquirió el inmueble el propietario PEP');
+  if((R.lvl===2||C.lvl===2)&&!d.aprobRL) f.push('aprobación escrita del representante legal');
+  const pjx=p=>p.tipo==='jur'&&(p.pjExt||(p.pais&&!ddIsCR(p.pais)));
+  if((pjx(cli)||pjx(con))&&!(d.pjApost&&d.pjRep&&d.pjListas&&String(d.pjProp||'').trim())) f.push('documentos de la persona jurídica extranjera');
+  if(d.riesgoMan&&!String(d.ajusteJust||'').trim()) f.push('justificación del ajuste manual del nivel');
+  if(d.catMan&&!String(d.catJust||'').trim()) f.push('justificación del ajuste de la categoría del propietario');
+  const al=Object.values(d.al||{}).some(Boolean), e=d.est||{};
+  if(al&&!(e.concl&&e.f)) f.push('estudio de operación inusual'); if(al&&e.concl==='sosp'&&!(e.uifF&&e.acuse)) f.push('reporte a la UIF (fecha y acuse)');
+  return f;
+}
+function ddEstado(m){ if(!m.dd) return 'sin'; if(ddRiesgo(m).bloq) return 'bloq'; return ddFaltan(m).length?'inc':'ok'; }
 function ddSel(id){ DDV.sel=(DDV.sel===id)?null:id; renderCumplimiento(); if(DDV.sel){ setTimeout(()=>{ const e=document.getElementById('dded'); if(e) e.scrollIntoView({behavior:'smooth',block:'start'}); },60); } }
 function ddSet(id,path,val){ const m=DATA.find(x=>x.id===id); if(!m) return; const d=m.dd||(m.dd={});
   const p=path.split('.'); let o=d; for(let i=0;i<p.length-1;i++){ o[p[i]]=o[p[i]]||{}; o=o[p[i]]; } o[p[p.length-1]]=val; d.f=todayISO(); persist(); }
 function ddSetR(id,path,val){ ddSet(id,path,val); renderCumplimiento(); }
 function ddCfgSet(k,v){ const c=ddCfg(); c[k]=k==='umbral'?(distNum(v)||10000):v; persist(); renderCumplimiento(); }
 function ddEditorHTML(m){
-  const d=ddOf(m); const mm=m; const R=ddRiesgo(mm), fal=ddFaltan(mm), c=ddCfg(), id=m.id;
+  const d=ddOf(m); const mm=m; const R=ddRiesgo(mm), fal=ddFaltan(mm), c=ddCfg(), id=m.id, v14=ddV14(m), CP=ddCatProp(m);
   const auto=path=>{ const s=d._src[path]; return s?`<em class="ddauto">${/^(contrato|detalle)/.test(s)?'del '+s:/^(ficha|cita)/.test(s)?'de la '+s:s}</em>`:''; };
   const inp=(path,val,ph,t)=>auto(path)+`<input ${t?`type="${t}"`:''} value="${String(val==null?'':val).replace(/"/g,'&quot;')}" placeholder="${ph||''}" onchange="ddSet(${id},'${path}',this.value)">`;
   const sel=(path,val,opts,re)=>auto(path)+`<select onchange="${re?'ddSetR':'ddSet'}(${id},'${path}',this.value)">${opts.map(o=>`<option value="${o[0]}"${String(val||'')===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>`;
   const persona=(k,tit)=>{ const p=d[k]; return `<div class="ddblk"><div class="ddbt">${tit}</div>
     <div class="drow2"><label>Nombre o razón social${inp(k+'.nombre',p.nombre,'')}</label><label>Tipo${sel(k+'.tipo',p.tipo,[['fis','Persona física'],['jur','Persona jurídica']],true)}</label></div>
     <div class="drow2"><label>Identificación (cédula, DIMEX, pasaporte, cédula jurídica)${inp(k+'.id',p.id,'')}</label><label>Nacionalidad${inp(k+'.nac',p.nac,'Costa Rica',null)}</label></div>
-    ${k==='cli'?(p.tipo==='jur'?`<div class="drow2"><label>Fecha y lugar de constitución${inp(k+'.nacF',p.nacF,'ej. 12/03/2015, San José')}</label><label>Domicilio${inp(k+'.dom',p.dom,'')}</label></div>`:`<div class="drow2"><label>Fecha y lugar de nacimiento${inp(k+'.nacF',p.nacF,'ej. 17/10/1984, San José')}</label><label>Domicilio${inp(k+'.dom',p.dom,'provincia, cantón, distrito')}</label></div>`):''}
-    ${k==='cli'?`<div class="drow2"><label>Actividad u ocupación${inp(k+'.ocup',p.ocup,'')}</label><label>¿Es PEP? (lo declara el cliente)${sel(k+'.pep',p.pep,[['','— sin revisar'],['no','No'],['si','Sí']],true)}</label></div>`:'<p class="dhint" style="margin:2px 0 0">Al propietario no se le hace perfil financiero (manual, sección 5.2): basta identificarlo, verificar en el Registro que es el dueño y revisarlo en listas.</p>'}
-    ${p.tipo==='jur'?`<label>Beneficiario final (persona física dueña o que controla la sociedad)${inp(k+'.benef',p.benef,d._rep[k]?'¿'+d._rep[k]+'? (representante según el contrato: confirmá)':'Nombre y cédula')}</label>`:''}
+    ${(k==='cli'||v14)?(p.tipo==='jur'?`<div class="drow2"><label>Fecha y lugar de constitución${inp(k+'.nacF',p.nacF,'ej. 12/03/2015, San José')}</label><label>Domicilio${inp(k+'.dom',p.dom,'')}</label></div>`:`<div class="drow2"><label>Fecha y lugar de nacimiento${inp(k+'.nacF',p.nacF,'ej. 17/10/1984, San José')}</label><label>Domicilio${inp(k+'.dom',p.dom,'provincia, cantón, distrito')}</label></div>`):''}
+    <div class="drow2"><label>Actividad u ocupación${inp(k+'.ocup',p.ocup,'')}</label><label>¿Es PEP? (lo declara ${k==='cli'?'el cliente':'el propietario'})${sel(k+'.pep',p.pep,[['','— sin revisar'],['no','No'],['si','Sí, es PEP'],['fam','Familiar o allegado de una PEP']],true)}</label></div>
+    ${p.tipo==='jur'?`<div class="drow2"><label>País de constitución${inp(k+'.pais',p.pais,'Costa Rica')}</label><label class="dck" style="align-self:end"><input type="checkbox" ${p.pjExt?'checked':''} onchange="ddSetR(${id},'${k}.pjExt',this.checked)"> Persona jurídica extranjera</label></div>
+      <div class="drow2"><label>Beneficiario final (persona física dueña o que controla la sociedad)${inp(k+'.benef',p.benef,d._rep[k]?'¿'+d._rep[k]+'? (representante según el contrato: confirmá)':'Nombre y cédula')}</label><label>¿El beneficiario final es PEP?${sel(k+'.benefPep',p.benefPep,[['','— sin revisar'],['no','No'],['si','Sí, es PEP'],['fam','Familiar o allegado de una PEP']],true)}</label></div>`:''}
+    ${k==='con'?`<p class="dhint" style="margin:2px 0 4px">Al propietario no se le hace perfil financiero (5.2): se identifica, se verifica en el Registro, se revisa en listas, declara si es PEP y recibe una categoría de riesgo (5.3.7).</p>
+      <div class="ddck2"><label class="dck"><input type="checkbox" ${p.nores?'checked':''} onchange="ddSetR(${id},'con.nores',this.checked)"> Extranjero no residente</label><label class="dck"><input type="checkbox" ${p.apod?'checked':''} onchange="ddSetR(${id},'con.apod',this.checked)"> Actúa por apoderado</label>${p.tipo==='jur'?`<label class="dck"><input type="checkbox" ${p.niveles?'checked':''} onchange="ddSetR(${id},'con.niveles',this.checked)"> Más de un nivel de socios</label>`:''}<label class="dck"><input type="checkbox" ${p.gafi?'checked':''} onchange="ddSetR(${id},'con.gafi',this.checked)"> Vínculo con jurisdicción GAFI</label><label class="dck"><input type="checkbox" ${p.reventa?'checked':''} onchange="ddSetR(${id},'con.reventa',this.checked)"> Reventa reciente con diferencia de precio inusual</label></div>`:''}
+    <p class="ddhab">${(()=>{ const h=ddHabitual(m,k); return (h.hab?'<b>Habitual</b>':'<b>Ocasional</b>')+' · '+h.why+' (5.2.1)'; })()}</p>
   </div>`; };
   const rcol=['#15805A','#B98A2F','#B85138'][R.lvl];
   return `<div class="section dd" id="dded">
     <h3>Expediente · ${m.propiedad} <span class="small">${fmtFecha(m.fecha)} · ${m.categoria}</span></h3>
-    <div class="ddsum"><span class="ddrisk" style="background:${rcol}1f;color:${rcol}">Riesgo ${R.txt}</span>${fal.length?`<span class="ddfal">Falta: ${fal.join(', ')}</span>`:'<span class="ddok">✓ Expediente completo</span>'}</div>
+    ${R.bloq||CP.bloq?`<p class="ddwarn"><b>Expediente bloqueado: no continuar.</b> Hay una coincidencia en listas de sanciones. Inmovilizá de inmediato los fondos o bienes bajo tu control (art. 33 bis Ley 7786 y art. 43 del Acuerdo SUGEF 13-19) y comunicalo a la UIF, <b>sin informar al cliente</b>.</p>`:''}
+    <div class="ddsum"><span class="ddrisk" style="background:${rcol}1f;color:${rcol}">Riesgo ${R.txt}</span><span class="ddrisk" style="background:${['#15805A','#B98A2F','#B85138'][CP.lvl]}1f;color:${['#15805A','#B98A2F','#B85138'][CP.lvl]}">Propietario: ${CP.txt}</span>${fal.length?`<span class="ddfal">Falta: ${fal.join(', ')}</span>`:'<span class="ddok">✓ Expediente completo</span>'}</div>
     ${R.r.length?`<ul class="ddr">${R.r.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
+    <p class="dhint" style="margin:4px 0">${v14?'Evaluado con el Manual v1.4.':'Operación anterior a la aprobación del Manual v1.4: se exigen los requisitos que ya existían; lo nuevo se muestra como referencia.'}</p>
     <p class="ddmed">${['Debida diligencia estándar: identificación, origen de los fondos y revisión en listas.','Debida diligencia con verificación documental adicional del origen de los fondos y de la capacidad económica.','Debida diligencia reforzada: respaldo completo del origen de los fondos, beneficiario final, revisión en listas y aprobación documentada antes de continuar.'][R.lvl]}${R.prelim&&!R.man?' Evaluación preliminar: faltan datos de la matriz.':''}</p>
     <div class="dform">
       ${persona('cli','Cliente ('+(m.alquiler?'inquilino':'comprador')+')')}
@@ -3635,7 +3670,7 @@ function ddEditorHTML(m){
       <div class="ddblk"><div class="ddbt">Documentos y verificaciones</div>
         ${DD_DOCS.map(([k,l])=>`<label class="dck"><input type="checkbox" ${d.docs[k]?'checked':''} onchange="ddSetR(${id},'docs.${k}',this.checked)"> ${l}</label>`).join('')}
       </div>
-      <div class="ddblk"><div class="ddbt">Matriz de riesgo <span class="small">Manual de cumplimiento v1.2, sección 5.3</span></div>
+      <div class="ddblk"><div class="ddbt">Matriz de riesgo <span class="small">Manual de cumplimiento v1.4, sección 5.3</span></div>
         ${ddMatrizHTML(m)}
         <div class="ddbt" style="margin-top:12px">Datos para la matriz</div>
         ${d.cli.tipo==='jur'?`<div class="drow2"><label>Estructura de la sociedad${sel('cli.estr',d.cli.estr,DD_OPC.estr,true)}</label><label class="dck" style="align-self:end"><input type="checkbox" ${d.cli.cambios?'checked':''} onchange="ddSetR(${id},'cli.cambios',this.checked)"> Cambia seguido de socios o representantes</label></div>`
@@ -3646,12 +3681,20 @@ function ddEditorHTML(m){
         ${!m.alquiler?`<div class="drow2"><label>Estructura del pago${sel('pago',d.pago,DD_OPC.pago,true)}</label><label class="dck" style="align-self:end"><input type="checkbox" ${d.precioAtip?'checked':''} onchange="ddSetR(${id},'precioAtip',this.checked)"> Precio muy distinto al valor de mercado</label></div>`:''}
         <div class="drow2"><label>Canal y forma de relación${sel('canal',d.canal,DD_OPC.canal,true)}</label><label>Ubicación de la propiedad${sel('zona',d.zona,DD_OPC.zona,true)}</label></div>
         <div class="drow2"><label>Cliente en listas (ONU / OFAC)${sel('listas',d.listas,DD_OPC.listas,true)}</label><label>Propietario en listas${sel('listasCon',d.listasCon,DD_OPC.listas,true)}</label></div>
+        <div class="drow2"><label>Fecha de la consulta del cliente<input type="date" value="${d.listasF||''}" onchange="ddSetR(${id},'listasF',this.value)"></label><label>Fecha de la consulta del propietario<input type="date" value="${d.listasConF||''}" onchange="ddSetR(${id},'listasConF',this.value)"></label></div>
+        <label>Dónde guardaste las capturas (no se adjuntan a la app)${inp('listasDonde',d.listasDonde,'ej. iCloud › Cumplimiento › '+(m.propiedad||''))}</label>
         <p class="dhint">Si dejás un dato en «— elegir», la app usa el valor automático que ves en la matriz (del contrato, la cédula, la ficha de venta o tu forma habitual de trabajo). Elegilo vos para confirmarlo o corregirlo.</p>
       </div>
       <div class="ddblk"><div class="ddbt">Evaluación</div>
-        <div class="drow2"><label>Nivel de riesgo${sel('riesgoMan',d.riesgoMan,[['','Según la matriz ('+['bajo','medio','alto'][ddRiesgo(Object.assign({},m,{dd:Object.assign({},m.dd||{},{riesgoMan:''})})).lvl]+')'],['bajo','Bajo (ajuste manual)'],['medio','Medio (ajuste manual)'],['alto','Alto (ajuste manual)']],true)}</label><label>Revisado el${inp('f',d.f||todayISO(),'',"date")}</label></div>
-        <label>Notas (señales de alerta, decisiones, por qué ajustaste el nivel)<textarea rows="3" onchange="ddSet(${id},'notas',this.value)">${(d.notas||'').replace(/</g,'&lt;')}</textarea></label>
+        <div class="drow2"><label>Nivel de riesgo<select onchange="ddAjuste(${id},'riesgoMan',this.value)">${[['','Según la matriz ('+['bajo','medio','alto'][ddRiesgo(Object.assign({},m,{dd:Object.assign({},m.dd||{},{riesgoMan:''})})).lvl]+')'],['bajo','Bajo (ajuste manual)'],['medio','Medio (ajuste manual)'],['alto','Alto (ajuste manual)']].map(o=>`<option value="${o[0]}"${String(d.riesgoMan||'')===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></label><label>Revisado el${inp('f',d.f||todayISO(),'',"date")}</label></div>
+        ${d.riesgoMan?`<label>Justificación escrita del ajuste (obligatoria · ${d.ajusteF?'ajustado el '+fmtFecha(d.ajusteF):''})<textarea rows="2" onchange="ddSetR(${id},'ajusteJust',this.value)">${(d.ajusteJust||'').replace(/</g,'&lt;')}</textarea></label>`:''}
+        <div class="drow2"><label>Categoría del propietario (5.3.7)<select onchange="ddAjuste(${id},'catMan',this.value)">${[['','Automática ('+['bajo','medio','alto'][ddCatProp(Object.assign({},m,{dd:Object.assign({},m.dd||{},{catMan:''})})).lvl]+')'],['bajo','Bajo (ajuste manual)'],['medio','Medio (ajuste manual)'],['alto','Alto (ajuste manual)']].map(o=>`<option value="${o[0]}"${String(d.catMan||'')===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></label><span class="dhint" style="align-self:end">${CP.r.join(' · ')}</span></div>
+        ${d.catMan?`<label>Justificación del ajuste de la categoría (obligatoria · ${d.catF?fmtFecha(d.catF):''})<textarea rows="2" onchange="ddSetR(${id},'catJust',this.value)">${(d.catJust||'').replace(/</g,'&lt;')}</textarea></label>`:''}
+        <label>Notas<textarea rows="3" onchange="ddSet(${id},'notas',this.value)">${(d.notas||'').replace(/</g,'&lt;')}</textarea></label>
       </div>
+      ${ddMedidasHTML(m,R,CP)}
+      ${ddAlertasHTML(m)}
+      ${ddPagosHTML(m)}
       ${ddUSD(d.efectivo,'USD')>=c.umbral?`<p class="ddwarn">Pago en efectivo igual o mayor a ${fmtUSD(c.umbral)}: revisá con tu oficial de cumplimiento si corresponde registrarlo o reportarlo según el Acuerdo SUGEF 13-19.</p>`:''}
       ${isVentaCat(m.categoria)&&!m.alquiler?`<p class="dhint">Los campos con etiqueta verde se leen solos de la ficha de venta (vendedor, comprador y precio), de la cita que cerró el negocio o del detalle. Si los corregís en la ficha, se actualizan aquí; lo que escribás en el expediente manda.</p><button class="dbtn sec" onclick="openForm(${id})">Abrir la ficha de venta</button>`:''}
       ${m.alquiler?`<p class="dhint">Los campos marcados <em class="ddauto">del contrato</em> se leen solos del contrato de alquiler: si los corregís ahí, se actualizan aquí. Lo que escribás en el expediente manda sobre lo del contrato.${(!d.cli.id||!d.con.id)?' Para no digitar dos veces, completá la cédula del inquilino y del propietario en el contrato.':''}</p><button class="dbtn sec" onclick="openForm(${id})">Abrir el contrato</button>`:''}
@@ -3659,6 +3702,228 @@ function ddEditorHTML(m){
     </div>
   </div>`;
 }
+/* ---------- Manual de Cumplimiento v1.4: reglas automáticas por expediente y módulo de la empresa ----------
+   SET.cum = {v14:'AAAA-MM-DD' (aprobación del v1.4: desde ahí se exigen los requisitos nuevos), sesion, enlace, ipoF,
+     personas:[{id,nombre,rol,ced,delincF,ocup,patr,listasF,pep,fichaF}], caps:[{id,persona,f,tema,horas,evid}],
+     er:[{id,cod,f,sesion,adj}], revs:[{key,nombre,f,res,pep,nores,apod,niveles}], intentos:[{id,f,desc,hechos,info,concl,ef,uifF,acuse}], cal:{clave:fecha}, erMeses}
+   Adjuntos de la empresa (informes ER-MHF): clave 'cum_docs' = {id:{nombre,fecha,size,type,b64}}, solo en el dispositivo y en el respaldo.
+   Documentos de clientes NO se adjuntan: se registra la fecha de la consulta y dónde se guardó la captura (manual, sección 8). */
+function cumMigrar(){ const c=cumCfg(); if(c.migr) return; try{ store('bk_pre_v14',JSON.stringify({fecha:new Date().toISOString(),data:DATA,set:SET})); }catch(e){} c.migr=todayISO(); persist(); }
+function cumCfg(){ const c=SET.cum||(SET.cum={}); ['personas','caps','er','revs','intentos'].forEach(k=>{ if(!Array.isArray(c[k])) c[k]=[]; }); c.cal=c.cal||{}; if(c.enlace==null) c.enlace='Mario Herrera Vargas'; if(!c.erMeses) c.erMeses=12; return c; }
+function cumSet(k,v){ cumCfg()[k]=v; persist(); renderCumplimiento(); }
+function ddV14(m){ const v=cumCfg().v14; return !!v&&String(m.fecha||'')>=v; }
+function ddIsCR(n){ return !n||/costa ?rica|costarricense|^cr$|c[eé]dula/i.test(String(n)); }
+function ddPepOn(p){ return p==='si'||p==='fam'; }
+function ddPersKey(p){ const c=sicCed(p&&p.id); return c||('N:'+String((p&&p.nombre)||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim()); }
+function alqVigente(a){ return !!a&&(a.estado==='vigente'||a.estado==='aviso')&&(!a.vencimiento||a.vencimiento>=todayISO()); }
+const DD_ALERTAS=[['efectivo','Propone pagar en efectivo o hay depósitos en efectivo recientes sin justificar'],['terceros','Pagos de terceros sin relación o desde varias cuentas'],['testaferro','Uso de testaferros: el cliente evita figurar'],['sociedad','Sociedad recién constituida, opaca o con cambios frecuentes de socios'],['precio','Precio fuera de mercado o distinto al de la escritura'],['capacidad','Alto valor sin capacidad económica demostrable, o varias compras seguidas'],['jurisd','Fondos de jurisdicción de riesgo o propuesta de activos virtuales'],['prisa','Prisa inusual por cerrar, sin importar condiciones'],['adelanto','Inquilino que adelanta varios meses o canon desproporcionado'],['peppat','PEP o vinculado sin explicación razonable del patrimonio']];
+/* Habitual u ocasional (5.2.1) */
+function ddPersOps(p){ const k=ddPersKey(p); if(!k||k==='N:') return []; return sicOps().filter(x=>{ const d=ddOf(x); return ddPersKey(d.cli)===k||ddPersKey(d.con)===k; }); }
+function ddPipeVigente(prop){ const k=propKey(prop); return (PIPE||[]).some(p=>propKey(p.propiedad)===k); }
+function ddHabitual(m,rol){ const d=ddOf(m), p=d[rol]||{}, a=m.alquiler;
+  if(rol==='cli'&&a&&alqVigente(a)) return {hab:true,why:'arrendatario con contrato vigente'};
+  if(rol==='con'){ if(a&&alqVigente(a)) return {hab:true,why:'propietario con contrato de administración vigente'};
+    const k=ddPersKey(p); if(k!=='N:'&&sicOps().some(x=>x.id!==m.id&&x.alquiler&&alqVigente(x.alquiler)&&ddPersKey(ddOf(x).con)===k)) return {hab:true,why:'propietario con otro contrato vigente'};
+    if(ddPipeVigente(m.propiedad)) return {hab:true,why:'contrato de correduría vigente (la propiedad está en tu pipeline)'}; }
+  const t=new Date(m.fecha+'T12:00:00'), otras=ddPersOps(p).filter(x=>x.id!==m.id&&Math.abs(new Date(x.fecha+'T12:00:00')-t)<=365*864e5);
+  if(otras.length) return {hab:true,why:'más de una operación en 12 meses ('+(otras.length+1)+')'};
+  return {hab:false,why:rol==='cli'&&!a?'comprador: operación única':'operación única'}; }
+/* Última revisión anual registrada de una persona */
+function cumRev(p){ const k=ddPersKey(p); return cumCfg().revs.filter(r=>r.key===k).sort((a,b)=>b.f.localeCompare(a.f))[0]||null; }
+/* Categoría del propietario (5.3.7) */
+function ddCatProp(m){ const d=ddOf(m), c=d.con||{}, rv=cumRev(c)||{}, r=[];
+  if(d.listasCon==='coinc'||rv.res==='coinc') return {lvl:2,txt:'Bloqueado',r:['Coincidencia en listas: no se acepta la gestión'],bloq:true};
+  const pep=c.pep||rv.pep, jur=c.tipo==='jur', ext=!ddIsCR(c.nac)&&!/residente|dimex/i.test(c.nac||'')&&!c.res;
+  let lvl=0;
+  if(ddPepOn(pep)){ lvl=2; r.push(pep==='fam'?'Familiar o allegado de una PEP':'Propietario PEP'); }
+  if(jur&&(c.pjExt||(c.pais&&!ddIsCR(c.pais)))){ lvl=2; r.push('Persona jurídica extranjera'); }
+  if(jur&&!String(c.benef||'').trim()){ lvl=2; r.push('Beneficiario final no identificado'); }
+  if(c.gafi){ lvl=2; r.push('Vínculo con jurisdicción de mayor riesgo'); }
+  if(c.reventa){ lvl=2; r.push('Reventa reciente con diferencia de precio inusual'); }
+  if(lvl<1){ if(c.nores||rv.nores||(!jur&&c.nac&&!ddIsCR(c.nac)&&!/residente|dimex/i.test(c.nac))){ lvl=1; r.push('Extranjero no residente'); }
+    if(jur&&(c.niveles||rv.niveles)){ lvl=1; r.push('Persona jurídica con más de un nivel de socios'); }
+    if(c.apod||rv.apod){ lvl=1; r.push('Actúa por medio de apoderado'); }
+    if((d.zona||ddZonaAuto(m.propiedad)[0])==='alta'){ lvl=1; r.push('Inmueble en zona de riesgo alto (5.3.5)'); } }
+  let man=false; if(d.catMan){ lvl={bajo:0,medio:1,alto:2}[d.catMan]; man=true; r.push('Categoría ajustada a mano'+(d.catJust?': '+d.catJust:' (falta justificación)')); }
+  const conf=!!(pep&&(c.id||c.nombre));
+  return {lvl,txt:['Bajo','Medio','Alto'][lvl]+(!pep&&!man?' (falta declaración PEP)':''),r:r.length?r:['Persona física o jurídica nacional simple, sin listas ni PEP'],man,conf}; }
+/* Monitoreo de pagos (5.5) */
+function ddMonAlertas(m){ const d=ddOf(m), P=(m.dd&&m.dd.pagos)||[], a=m.alquiler, out=[]; if(!P.length) return out;
+  const cli=String(d.cli.nombre||'').toLowerCase(), first=String(P[0].pagador||'').toLowerCase().trim();
+  P.forEach((p,i)=>{ const pg=String(p.pagador||'').toLowerCase().trim(), tag=fmtFecha(p.f)+': ';
+    if(pg&&cli&&!p.terc&&!cli.split(/\s+/).filter(w=>w.length>3).some(w=>pg.includes(w))) out.push(tag+'el pagador ('+p.pagador+') no es el cliente');
+    if(a&&i>0&&pg&&first&&pg!==first) out.push(tag+'cambió el pagador');
+    if(p.pais&&!ddIsCR(p.pais)) out.push(tag+'pago desde el exterior ('+p.pais+')');
+    if(d.decBanco&&p.banco&&propKey(p.banco)!==propKey(d.decBanco)) out.push(tag+'banco distinto al declarado ('+p.banco+')');
+    if(d.decPais&&p.pais&&propKey(p.pais)!==propKey(d.decPais)) out.push(tag+'país distinto al declarado');
+    if(a&&+a.cuota&&p.tipo==='canon'&&+p.monto>=+a.cuota*1.9) out.push(tag+'adelanto de varios meses de canon'); });
+  if(!a&&+d.monto){ const tot=P.reduce((s,p)=>s+ddUSD(p.monto,p.mon||'USD'),0), pr=ddUSD(d.monto,d.mon||'USD'); if(tot>pr*1.01) out.push('Los pagos suman '+fmtUSD(Math.round(tot))+', más que el precio pactado ('+fmtUSD(Math.round(pr))+')'); }
+  return out; }
+function ddPagoAdd(id){ const m=DATA.find(x=>x.id===id); if(!m) return; const g=k=>{ const e=document.getElementById('ddp_'+k); return e?(e.type==='checkbox'?e.checked:e.value):''; };
+  const p={f:g('f')||todayISO(),tipo:g('tipo'),monto:ddNum(g('monto'))||0,mon:g('mon')||'USD',pagador:g('pagador').trim(),banco:g('banco').trim(),pais:g('pais').trim()||'Costa Rica',terc:g('terc')};
+  if(!p.monto){ toast('Poné el monto del pago'); return; } const d=m.dd||(m.dd={}); (d.pagos=d.pagos||[]).push(p); d.pagos.sort((a,b)=>a.f.localeCompare(b.f)); persist(); renderCumplimiento(); }
+function ddPagoDel(id,i){ const m=DATA.find(x=>x.id===id); if(!m||!m.dd||!m.dd.pagos) return; if(!confirm('¿Quitar este pago?')) return; m.dd.pagos.splice(i,1); persist(); renderCumplimiento(); }
+function ddAjuste(id,path,v){ const m=DATA.find(x=>x.id===id); if(!m) return; const d=m.dd||(m.dd={}); d[path]=v; d[path==='riesgoMan'?'ajusteF':'catF']=v?todayISO():''; d.f=todayISO(); persist(); renderCumplimiento(); }
+
+/* ---------- Pestaña Empresa (Manual v1.4: 4.1, 4.2, 5.5, 5.9, 10, 11 y Anexo 3) ---------- */
+function cumDocs(){ try{ const v=load('cum_docs'); return v?JSON.parse(v):{}; }catch(e){ return {}; } }
+function cumAdj(id,f){ if(!f) return; if(f.size>8*1024*1024){ toast('El archivo pesa más de 8 MB'); return; } const r=new FileReader(); r.onload=()=>{ const A=cumDocs(); A[id]={nombre:f.name,fecha:todayISO(),size:f.size,type:f.type||'application/pdf',b64:String(r.result).split(',')[1]}; store('cum_docs',JSON.stringify(A)); toast('✓ Adjunto guardado'); renderCumplimiento(); }; r.readAsDataURL(f); }
+function cumVerAdj(id){ const K=cumDocs()[id]; if(!K) return; const bin=atob(K.b64), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); const url=URL.createObjectURL(new Blob([u],{type:K.type})); const a=document.createElement('a'); a.href=url; a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000); }
+function cumAdd(lista,campos){ const c=cumCfg(), o={id:Date.now()}; let ok=false; campos.forEach(k=>{ const e=document.getElementById('cf_'+lista+'_'+k); if(!e) return; o[k]=e.type==='checkbox'?e.checked:String(e.value||'').trim(); if(o[k]) ok=true; }); if(!ok){ toast('Completá los datos'); return; } c[lista].push(o); persist(); renderCumplimiento(); toast('✓ Guardado'); }
+function cumDel(lista,id){ if(!confirm('¿Quitar este registro?')) return; const c=cumCfg(); c[lista]=c[lista].filter(x=>x.id!==id); persist(); renderCumplimiento(); }
+function cumUpd(lista,id,k,v){ const o=cumCfg()[lista].find(x=>x.id===id); if(!o) return; o[k]=v; persist(); renderCumplimiento(); }
+const addM=(f,n)=>{ if(!f) return ''; const d=new Date(f+'T12:00:00'); d.setMonth(d.getMonth()+n); return d.toISOString().slice(0,10); };
+/* Clientes habituales vigentes (inquilinos y propietarios con contrato vigente, propietarios con correduría en el pipeline) y su última consulta en listas */
+function cumHabituales(){ const H={}, hoy=todayISO();
+  const put=(p,rol,why,m,inicio)=>{ const k=ddPersKey(p); if(!p||k==='N:') return; const h=H[k]||(H[k]={key:k,nombre:p.nombre||'',ced:p.id||'',roles:new Set(),why:new Set(),ult:'',ren:''}); h.roles.add(rol); h.why.add(why); if(inicio&&inicio>h.ren) h.ren=inicio; };
+  sicOps().forEach(m=>{ const a=m.alquiler; if(a&&alqVigente(a)){ const d=ddOf(m); put(d.cli,'Inquilino',m.propiedad,m,a.inicio||m.fecha); put(d.con,'Propietario',m.propiedad,m,a.inicio||m.fecha); } });
+  (PIPE||[]).forEach(pp=>{ const k=propKey(pp.propiedad); const prev=sicOps().filter(x=>propKey(x.propiedad)===k).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0]; if(prev){ put(ddOf(prev).con,'Propietario',pp.propiedad+' (correduría)',prev,''); } });
+  // última consulta en listas: expedientes + revisiones
+  sicOps().forEach(m=>{ const d=ddOf(m); [['cli','listasF'],['con','listasConF']].forEach(([r,f])=>{ const h=H[ddPersKey(d[r])]; if(h&&d[f]&&d[f]>h.ult) h.ult=d[f]; }); });
+  cumCfg().revs.forEach(r=>{ const h=H[r.key]; if(h&&r.f>h.ult) h.ult=r.f; });
+  return Object.values(H).map(h=>{ const vence=h.ult?addM(h.ult,12):''; const due=!h.ult||vence<=hoy||(h.ren&&h.ren>h.ult);
+    return Object.assign(h,{roles:[...h.roles].join(' y '),why:[...h.why].join(', '),vence,due,motivo:!h.ult?'Sin consulta registrada':(h.ren&&h.ren>h.ult)?'Renovó contrato después de la última consulta':vence<=hoy?'Más de 12 meses desde la última consulta':''}); }).sort((a,b)=>(b.due-a.due)||a.nombre.localeCompare(b.nombre)); }
+let CUMREV=null;
+function cumRevGuardar(key,nombre){ const g=k=>{ const e=document.getElementById('rv_'+k); return e?(e.type==='checkbox'?e.checked:e.value):''; };
+  const c=cumCfg(); c.revs.push({key,nombre,f:g('f')||todayISO(),res:g('res')||'sin',pep:g('pep')||'no',nores:g('nores'),apod:g('apod'),niveles:g('niveles'),nota:g('nota')}); CUMREV=null; persist(); renderCumplimiento(); toast('✓ Revisión registrada'); }
+/* Resumen de la cartera para el informe ER-MHF (5.9) */
+function cumCartera(){ const y=new Date().getFullYear(), ops=sicOps().filter(m=>+m.fecha.slice(0,4)>=y-1), C={rol:{},riesgo:{Bajo:0,Medio:0,Alto:0},nac:{},tipo:{fis:0,jur:0},zona:{gam:0,region:0,alta:0}}, seen=new Set();
+  ops.forEach(m=>{ const d=ddOf(m), R=ddRiesgo(m); [['cli',m.alquiler?'Arrendatarios':'Compradores'],['con','Propietarios']].forEach(([r,lbl])=>{ const p=d[r]; const k=ddPersKey(p)+'|'+r; if(seen.has(k)) return; seen.add(k);
+      C.rol[lbl]=(C.rol[lbl]||0)+1; const n=ddIsCR(p.nac)?'Costa Rica':(p.nac||'Sin dato'); C.nac[n]=(C.nac[n]||0)+1; C.tipo[p.tipo==='jur'?'jur':'fis']++; });
+    C.riesgo[['Bajo','Medio','Alto'][R.lvl]]++; C.zona[d.zona||ddZonaAuto(m.propiedad)[0]]++; });
+  return {C,n:ops.length,desde:y-1}; }
+/* Calendario de obligaciones (Anexo 3) */
+function cumCalendario(){ const c=cumCfg(), hoy=todayISO(), y=new Date().getFullYear(), tipo=sicCfg().tipo, out=[];
+  const sem=(next,warnDias)=>{ if(!next) return 'gris'; const d=Math.round((new Date(next+'T12:00:00')-new Date(hoy+'T12:00:00'))/864e5); return d<0?'rojo':d<=(warnDias||30)?'amar':'verde'; };
+  const row=(k,ob,art,ult,next,st,nota,act)=>out.push({k,ob,art,ult:ult||'',next:next||'',st:st||sem(next),nota:nota||'',act:act||''});
+  const mx=a=>a.filter(Boolean).sort().slice(-1)[0]||'';
+  row('cat','Información para categorización por tipo','4',c.ipoF,c.ipoF?addM(c.ipoF,12):'',c.ipoF?null:'rojo','Constancia del IPO');
+  const erU=mx(c.er.map(e=>e.f)); row('er','Evaluación del riesgo del sujeto obligado (ER-MHF)','5 y 6',erU,erU?addM(erU,+c.erMeses||12):'',erU?null:'rojo','Cada '+(+c.erMeses||12)+' meses (según tipo; editable)');
+  const ops=ddOps(y).filter(m=>ddV14(m)), inc=ops.filter(m=>ddEstado(m)==='inc').length; row('dd','Debida diligencia y clasificación de clientes','7 a 13','',' ',inc?'amar':'verde',inc?inc+' expediente'+(inc===1?'':'s')+' incompleto'+(inc===1?'':'s')+' (desde la aprobación del v1.4)':'Expedientes al día');
+  const sinAp=ops.filter(m=>{ const R=ddRiesgo(m), C=ddCatProp(m); return (R.lvl===2||C.lvl===2)&&!ddOf(m).aprobRL; }).length; row('ref','Medidas reforzadas (riesgo alto, PEP, PJ extranjeras, listas)','14 a 18','',' ',sinAp?'rojo':'verde',sinAp?sinAp+' sin aprobación escrita del representante':'Sin pendientes');
+  const al=sicAlertas(), Ks=Object.values(sicConstAll()).map(k=>k.fecha), nxt=(()=>{ const Ps=[y-1,y].flatMap(sicPeriodos).filter(P=>!sicConstAll()[P.key]&&P.cierre>=sicCfg().desde); return Ps.length?Ps[0].venc:''; })();
+  row('sic','Registro y notificación de transacciones (SICVECA)','22',mx(Ks),nxt,al.length?(al.some(P=>sicEstado(P).dias<0)?'rojo':'amar'):sem(nxt,10),'Tipo '+tipo+' · cada '+SIC_LEN[tipo]+' meses',"DDV.tab='sic';renderCumplimiento()");
+  const est=sicOps().filter(m=>{ const d=ddOf(m); return Object.values(d.al||{}).some(Boolean)&&!(d.est&&d.est.concl); }).length+c.intentos.filter(i=>!i.concl).length;
+  row('inu','Estudio de inusuales y reporte de sospechosas e intentadas','23','',' ',est?'rojo':'verde',est?est+' estudio'+(est===1?'':'s')+' sin conclusión':'Sin pendientes');
+  row('enl','Persona de Enlace en IPO','24',c.ipoF,c.ipoF?addM(c.ipoF,12):'',c.ipoF?null:'amar',c.enlace||'');
+  if(tipo===1){ row('aint','Auditoría interna','28 y 29',c.cal.aint,c.cal.aint?addM(c.cal.aint,12):'',c.cal.aint?null:'rojo','Anual'); row('aext','Auditoría externa (SAES)','30',c.cal.aext,c.cal.aext?addM(c.cal.aext,24):'',c.cal.aext?null:'rojo','Cada dos años'); }
+  else { row('aint','Auditoría interna','28 y 29','','', 'na','Solo Tipo 1'); row('aext','Auditoría externa (SAES)','30','','','na','Solo Tipo 1'); }
+  row('man','Manual de prevención aprobado','32',c.v14,c.v14?addM(c.v14,12):'',c.v14?null:'rojo',c.v14?'v1.4'+(c.sesion?' · sesión '+c.sesion:''):'Falta la fecha de aprobación del v1.4');
+  const capY=c.caps.filter(k=>String(k.f).slice(0,4)===String(y)), gente=cumObligados(), sinCap=gente.filter(n=>!capY.some(k=>propKey(k.persona)===propKey(n)));
+  row('cap','Capacitación anual','33',mx(c.caps.map(k=>k.f)),y+'-12-31',sinCap.length?(new Date().getMonth()>=10?'rojo':'amar'):'verde',sinCap.length?'Sin capacitación '+y+': '+sinCap.join(', '):'Todos capacitados en '+y);
+  const venc=c.personas.filter(p=>!p.fichaF||addM(p.fichaF,24)<=hoy); row('kyp','Conozca a su personal, socios y beneficiarios','35',mx(c.personas.map(p=>p.fichaF)),c.personas.length?addM(c.personas.map(p=>p.fichaF||hoy).sort()[0],24):'',!c.personas.length?'rojo':venc.length?'rojo':null,!c.personas.length?'Sin fichas':venc.length?venc.length+' ficha'+(venc.length===1?'':'s')+' vencida'+(venc.length===1?'':'s'):'');
+  const H=cumHabituales().filter(h=>h.due).length; row('mon','Monitoreo y revisión anual de habituales','36',mx(c.revs.map(r=>r.f)),' ',H?'amar':'verde',H?H+' cliente'+(H===1?'':'s')+' habitual'+(H===1?'':'es')+' por revisar':'Revisión al día');
+  row('ens','Incorporación de Evaluaciones Nacionales y Sectoriales','Circ. SGF-OFC-1318-2026',c.cal.ens,c.cal.ens?addM(c.cal.ens,12):'',c.cal.ens?null:'amar','Dentro de 60 días de cada publicación y anual');
+  return out; }
+function cumObligados(){ const c=cumCfg(); const n=[c.enlace||'Mario Herrera Vargas']; c.personas.forEach(p=>{ if(p.nombre&&!n.some(x=>propKey(x)===propKey(p.nombre))) n.push(p.nombre); }); return n; }
+function cumAlertas(){ try{ return cumCalendario().filter(r=>r.st==='rojo'&&r.k!=='sic'); }catch(e){ return []; } }
+function empresaHTML(){ const c=cumCfg(), s=sicCfg(), hoy=todayISO(), y=new Date().getFullYear(), D=cumDocs(), esc=v=>String(v==null?'':v).replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  const semC={verde:'ok',amar:'sobra',rojo:'falta',gris:'nd',na:'nd'}, semT={verde:'Al día',amar:'Por vencer',rojo:'Vencida',gris:'Sin fecha',na:'No aplica'};
+  const cal=cumCalendario(), H=cumHabituales(), car=cumCartera();
+  const fi=(id,lbl,t,ph)=>`<label>${lbl}<input id="${id}" ${t?`type="${t}"`:''} placeholder="${ph||''}"></label>`;
+  const calHTML=cal.map(r=>`<div class="cumcal"><div><b>${r.ob}</b><small>Art. ${r.art}${r.nota?' · '+esc(r.nota):''}</small><small>${r.ult?'Última: '+fmtFecha(r.ult):''}${r.next&&r.next.trim()?(r.ult?' · ':'')+'Próxima: '+fmtFecha(r.next):''}</small></div><em class="gce ${semC[r.st]}"${r.act?` onclick="${r.act}" style="cursor:pointer"`:''}>${r.st==='rojo'&&!r.ult?'Pendiente':semT[r.st]}</em></div>`).join('');
+  const roles=['Socio','Beneficiario final','Junta Directiva','Fiscal','Apoderado','Colaborador'];
+  return `<div class="section dd">
+    <h3>Calendario de obligaciones <span class="small">Anexo 3 del Manual v1.4</span></h3>
+    ${calHTML}
+  </div>
+  <div class="section dd">
+    <h3>Ficha SUGEF <span class="small">sección 4.1</span></h3>
+    <div class="dform">
+      <div class="drow2"><label>Tipo asignado en IPO<select onchange="sicSet('tipo',this.value)">${[1,2,3].map(t=>`<option value="${t}"${s.tipo===t?' selected':''}>Tipo ${t}</option>`).join('')}</select></label><label>Persona de Enlace<input value="${esc(c.enlace)}" onchange="cumSet('enlace',this.value)"></label></div>
+      <div class="drow2"><label>Última constancia de IPO<input type="date" value="${c.ipoF||''}" onchange="cumSet('ipoF',this.value)"></label><label>Evaluación ER-MHF cada (meses, según tipo)<input class="num" inputmode="decimal" value="${c.erMeses}" onchange="cumSet('erMeses',distNum(this.value)||12)"></label></div>
+      <div class="drow2"><label>Aprobación del Manual v1.4 (fecha de la sesión)<input type="date" value="${c.v14||''}" onchange="cumSet('v14',this.value)"></label><label>Sesión de Junta N.º<input value="${esc(c.sesion||'')}" onchange="cumSet('sesion',this.value)"></label></div>
+      <div class="drow2"><label>Última incorporación de evaluaciones (Anexo 1)<input type="date" value="${c.cal.ens||''}" onchange="cumCfg().cal.ens=this.value;persist();renderCumplimiento()"></label>${s.tipo===1?`<label>Última auditoría interna<input type="date" value="${c.cal.aint||''}" onchange="cumCfg().cal.aint=this.value;persist();renderCumplimiento()"></label>`:'<span></span>'}</div>
+      ${s.tipo===1?`<label>Última auditoría externa (SAES)<input type="date" value="${c.cal.aext||''}" onchange="cumCfg().cal.aext=this.value;persist();renderCumplimiento()"></label>`:''}
+      <p class="dhint">El Tipo es el mismo de SICVECA. Desde la fecha de aprobación del v1.4, los expedientes nuevos exigen los requisitos de esa versión; los anteriores siguen con los requisitos que ya existían.${c.v14?'':' <b>Mientras no pongás la fecha, los requisitos nuevos se muestran pero no se exigen.</b>'}</p>
+    </div>
+  </div>
+  <div class="section dd">
+    <h3>Revisión anual de clientes habituales <span class="small">sección 5.5</span></h3>
+    <p class="dhint" style="margin-top:0">Inquilinos y propietarios con contrato vigente y propietarios con correduría en tu pipeline. Cada 12 meses (o al renovar el contrato) se repite la consulta en listas ONU y OFAC y se confirma la condición PEP. En la revisión de un propietario también se completa su categoría (5.3.7).</p>
+    ${H.length?H.map(h=>`<div class="cumhab"><div><b>${esc(h.nombre||'Sin nombre')}</b><small>${esc(h.ced||'sin cédula')} · ${h.roles} · ${esc(h.why)}</small><small>${h.ult?'Última consulta: '+fmtFecha(h.ult)+(h.motivo&&h.due?' · '+h.motivo:''):'Sin consulta registrada'}</small></div>
+      ${h.due?`<button class="mmquitar" onclick="CUMREV='${h.key}';renderCumplimiento()">Registrar revisión</button>`:'<em class="gce ok">✓ Al día</em>'}</div>
+      ${CUMREV===h.key?`<div class="dform cumrv"><div class="drow2"><label>Fecha<input id="rv_f" type="date" value="${hoy}"></label><label>Listas ONU / OFAC<select id="rv_res"><option value="sin">Sin coincidencias</option><option value="coinc">Hay una coincidencia</option></select></label></div>
+        <div class="drow2"><label>PEP<select id="rv_pep"><option value="no">No</option><option value="si">Sí, es PEP</option><option value="fam">Familiar o allegado</option></select></label><label>Dónde guardaste la captura<input id="rv_nota" placeholder="ej. iCloud › Cumplimiento › 2027"></label></div>
+        ${/Propietario/.test(h.roles)?`<label class="dck"><input id="rv_nores" type="checkbox"> Extranjero no residente</label><label class="dck"><input id="rv_apod" type="checkbox"> Actúa por apoderado</label><label class="dck"><input id="rv_niveles" type="checkbox"> Sociedad con más de un nivel de socios</label>`:''}
+        <div class="drow2"><button class="dbtn" onclick="cumRevGuardar('${h.key}','${esc(h.nombre).replace(/'/g,'')}')">Guardar revisión</button><button class="dbtn sec" onclick="CUMREV=null;renderCumplimiento()">Cancelar</button></div></div>`:''}`).join(''):'<div class="empty">No hay clientes habituales vigentes.</div>'}
+  </div>
+  <div class="section dd">
+    <h3>Conozca a su personal, socios y beneficiarios <span class="small">sección 4.2</span></h3>
+    ${c.personas.map(p=>{ const v=!p.fichaF||addM(p.fichaF,24)<=hoy; return `<div class="cumhab"><div><b>${esc(p.nombre)}</b><small>${esc(p.rol)} · ${esc(p.ced||'sin identificación')}${p.ocup?' · '+esc(p.ocup):''}</small><small>Hoja de delincuencia: ${p.delincF?fmtFecha(p.delincF):'—'} · Declaración patrimonial: ${p.patr?'sí':'no'} · Listas: ${p.listasF?fmtFecha(p.listasF):'—'} · PEP: ${p.pep||'—'}</small><small>Ficha: ${p.fichaF?fmtFecha(p.fichaF)+' · vence '+fmtFecha(addM(p.fichaF,24)):'sin fecha'}</small></div><div class="cumbt">${v?'<em class="gce falta">Actualizar</em>':'<em class="gce ok">Vigente</em>'}<a href="javascript:void 0" onclick="cumDel('personas',${p.id})">quitar</a></div></div>`; }).join('')||'<p class="dhint">Agregá una ficha por cada socio, beneficiario final, miembro de Junta, fiscal y apoderado (incluido vos).</p>'}
+    <details class="dcfg"><summary>+ Agregar persona</summary><div class="dform">
+      <div class="drow2">${fi('cf_personas_nombre','Nombre')}<label>Rol<select id="cf_personas_rol">${roles.map(r=>`<option>${r}</option>`).join('')}</select></label></div>
+      <div class="drow2">${fi('cf_personas_ced','Identificación')}${fi('cf_personas_ocup','Ocupación o CV')}</div>
+      <div class="drow2">${fi('cf_personas_delincF','Hoja de delincuencia (fecha de emisión)','date')}${fi('cf_personas_listasF','Consulta en listas (fecha)','date')}</div>
+      <div class="drow2"><label>PEP<select id="cf_personas_pep"><option value="no">No</option><option value="si">Sí</option><option value="fam">Familiar o allegado</option></select></label>${fi('cf_personas_fichaF','Fecha de la ficha','date')}</div>
+      <label class="dck"><input id="cf_personas_patr" type="checkbox"> Tiene declaración patrimonial</label>
+      <button class="dbtn" onclick="cumAdd('personas',['nombre','rol','ced','ocup','delincF','listasF','pep','fichaF','patr'])">Guardar ficha</button>
+      <p class="dhint">Los documentos (cédula, hoja de delincuencia, CV, declaración) se guardan en tu carpeta cifrada, no en la app. La hoja de delincuencia no debe tener más de 3 meses al ingresar la persona.</p></div></details>
+  </div>
+  <div class="section dd">
+    <h3>Capacitación <span class="small">sección 11 · al menos una vez al año</span></h3>
+    ${(()=>{ const sin=cumObligados().filter(n=>!c.caps.some(k=>String(k.f).slice(0,4)===String(y)&&propKey(k.persona)===propKey(n))); return sin.length?`<p class="ddwarn">Sin capacitación en ${y}: ${sin.map(esc).join(', ')}.</p>`:`<p class="dhint" style="margin-top:0">✓ Todas las personas obligadas tienen capacitación en ${y}.</p>`; })()}
+    ${c.caps.slice().sort((a,b)=>String(b.f).localeCompare(a.f)).map(k=>`<div class="cumhab"><div><b>${esc(k.tema)}</b><small>${esc(k.persona)} · ${k.f?fmtFecha(k.f):''}${k.horas?' · '+esc(k.horas)+' h':''}</small>${k.evid?`<small>Evidencia: ${esc(k.evid)}</small>`:''}</div><a href="javascript:void 0" onclick="cumDel('caps',${k.id})">quitar</a></div>`).join('')}
+    <details class="dcfg"><summary>+ Registrar capacitación</summary><div class="dform">
+      <div class="drow2"><label>Persona<select id="cf_caps_persona">${cumObligados().map(n=>`<option>${esc(n)}</option>`).join('')}</select></label>${fi('cf_caps_f','Fecha','date')}</div>
+      <div class="drow2">${fi('cf_caps_tema','Tema','','ej. Acuerdo SUGEF 13-19 (video SUGEF)')}${fi('cf_caps_horas','Duración (horas)')}</div>
+      ${fi('cf_caps_evid','Evidencia (certificado o dónde la guardaste)')}
+      <button class="dbtn" onclick="cumAdd('caps',['persona','f','tema','horas','evid'])">Guardar</button></div></details>
+  </div>
+  <div class="section dd">
+    <h3>Evaluación del riesgo de la empresa <span class="small">sección 5.9 · informes ER-MHF</span></h3>
+    ${c.er.slice().sort((a,b)=>String(b.f).localeCompare(a.f)).map(e=>`<div class="cumhab"><div><b>${esc(e.cod||'ER-MHF')}</b><small>${e.f?fmtFecha(e.f):''}${e.sesion?' · sesión '+esc(e.sesion):''}</small></div><div class="cumbt">${D['er'+e.id]?`<button class="mmquitar" onclick="cumVerAdj('er${e.id}')">Ver informe</button>`:`<label class="mmquitar" style="cursor:pointer">Adjuntar<input type="file" accept="application/pdf,image/*" style="display:none" onchange="cumAdj('er${e.id}',this.files[0])"></label>`}<a href="javascript:void 0" onclick="cumDel('er',${e.id})">quitar</a></div></div>`).join('')||'<p class="dhint">Todavía no hay informes registrados.</p>'}
+    <details class="dcfg"><summary>+ Registrar informe</summary><div class="dform">
+      <div class="drow2">${fi('cf_er_cod','Código','','ER-MHF-'+y)}${fi('cf_er_f','Fecha','date')}</div>${fi('cf_er_sesion','Sesión de Junta que lo aprobó')}
+      <button class="dbtn" onclick="cumAdd('er',['cod','f','sesion'])">Guardar</button></div></details>
+    <details class="dcfg"><summary>Resumen de tu cartera (insumo para el informe)</summary>
+      <p class="dhint">Operaciones desde ${car.desde}: ${car.n}. Clientes por rol: ${Object.entries(car.C.rol).map(([k,v])=>k+' '+v).join(' · ')||'—'}.</p>
+      <p class="dhint">Riesgo de compradores y arrendatarios: bajo ${car.C.riesgo.Bajo} · medio ${car.C.riesgo.Medio} · alto ${car.C.riesgo.Alto}. Personas físicas ${car.C.tipo.fis} · jurídicas ${car.C.tipo.jur}.</p>
+      <p class="dhint">Nacionalidad: ${Object.entries(car.C.nac).map(([k,v])=>k+' '+v).join(' · ')}. Zona: GAM ${car.C.zona.gam} · otras regiones ${car.C.zona.region} · riesgo alto ${car.C.zona.alta}.</p></details>
+  </div>
+  <div class="section dd">
+    <h3>Operaciones intentadas <span class="small">sección 10 · no se concretaron</span></h3>
+    ${c.intentos.map(i=>`<div class="cumhab"><div><b>${esc(i.desc)}</b><small>${i.f?fmtFecha(i.f):''} · ${i.concl==='sosp'?'Sospechosa'+(i.acuse?' · reportada a UIF ('+esc(i.acuse)+')':' · falta reportar a UIF'):i.concl==='nosp'?'No sospechosa':'Sin conclusión'}</small>${i.hechos?`<small>${esc(i.hechos)}</small>`:''}</div><a href="javascript:void 0" onclick="cumDel('intentos',${i.id})">quitar</a></div>`).join('')||'<p class="dhint" style="margin-top:0">Sin registros. Si alguien intenta una operación con señales de alerta y no se concreta, registrá aquí su estudio.</p>'}
+    <details class="dcfg"><summary>+ Registrar operación intentada</summary><div class="dform">
+      <div class="drow2">${fi('cf_intentos_desc','Operación (propiedad, cliente)')}${fi('cf_intentos_f','Fecha','date')}</div>
+      <label>Hechos<textarea id="cf_intentos_hechos" rows="2"></textarea></label><label>Información consultada<textarea id="cf_intentos_info" rows="2"></textarea></label>
+      <div class="drow2"><label>Conclusión<select id="cf_intentos_concl"><option value="">— pendiente</option><option value="nosp">No sospechosa</option><option value="sosp">Sospechosa</option></select></label>${fi('cf_intentos_uifF','Reportada a UIF (fecha)','date')}</div>
+      ${fi('cf_intentos_acuse','Número de acuse UIF')}
+      <button class="dbtn" onclick="cumAdd('intentos',['desc','f','hechos','info','concl','uifF','acuse'])">Guardar</button></div></details>
+  </div>`; }
+
+function ddMedidasHTML(m,R,CP){ const d=ddOf(m), id=m.id, ck=(k,l)=>`<label class="dck"><input type="checkbox" ${d[k]?'checked':''} onchange="ddSetR(${id},'${k}',this.checked)"> ${l}</label>`;
+  const pjx=p=>p.tipo==='jur'&&(p.pjExt||(p.pais&&!ddIsCR(p.pais))), pj=pjx(d.cli||{})||pjx(d.con||{}), alto=R.lvl===2||CP.lvl===2;
+  if(R.lvl===0&&CP.lvl===0&&!pj) return '';
+  return `<div class="ddblk"><div class="ddbt">Medidas según el nivel <span class="small">5.4 y 5.8</span></div>
+    ${R.lvl===1?ck('vFondos','Verificación documental adicional del origen de los fondos')+ck('vCapac','Verificación adicional de la capacidad económica'):''}
+    ${R.lvl===2?ck('refOrigen','Debida diligencia reforzada: origen de los fondos documentado')+ck('refPatr','Debida diligencia reforzada: origen del patrimonio documentado'):''}
+    ${CP.lvl===2&&ddPepOn((d.con||{}).pep)?ck('refAdq','Propietario PEP: documentada la forma en que adquirió el inmueble'):''}
+    ${pj?ck('pjApost','Persona jurídica extranjera: constitución y vigencia apostilladas o legalizadas (con traducción si aplica)')+ck('pjRep','Representantes y beneficiarios finales identificados')+ck('pjListas','Representantes y beneficiarios finales verificados en listas')+`<label>Propósito de la operación en Costa Rica<input value="${String(d.pjProp||'').replace(/"/g,'&quot;')}" onchange="ddSetR(${id},'pjProp',this.value)"></label>`:''}
+    ${alto||pj?`<label>Aprobación escrita del representante legal (fecha) <input type="date" value="${d.aprobRL||''}" onchange="ddSetR(${id},'aprobRL',this.value)"></label><p class="dhint">Sin esta aprobación el expediente no queda listo para formalizar${CP.lvl===2?' (en el propietario, antes de firmar el contrato de correduría)':''}.</p>`:''}
+  </div>`; }
+function ddAlertasHTML(m){ const d=ddOf(m), id=m.id, al=d.al||{}, on=DD_ALERTAS.some(([k])=>al[k]), e=d.est||{};
+  return `<div class="ddblk"><div class="ddbt">Señales de alerta <span class="small">5.7 · marcar cualquiera sube a debida diligencia reforzada</span></div>
+    ${DD_ALERTAS.map(([k,l])=>`<label class="dck"><input type="checkbox" ${al[k]?'checked':''} onchange="ddSetR(${id},'al.${k}',this.checked)"> ${l}</label>`).join('')}
+    ${on?`<div class="ddbt" style="margin-top:10px">Estudio de operación inusual <span class="small">sección 10</span></div>
+      <label>Hechos<textarea rows="2" onchange="ddSet(${id},'est.hechos',this.value)">${(e.hechos||'').replace(/</g,'&lt;')}</textarea></label>
+      <label>Información consultada<textarea rows="2" onchange="ddSet(${id},'est.info',this.value)">${(e.info||'').replace(/</g,'&lt;')}</textarea></label>
+      <div class="drow2"><label>Conclusión<select onchange="ddSetR(${id},'est.concl',this.value)">${[['','— pendiente'],['nosp','No sospechosa'],['sosp','Sospechosa']].map(o=>`<option value="${o[0]}"${(e.concl||'')===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></label><label>Fecha del estudio<input type="date" value="${e.f||''}" onchange="ddSetR(${id},'est.f',this.value)"></label></div>
+      ${e.concl==='sosp'?`<div class="drow2"><label>Reportado a UIF Reportes (fecha)<input type="date" value="${e.uifF||''}" onchange="ddSetR(${id},'est.uifF',this.value)"></label><label>Número de acuse<input value="${String(e.acuse||'').replace(/"/g,'&quot;')}" onchange="ddSetR(${id},'est.acuse',this.value)"></label></div><p class="ddwarn">El reporte es confidencial: no se informa al cliente.</p>`:''}`:''}
+  </div>`; }
+function ddPagosHTML(m){ const d=ddOf(m), id=m.id, P=(m.dd&&m.dd.pagos)||[], A=ddMonAlertas(m), a=m.alquiler;
+  return `<div class="ddblk"><div class="ddbt">Monitoreo de pagos <span class="small">5.5 · ${a?'canon y depósito durante el contrato':'cada pago hasta la formalización'}</span></div>
+    <div class="drow2"><label>Banco declarado por el cliente<input value="${String(d.decBanco||'').replace(/"/g,'&quot;')}" placeholder="ej. BAC" onchange="ddSetR(${id},'decBanco',this.value)"></label><label>País declarado de los fondos<input value="${String(d.decPais||'').replace(/"/g,'&quot;')}" placeholder="Costa Rica" onchange="ddSetR(${id},'decPais',this.value)"></label></div>
+    ${A.length?`<div class="ddwarn"><b>Alertas de monitoreo:</b><ul style="margin:4px 0 0;padding-left:18px">${A.map(x=>`<li>${x}</li>`).join('')}</ul>Si no tienen justificación, marcá la señal de alerta que corresponda y hacé el estudio.</div>`:''}
+    ${P.map((p,i)=>`<div class="cumhab"><div><b>${fmtFecha(p.f)} · ${{prima:'Arras o prima',saldo:'Saldo',canon:'Canon',deposito:'Depósito',otro:'Otro'}[p.tipo]||'Pago'} · ${p.mon==='CRC'?fmtCRC(Math.round(p.monto)):fmtUSD(p.monto)}</b><small>Pagador: ${p.pagador||'—'}${p.terc?' (tercero justificado)':''} · ${p.banco||'banco —'} · ${p.pais||''}</small></div><a href="javascript:void 0" onclick="ddPagoDel(${id},${i})">quitar</a></div>`).join('')||'<p class="dhint">Sin pagos registrados.</p>'}
+    <details class="dcfg"><summary>+ Registrar pago</summary><div class="dform">
+      <div class="drow2"><label>Fecha<input id="ddp_f" type="date" value="${todayISO()}"></label><label>Tipo<select id="ddp_tipo">${(a?[['canon','Canon'],['deposito','Depósito'],['otro','Otro']]:[['prima','Arras o prima'],['saldo','Saldo'],['otro','Otro']]).map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select></label></div>
+      <div class="drow2"><label>Monto<input id="ddp_monto" inputmode="decimal"></label><label>Moneda<select id="ddp_mon"><option value="USD">US$</option><option value="CRC"${a&&a.cuotaMon==='CRC'?' selected':''}>₡</option></select></label></div>
+      <div class="drow2"><label>Pagador<input id="ddp_pagador" value="${String(d.cli.nombre||'').replace(/"/g,'&quot;')}"></label><label>Banco<input id="ddp_banco" value="${String(d.decBanco||'').replace(/"/g,'&quot;')}"></label></div>
+      <div class="drow2"><label>País<input id="ddp_pais" value="${String(d.decPais||'Costa Rica').replace(/"/g,'&quot;')}"></label><label class="dck" style="align-self:end"><input id="ddp_terc" type="checkbox"> Tercero con vínculo justificado</label></div>
+      <button class="dbtn" onclick="ddPagoAdd(${id})">Guardar pago</button></div></details>
+  </div>`; }
+
 /* Manual de cumplimiento propio (PDF): se guarda solo en este dispositivo (clave cump_manual, base64) y viaja en el respaldo. No va al código público. */
 function cmManual(){ try{ const v=load('cump_manual'); return v?JSON.parse(v):null; }catch(e){ return null; } }
 function cmSubir(f){ if(!f) return; if(f.type&&f.type!=='application/pdf'&&!/\.pdf$/i.test(f.name)){ toast('Elegí el manual en PDF'); return; } if(f.size>8*1024*1024){ toast('El PDF pesa más de 8 MB'); return; }
@@ -3765,16 +4030,18 @@ function sicHTML(){ const c=sicCfg(), tc=sicTC(), yNow=new Date().getFullYear();
 function renderCumplimiento(){
   const c=ddCfg(); const yNow=new Date().getFullYear(); if(DDV.y==null) DDV.y=yNow;
   const ops=ddOps(DDV.y==='todos'?null:DDV.y);
-  const cnt={sin:0,inc:0,ok:0,alto:0}; ops.forEach(m=>{ cnt[ddEstado(m)]++; if(m.dd&&ddRiesgo(m).lvl===2) cnt.alto++; });
+  const cnt={sin:0,inc:0,ok:0,alto:0,bloq:0}; ops.forEach(m=>{ cnt[ddEstado(m)]++; if(m.dd&&ddRiesgo(m).lvl===2) cnt.alto++; });
   const L=ops.filter(m=>DDV.f==='todas'||(DDV.f==='alto'?(m.dd&&ddRiesgo(m).lvl===2):ddEstado(m)===DDV.f));
   const years=[...new Set(DATA.filter(m=>m.tipo==='ingreso').map(m=>m.fecha.slice(0,4)))].sort().reverse();
-  const stl={sin:'Sin expediente',inc:'Incompleto',ok:'Completo'};
+  const stl={sin:'Sin expediente',inc:'Incompleto',ok:'Completo',bloq:'Bloqueado'};
   const row=m=>{ const e=ddEstado(m), R=m.dd?ddRiesgo(m):null;
     return `<div class="ddrow${DDV.sel===m.id?' on':''}" onclick="ddSel(${m.id})"><div><b>${m.propiedad}</b><small>${fmtFecha(m.fecha)} · ${m.categoria}${(()=>{const n=ddOf(m).cli.nombre; return n?' · '+n:'';})()}</small></div><div class="ddtags"><span class="ddst ${e}">${stl[e]}</span>${R?`<span class="ddst r${R.lvl}">Riesgo ${R.txt.toLowerCase()}</span>`:''}</div></div>`; };
   const fb=(k,n,l)=>`<div class="stat statf${DDV.f===k?' on':''}" onclick="DDV.f=DDV.f==='${k}'?'todas':'${k}';renderCumplimiento()"><div class="sv num">${n}</div><div class="sk">${l}</div></div>`;
   const ed=DDV.sel?DATA.find(x=>x.id===DDV.sel):null;
-  const tabs=`<div class="cmtabs"><button class="${DDV.tab==='sic'?'':'on'}" onclick="DDV.tab='dd';renderCumplimiento()">Debida diligencia</button><button class="${DDV.tab==='sic'?'on':''}" onclick="DDV.tab='sic';renderCumplimiento()">SICVECA${(()=>{ const n=sicAlertas().length; return n?' <i class="cmdot"></i>':''; })()}</button></div>`;
+  const tabs=`<div class="cmtabs"><button class="${DDV.tab==='sic'||DDV.tab==='emp'?'':'on'}" onclick="DDV.tab='dd';renderCumplimiento()">Debida diligencia</button><button class="${DDV.tab==='sic'?'on':''}" onclick="DDV.tab='sic';renderCumplimiento()">SICVECA${(()=>{ const n=sicAlertas().length; return n?' <i class="cmdot"></i>':''; })()}</button><button class="${DDV.tab==='emp'?'on':''}" onclick="DDV.tab='emp';renderCumplimiento()">Empresa${cumAlertas().length?' <i class="cmdot"></i>':''}</button></div>`;
+  cumMigrar();
   if(DDV.tab==='sic'){ document.getElementById('view').innerHTML=tabs+sicHTML(); return; }
+  if(DDV.tab==='emp'){ document.getElementById('view').innerHTML=tabs+empresaHTML(); return; }
   document.getElementById('view').innerHTML=tabs+`
   <div class="section dd">
     <h3>Debida diligencia <span class="small">APNFD · Ley 7786, art. 15 bis</span></h3>
@@ -3793,7 +4060,7 @@ function renderCumplimiento(){
         <label>¿Incluir alquileres?<select onchange="ddCfgSet('alq',this.value==='si')"><option value="no"${c.alq?'':' selected'}>No, solo ventas</option><option value="si"${c.alq?' selected':''}>Sí, también alquileres</option></select></label></div>
       </div>
     </details>
-    <p class="dhint">Cada operación de compraventa en la que intervenís lleva su expediente: quiénes son las partes, si alguna es PEP, quién es el beneficiario final si es una sociedad, de dónde salen los fondos y cómo se paga, con los documentos que revisaste. El nivel de riesgo se calcula solo con la matriz de tu Manual de Cumplimiento v1.2 (sección 5.3): cinco factores con puntaje de 1 a 3, promedio y clasificación según la sección 5.4; PEP, coincidencia en listas, criptoactivos, fondos de jurisdicciones de alto riesgo o sociedades sin beneficiario final lo llevan a alto. Podés ajustarlo a mano dejando la razón en notas. Es una guía para ordenar tu registro: confirmá los criterios con tu manual vigente y la normativa SUGEF. El expediente queda en tus respaldos .json.</p>
+    <p class="dhint">Cada operación de compraventa en la que intervenís lleva su expediente: quiénes son las partes, si alguna es PEP, quién es el beneficiario final si es una sociedad, de dónde salen los fondos y cómo se paga, con los documentos que revisaste. El nivel de riesgo se calcula solo con la matriz de tu Manual de Cumplimiento v1.4 (sección 5.3): cinco factores con puntaje de 1 a 3, promedio y clasificación según la sección 5.4; PEP, coincidencia en listas, criptoactivos, fondos de jurisdicciones de alto riesgo o sociedades sin beneficiario final lo llevan a alto. Podés ajustarlo a mano dejando la razón en notas. Es una guía para ordenar tu registro: confirmá los criterios con tu manual vigente y la normativa SUGEF. El expediente queda en tus respaldos .json.</p>
   </div>`;
 }
 function ddPDF(id){
@@ -3806,7 +4073,10 @@ function ddPDF(id){
     +S('Cliente ('+(m.alquiler?'inquilino':'comprador')+')')+per(d.cli)
     +S('Contraparte ('+(m.alquiler?'propietario':'vendedor')+')')+per(d.con)
     +S('Documentos y verificaciones')+'<table class="ftbl">'+DD_DOCS.map(([k,l])=>row(l,d.docs[k]?'✓ Sí':'No')).join('')+'</table>'
-    +S('Matriz de riesgo (Manual v1.2, sección 5.3)')+'<table class="ftbl">'+DD_FAC.map(([k,n,sec])=>{ const f=R.F[k]||{}; return row(n+' ('+sec+')',(f.s?f.s+' · ':'Falta dato · ')+(f.why||'')+(f.auto?' (automático: '+f.auto+')':'')); }).join('')+row('Promedio',R.prom==null?'—':String(R.prom).replace('.',',')+'  (1,0–1,5 bajo · 1,6–2,2 medio · 2,3–3,0 alto)')+(R.det.length?row('Criterios determinantes',R.det.join('; ')):'')+'</table>'
+    +S('Clasificación y categoría (Manual v1.4)')+'<table class="ftbl">'+row('Cliente: habitual u ocasional (5.2.1)',(h=>(h.hab?'Habitual':'Ocasional')+' · '+h.why)(ddHabitual(m,'cli')))+row('Propietario: habitual u ocasional',(h=>(h.hab?'Habitual':'Ocasional')+' · '+h.why)(ddHabitual(m,'con')))+row('Categoría del propietario (5.3.7)',(C=>C.txt+' · '+C.r.join('; '))(ddCatProp(m)))+row('Criterios determinantes activados (5.3.6)',R.det.join('; ')||'Ninguno')+row('Ajuste manual del nivel',d.riesgoMan?d.riesgoMan+' · '+(d.ajusteJust||'sin justificación')+(d.ajusteF?' · '+fmtFecha(d.ajusteF):''):'No')+row('Ajuste manual de la categoría',d.catMan?d.catMan+' · '+(d.catJust||'sin justificación'):'No')+row('Consulta en listas del cliente',(d.listas==='coinc'?'Coincidencia':d.listas==='sin'?'Sin coincidencias':'—')+(d.listasF?' · '+fmtFecha(d.listasF):''))+row('Consulta en listas del propietario',(d.listasCon==='coinc'?'Coincidencia':d.listasCon==='sin'?'Sin coincidencias':'—')+(d.listasConF?' · '+fmtFecha(d.listasConF):''))+row('Ubicación de las capturas',d.listasDonde)+row('PEP cliente / propietario',(d.cli.pep||'—')+' / '+(d.con.pep||'—'))+row('Aprobación escrita del representante legal',d.aprobRL?fmtFecha(d.aprobRL):'')+'</table>'
+    +((m.dd&&m.dd.pagos&&m.dd.pagos.length)?S('Monitoreo de pagos (5.5)')+'<table class="ftbl">'+m.dd.pagos.map(p=>row(fmtFecha(p.f)+' · '+(p.tipo||''),(p.mon==='CRC'?fmtCRC(Math.round(p.monto)):fmtUSD(p.monto))+' · '+(p.pagador||'')+' · '+(p.banco||'')+' · '+(p.pais||''))).join('')+(ddMonAlertas(m).length?row('Alertas',ddMonAlertas(m).join('; ')):'')+'</table>':'')
+    +(Object.values(d.al||{}).some(Boolean)?S('Señales de alerta y estudio de operación inusual (5.7 y 10)')+'<table class="ftbl">'+row('Señales marcadas',DD_ALERTAS.filter(([k])=>d.al[k]).map(x=>x[1]).join('; '))+row('Hechos',(d.est||{}).hechos)+row('Información consultada',(d.est||{}).info)+row('Conclusión',{sosp:'Sospechosa',nosp:'No sospechosa'}[(d.est||{}).concl]||'Pendiente')+row('Fecha del estudio',(d.est||{}).f?fmtFecha(d.est.f):'')+((d.est||{}).concl==='sosp'?row('Reporte a UIF',(d.est.uifF?fmtFecha(d.est.uifF):'')+' · acuse '+(d.est.acuse||'')):'')+'</table>':'')
+    +S('Matriz de riesgo (Manual v1.4, sección 5.3)')+'<table class="ftbl">'+DD_FAC.map(([k,n,sec])=>{ const f=R.F[k]||{}; return row(n+' ('+sec+')',(f.s?f.s+' · ':'Falta dato · ')+(f.why||'')+(f.auto?' (automático: '+f.auto+')':'')); }).join('')+row('Promedio',R.prom==null?'—':String(R.prom).replace('.',',')+'  (1,0–1,5 bajo · 1,6–2,2 medio · 2,3–3,0 alto)')+(R.det.length?row('Criterios determinantes',R.det.join('; ')):'')+'</table>'
     +S('Evaluación')+'<table class="ftbl">'+row('Nivel de riesgo',R.txt)+row('Factores',R.r.join(' · ')||'Ninguno')+row('Pendiente',fal.join(', ')||'Nada: expediente completo')+row('Revisado el',d.f?fmtFecha(d.f):'')+row('Notas',d.notas)+'</table>'
     +bizFoot('Expediente de debida diligencia','Confidencial · uso interno');
   bizPrint('Debida diligencia '+m.propiedad,inner);
@@ -3948,6 +4218,8 @@ function pendItems(){
     DATA.filter(m=>m.tipo==='ingreso'&&m.cobro!=='pend'&&!m.virt&&m.fecha>=desde&&!H[m.id]&&(+m.monto||0)>0).forEach(m=>add('rep:'+m.id,2,'⇄','Registrá el reparto: '+(m.propiedad||m.categoria),'Cobrada el '+fmtFecha(m.fecha)+' · aún no está en tus saldos','Repartir',"DIST.mk='"+m.fecha.slice(0,7)+"';DIST.sel='"+m.id+"';go('cuentas')")); }
   // cumplimiento: expedientes de venta del año sin completar
   try{ const y=new Date().getFullYear(); const inc=ddOps(y).filter(m=>ddEstado(m)!=='ok'); if(inc.length) add('dd:'+y+':'+inc.length,2,'§','Cumplimiento: '+inc.length+' '+(inc.length===1?'expediente pendiente':'expedientes pendientes'),'Operaciones de '+y+' sin debida diligencia completa','Revisar',"go('cumplimiento')"); }catch(e){}
+  // Cumplimiento v1.4: obligaciones vencidas del calendario (Anexo 3)
+  try{ cumAlertas().forEach(r=>add('cum:'+r.k+':'+(r.ult||'x'),r.k==='man'||r.k==='ref'||r.k==='inu'?0:1,'§','Cumplimiento: '+r.ob,r.nota||'Vencida','Abrir',"DDV.tab='emp';go('cumplimiento')")); }catch(e){}
   // SICVECA: 10 días antes del vencimiento, o vencido
   try{ sicAlertas().forEach(P=>{ const E=sicEstado(P); add('sic:'+P.key,E.dias<0?0:1,'§','SICVECA '+P.lbl+(E.dias<0?': vencido':': vence pronto'),E.t+' · presentá cada mes (o la omisión) y adjuntá la constancia','Abrir',"DDV.tab='sic';DDV.sy="+P.ms[0].slice(0,4)+";go('cumplimiento')"); }); }catch(e){}
   const P=pendCfg();
@@ -5492,7 +5764,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if((await passHash(a))!==(SET.passH||PASS_H0)){ toast('La clave actual no coincide'); return; }
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.10-a';
+const APP_VER='2026.12.10-b';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -6630,7 +6902,7 @@ function renderManual(){
     <p>Expediente de debida diligencia por cada operación de compraventa en la que intervenís (y, si lo activás en Ajustes de cumplimiento, también por alquiler).</p>
     <ul class="mul">
       <li><b>Lista por año</b> con cuatro recuadros que filtran: sin expediente, incompletos, completos y riesgo alto.</li>
-      <li><b>Nivel de riesgo automático (matriz del Manual de Cumplimiento v1.2, sección 5.3):</b> el expediente puntúa de 1 a 3 los cinco factores del manual: perfil del cliente, origen de los fondos, tipo y monto (en ventas: menos de ₡60 millones, entre ₡60 y ₡125 millones o más; en alquileres: qué porcentaje del ingreso mensual se va en el canon, menos de 40 %, 40–60 % o más), canal y ubicación. Promedia y clasifica: 1,0–1,5 bajo, 1,6–2,2 medio, 2,3–3,0 alto. Si el cliente es PEP, aparece en listas, paga con criptoactivos, trae fondos de una jurisdicción de alto riesgo GAFI o es una sociedad sin beneficiario final, queda en alto. Cada factor muestra de dónde salió el dato (contrato, cédula, ficha de venta, cita, política de pagos o tu forma habitual de trabajo) y podés confirmarlo o cambiarlo en «Datos para la matriz». Mientras falte algún dato, el nivel dice «preliminar». Podés ajustar el nivel a mano dejando la razón en notas.</li>
+      <li><b>Nivel de riesgo automático (matriz del Manual de Cumplimiento v1.4, sección 5.3):</b> el expediente puntúa de 1 a 3 los cinco factores del manual: perfil del cliente, origen de los fondos, tipo y monto (en ventas: menos de ₡60 millones, entre ₡60 y ₡125 millones o más; en alquileres: qué porcentaje del ingreso mensual se va en el canon, menos de 40 %, 40–60 % o más), canal y ubicación. Promedia y clasifica: 1,0–1,5 bajo, 1,6–2,2 medio, 2,3–3,0 alto. Si el cliente es PEP, aparece en listas, paga con criptoactivos, trae fondos de una jurisdicción de alto riesgo GAFI o es una sociedad sin beneficiario final, queda en alto. Cada factor muestra de dónde salió el dato (contrato, cédula, ficha de venta, cita, política de pagos o tu forma habitual de trabajo) y podés confirmarlo o cambiarlo en «Datos para la matriz». Mientras falte algún dato, el nivel dice «preliminar». Podés ajustar el nivel a mano dejando la razón en notas.</li>
       <li><b>Perfil desde la cita:</b> en la cita podés anotar la ocupación y el ingreso mensual que te declara el cliente (las preguntas de perfil que hacés antes de visitar). Cuando esa cita cierra el negocio, pasan solos al expediente y sirven para calcular el perfil y el porcentaje del canon.</li>
       <li><b>Expediente:</b> tocá una operación y completá cliente y contraparte (física o jurídica, identificación, nacionalidad, actividad, si es PEP y, si es sociedad, el beneficiario final), el monto, la forma de pago, el efectivo y el origen de los fondos, y marcá los documentos y verificaciones que hiciste. Se guarda solo, al cambiar cada campo.</li>
       <li><b>Ventas sin digitar dos veces:</b> el expediente toma al comprador (cliente) y al vendedor (contraparte) de <b>Partes de la venta</b> en la ficha, y el monto del precio de venta. En ventas viejas sin partes registradas, sugiere al vendedor y el precio a partir de lo que escribiste en Detalle («Propietaria vendedora: …», «Precio de venta $…») y al comprador desde la cita que cerró; en la ficha aparecen como «Sugerido» para que los confirmés.</li>
@@ -6641,7 +6913,7 @@ function renderManual(){
     </ul>
     <div class="mtip">Es una guía para ordenar tu registro: los criterios y plazos que aplican son los de tu manual de cumplimiento y la normativa SUGEF vigente. Los expedientes quedan en tus respaldos .json: guardalos en un lugar privado.</div>
 
-        <p><b>¿A quién y cuándo se le hace debida diligencia?</b> (Ley 7786, art. 15 bis; Acuerdo SUGEF 13-19; tu Manual de Cumplimiento v1.2)</p>
+        <p><b>¿A quién y cuándo se le hace debida diligencia?</b> (Ley 7786, art. 15 bis; Acuerdo SUGEF 13-19; tu Manual de Cumplimiento v1.4)</p>
     <ul class="mul">
       <li><b>Solo a quien cierra negocio.</b> Los leads, las citas y las visitas no son clientes todavía: no hace falta pedirles nada más que lo normal (nombre, teléfono y, si te lo dan, la cédula). La debida diligencia se hace cuando la persona se decide, antes de firmar la opción o el contrato.</li>
       <li><b>Comprador o inquilino:</b> nombre, identificación verificada, nacionalidad, fecha y lugar de nacimiento, domicilio (información mínima del Acuerdo SUGEF 13-19), declaración de si es PEP, revisión en listas de sanciones (ONU / OFAC), actividad e ingreso (en alquiler) y origen de los fondos. Con ellos se calcula el nivel de riesgo.</li>
@@ -6660,7 +6932,33 @@ function renderManual(){
     <p><b>Mi manual de cumplimiento:</b> en Más → Cumplimiento podés subir el PDF de tu manual vigente (botón «Subir manual»). Queda guardado solo en tus dispositivos y viaja en el respaldo .json, así lo tenés en todos al restaurar. No se publica en GitHub. Desde ahí lo abrís, lo compartís (por ejemplo para mandarlo a la SUGEF o a tu contador) o lo reemplazás cuando aprobés una versión nueva.</p>
     <div class="mtip"><b>Documentos:</b> no se suben a la app. Guardalos en una carpeta cifrada (por ejemplo iCloud Drive con la Protección de datos avanzada activada), una carpeta por operación, y en el expediente marcá la casilla correspondiente. Así, si la SUGEF te lo pide, sabés dónde está cada cosa sin que los datos sensibles de tus clientes viajen en los respaldos. Conservalos 10 años (manual, sección 8).</div>
 
-<p><b>Reporte SICVECA</b> (Más → Cumplimiento → pestaña <b>SICVECA</b>):</p>
+<p><b>Reglas del Manual de Cumplimiento v1.4</b> (aplicadas solas en cada expediente):</p>
+    <ul class="mul">
+      <li><b>Desde cuándo:</b> en Cumplimiento → Empresa → Ficha SUGEF ponés la fecha en que la Junta aprobó el v1.4. Las operaciones desde esa fecha exigen los requisitos nuevos; las anteriores siguen exigiendo los que ya existían (por ejemplo, las cédulas) y muestran lo nuevo como referencia. Mientras no pongás la fecha, lo nuevo no se exige.</li>
+      <li><b>Habitual u ocasional (5.2.1):</b> automático. Habitual: el inquilino con contrato vigente; el propietario con contrato de administración vigente o con correduría vigente (la propiedad está en tu pipeline); cualquier cédula con más de una operación en 12 meses. Ocasional: el resto, típicamente el comprador.</li>
+      <li><b>Matriz de compradores e inquilinos:</b> la misma de 5 factores, más «persona jurídica extranjera = 3». Criterios determinantes que fuerzan riesgo alto: PEP, familiar o allegado; persona jurídica extranjera; coincidencia en listas; activos virtuales; jurisdicción GAFI; beneficiario final no identificado; o cualquier señal de alerta marcada.</li>
+      <li><b>Coincidencia en listas:</b> el expediente queda <b>Bloqueado</b>, con el aviso de inmovilizar y comunicar a la UIF sin informar al cliente.</li>
+      <li><b>Categoría del propietario (5.3.7):</b> Bajo por defecto; Medio si es extranjero no residente, sociedad con más de un nivel de socios, actúa por apoderado o el inmueble está en zona de riesgo alto; Alto si es PEP o familiar, persona jurídica extranjera, sin beneficiario final, vínculo GAFI o reventa reciente con precio inusual.</li>
+      <li><b>Medidas según el nivel:</b> medio, verificación adicional de fondos y capacidad; alto (cliente o propietario), debida diligencia reforzada y <b>aprobación escrita del representante legal</b> con fecha: sin ella el expediente no queda completo. Persona jurídica extranjera: documentos apostillados, representantes y beneficiarios verificados y propósito de la operación.</li>
+      <li><b>Ajuste manual</b> del nivel o de la categoría: solo con justificación escrita, que queda con fecha.</li>
+      <li><b>Listas:</b> se registra la fecha de cada consulta y dónde guardaste la captura. Las capturas y documentos de clientes no se suben a la app (sección 8).</li>
+      <li><b>Monitoreo de pagos (5.5):</b> registrás cada pago (fecha, monto, moneda, pagador, banco, país). La app avisa si el pagador no es el cliente, si cambia, si viene del exterior, si el banco o el país no son los declarados, si se adelantan meses de canon o si los pagos superan el precio.</li>
+      <li><b>Señales de alerta (5.7):</b> diez casillas. Marcar cualquiera sube a reforzada y abre el <b>estudio de operación inusual</b> (hechos, información consultada, conclusión y fecha); si es sospechosa, fecha y número de acuse del reporte a la UIF.</li>
+      <li><b>PDF del expediente:</b> incluye habitual u ocasional, categoría del propietario, determinantes, ajustes con su justificación, listas y PEP con fechas, aprobación del representante, monitoreo y señales con su estudio.</li>
+    </ul>
+    <p><b>Pestaña Empresa</b> (Más → Cumplimiento → Empresa):</p>
+    <ul class="mul">
+      <li><b>Calendario de obligaciones (Anexo 3):</b> cada obligación con su última fecha, la próxima y un semáforo (al día, por vencer, vencida o pendiente). Las vencidas aparecen también en Pendientes.</li>
+      <li><b>Ficha SUGEF (4.1):</b> Tipo (el mismo de SICVECA), Persona de Enlace, última constancia de IPO, fecha y sesión de aprobación del v1.4.</li>
+      <li><b>Revisión anual de clientes habituales (5.5):</b> lista de inquilinos y propietarios vigentes sin consulta en listas en 12 meses o que renovaron contrato después de la última consulta. Al registrar la revisión anotás listas, PEP, dónde guardaste la captura y, en propietarios, los datos de su categoría. Incluye a los clientes actuales aunque su contrato sea anterior al v1.4.</li>
+      <li><b>Conozca a su personal (4.2):</b> una ficha por persona (socios, beneficiarios, Junta, fiscal, apoderados) con alerta si tiene más de 2 años.</li>
+      <li><b>Capacitación (11):</b> registro por persona y año; aviso si alguien no tiene la del año, en rojo desde el 1 de noviembre.</li>
+      <li><b>Evaluación del riesgo de la empresa (5.9):</b> informes ER-MHF con fecha, sesión y el PDF adjunto, más un resumen automático de tu cartera como insumo.</li>
+      <li><b>Operaciones intentadas (10):</b> registro con su estudio, aunque no se hayan concretado.</li>
+      <li>Al abrir Cumplimiento por primera vez con esta versión, la app guarda una copia de tus datos en el dispositivo antes de aplicar las reglas nuevas.</li>
+    </ul>
+
+    <p><b>Reporte SICVECA</b> (Más → Cumplimiento → pestaña <b>SICVECA</b>):</p>
     <div class="mtip"><b>7.1 Reporte SICVECA.</b> La empresa no acepta efectivo, pero reporta a la SUGEF por SICVECA las transacciones en efectivo u otros medios de pago (incluidas transferencias) de un mismo cliente, únicas o sumadas en un mes calendario, iguales o mayores a US$10,000, en las operaciones en que interviene. Se presenta cada 2, 3 o 4 meses según el Tipo asignado (1, 2 o 3), mes por mes; si un mes no tiene transacciones reportables, se presenta como omisión. La app hace el cálculo mensual y se conserva la constancia de carga por 10 años (Acuerdo SUGEF 13-19 art. 22; Circular SGF-3341-2021).</div>
     <ul class="mul">
       <li><b>Cálculo mensual:</b> cada mes la app suma por cédula lo que cada cliente pagó o recibió en tus operaciones (ventas y alquileres propios o compartidos; no las de colega), convertido a dólares: en ventas, el precio (lo pagó el comprador y lo recibió el vendedor); en alquileres, el canon del primer mes más el depósito al firmar (lo pagó el inquilino y lo recibió el propietario) y, si lo activás, los cánones de cada mes. Marca a quien llega al umbral.</li>
@@ -8745,7 +9043,7 @@ function exportJSON(){
   const dev=devName(), name='MH Gestion '+stamp+' '+dev+'.json';
   SET.lastBackup=now.toISOString().slice(0,10); SET.lastBackupAt=now.toISOString(); SET.lastBackupDev=dev;
   const payload={data:DATA,set:SET,pipe:PIPE,lost:LOST,citas:CITAS,coach:COACH,mkt:MKT};
-  { const mm=load('cump_manual'); if(mm) payload.manual=mm; const sc=load('sic_const'); if(sc&&sc.length>4) payload.sicConst=sc; }
+  { const mm=load('cump_manual'); if(mm) payload.manual=mm; const sc=load('sic_const'); if(sc&&sc.length>4) payload.sicConst=sc; const cd=load('cum_docs'); if(cd&&cd.length>4) payload.cumDocs=cd; }
   payload.meta={app:'MH Gestión',exportedAt:now.toISOString(),device:dev,counts:bkCounts(payload)};
   const content=JSON.stringify(payload,null,2);
   const done=()=>{ persist(); toast('✓ Respaldo listo'); if(CURRENT==='ajustes') render(); };
@@ -8779,7 +9077,7 @@ function importJSON(e){
   };
   r.readAsText(f);
 }
-function applyBackup(o){ if(typeof o.manual==='string'&&o.manual.length>100) store('cump_manual',o.manual); if(typeof o.sicConst==='string'&&o.sicConst.length>4) store('sic_const',o.sicConst); DATA=o.data; if(o.set) SET=o.set; if(Array.isArray(o.pipe))PIPE=o.pipe; if(Array.isArray(o.lost))LOST=o.lost; if(Array.isArray(o.citas))CITAS=o.citas; if(Array.isArray(o.coach))COACH=o.coach; if(o.mkt&&typeof o.mkt==='object'&&!Array.isArray(o.mkt))MKT=o.mkt; persist(); render(); }
+function applyBackup(o){ if(typeof o.manual==='string'&&o.manual.length>100) store('cump_manual',o.manual); if(typeof o.sicConst==='string'&&o.sicConst.length>4) store('sic_const',o.sicConst); if(typeof o.cumDocs==='string'&&o.cumDocs.length>4) store('cum_docs',o.cumDocs); DATA=o.data; if(o.set) SET=o.set; if(Array.isArray(o.pipe))PIPE=o.pipe; if(Array.isArray(o.lost))LOST=o.lost; if(Array.isArray(o.citas))CITAS=o.citas; if(Array.isArray(o.coach))COACH=o.coach; if(o.mkt&&typeof o.mkt==='object'&&!Array.isArray(o.mkt))MKT=o.mkt; persist(); render(); }
 function undoInfo(){ try{ const u=JSON.parse(load('mh_undo_restore')||'null'); if(!u||!u.at) return null; if((Date.now()-new Date(u.at))/864e5>7) return null; return u; }catch(e){ return null; } }
 function undoRestore(){ const u=undoInfo(); if(!u) return; if(!confirm('¿Volver a los datos que tenías antes de restaurar (copia del '+fmtFecha(u.at.slice(0,10))+')?')) return; applyBackup(u.payload); try{ store('mh_undo_restore',''); }catch(e){} toast('✓ Restauración deshecha'); }
 
