@@ -1297,7 +1297,7 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
   /* Distribución por cuentas */
   .dist .dform{display:grid;gap:10px;margin-bottom:12px}
   .dist .dform label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--lbl2);font-weight:500}
-  .dist .dform input[type=text],.dist .dform input:not([type]){background:var(--fillg);border:none;border-radius:10px;padding:12px 14px;font-size:17px;color:var(--lbl)}
+  .dist .dform input[type=text],.dist .dform input:not([type]),.dist .dform input[type=password]{background:var(--fillg);border:none;border-radius:10px;padding:12px 14px;font-size:17px;color:var(--lbl)}
   .dist .dform .dck{flex-direction:row;align-items:center;gap:10px;font-size:14px;color:var(--lbl)}
   .dist .dform .dck input{width:20px;height:20px;accent-color:var(--tint)}
   .dist .drow2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -1525,6 +1525,7 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
 .sicper{margin:0 0 14px;padding:14px;border-radius:16px;background:var(--card,rgba(127,127,127,.06));border:1px solid var(--line,rgba(127,127,127,.2))}.sicph{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:8px}.sicph small{display:block;font-size:11px;color:var(--muted)}
 .sicmes{padding:8px 0;border-top:1px solid var(--sep,rgba(127,127,127,.18))}.sicmh{display:flex;justify-content:space-between;align-items:center}.sicc{display:flex;justify-content:space-between;gap:10px;padding:6px 0 0 10px}.sicc small{display:block;font-size:11px;color:var(--muted);line-height:1.35}.sicc .num{font-weight:700;white-space:nowrap}.sicav{margin:4px 0 0}.gce.nd{background:rgba(127,127,127,.15)}
 .cumcal,.cumhab{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--sep,rgba(127,127,127,.18))}.cumcal small,.cumhab small{display:block;font-size:11px;color:var(--muted);line-height:1.35}.cumcal em,.cumhab em{flex:0 0 auto;white-space:nowrap}.cumbt{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:11px}.cumrv{padding:8px 10px;border-radius:12px;background:rgba(201,154,51,.08);margin:0 0 8px}.ddhab{font-size:12px;margin:6px 0 0;color:var(--muted)}.ddck2{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
+.subseg{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;max-width:100%}.subseg::-webkit-scrollbar{display:none}.subseg button{flex:1 0 auto;padding-left:9px;padding-right:9px}.citachip{white-space:normal;max-width:100%}
 </style>
 </head>
 <body>
@@ -2532,6 +2533,7 @@ function go(v){
   const grp=SCREENGROUP[v]||'mas'; LASTSCREEN[grp]=v;
   NAVGROUPS.forEach(g=>{var el=document.getElementById('nav-'+g[0]); if(el) el.classList.toggle('active',g[0]===grp);});
   render(); window.scrollTo(0,0);
+  setTimeout(()=>{ const b=document.querySelector('.subseg button.on'); if(b&&b.parentNode.scrollWidth>b.parentNode.clientWidth) b.parentNode.scrollLeft=b.offsetLeft-b.parentNode.clientWidth/2+b.offsetWidth/2; },0);
 }
 function goGroup(grp){ go(LASTSCREEN[grp] || (NAVGROUPS.find(g=>g[0]===grp)||[])[2][0] || 'hoy'); }
 document.addEventListener('click',function(e){ if(!e.target.closest('.cardmenu')) document.querySelectorAll('.cardmenu-pop.open').forEach(function(el){el.classList.remove('open');}); });
@@ -5764,7 +5766,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if((await passHash(a))!==(SET.passH||PASS_H0)){ toast('La clave actual no coincide'); return; }
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.10-b';
+const APP_VER='2026.12.14-a';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -5787,7 +5789,7 @@ function renderAjustes(){
     <div class="setrow"><div class="l">Espacio usado en este dispositivo<small>${storageUsageNote()}</small></div><div class="num" style="color:${storageUsagePct()>=80?'var(--gasto)':storageUsagePct()>=50?'var(--gold)':'var(--ingreso)'};font-weight:600">${storageUsagePct()}%</div></div>
     <div class="setrow"><div class="l">Ingreso neto histórico<small>Todos los períodos</small></div><div class="num" style="color:var(--gold);font-weight:600">${fmtCRC(tot.n)}</div></div>
   </div>
-  <div class="section">
+  <div class="section dist">
     <h3>Clave de ingreso</h3>
     <p class="dhint" style="margin-top:0">La clave no está escrita en el código: solo se guarda una huella cifrada que permite comprobarla. Cambiarla aquí la cambia en este dispositivo; en los demás se actualiza cuando restaurás un respaldo.</p>
     <div class="dform"><div class="drow2"><label>Clave actual<input type="password" id="pwA" autocomplete="current-password"></label><label>Clave nueva (mínimo 8 caracteres)<input type="password" id="pwN" autocomplete="new-password"></label></div>
