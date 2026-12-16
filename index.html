@@ -5766,7 +5766,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if((await passHash(a))!==(SET.passH||PASS_H0)){ toast('La clave actual no coincide'); return; }
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.14-a';
+const APP_VER='2026.12.16-a';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -9188,6 +9188,200 @@ try{
   window.addEventListener('resize',()=>{ clearTimeout(window.__fitT); window.__fitT=setTimeout(fitNums,80); });
   window.addEventListener('orientationchange',()=>setTimeout(fitNums,300));
 }catch(e){}
+
+/* ===================== Conexión con MH Portadas =====================
+   MH Portadas publica en GitHub un archivo CIFRADO (sync.dat) con el estado de cada propiedad.
+   Esta app solo lo LEE: nunca escribe en internet. Con la misma clave en las dos apps:
+   · Propiedad nueva en Portadas → entra al pipeline con el indicador «NUEVA» (se quita al guardarla con su comisión).
+   · Cerrada en Portadas → indicador «CERRADA EN MH PORTADAS · completá los datos» hasta que registrés el cierre.
+   · Perdida en Portadas → sale del pipeline y queda en Negocios perdidos (no suma ingresos ni gastos).
+   · Reactivada en Portadas → negocio nuevo de la misma propiedad (o se deshace el cierre si aún no lo habías registrado). */
+const PT_SRC={owner:'mhfinancecr',repo:'mh-fichas',path:'sync.dat'};
+function ptCfg(){ if(!SET.pt||typeof SET.pt!=='object') SET.pt={}; const c=SET.pt; if(!c.seen) c.seen={}; if(!c.pend) c.pend=[]; return c; }
+function ptE(t){ return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function ptUnb64(b){ const s=atob(b), u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; }
+function ptDecrypt(txt,pass){
+  const o=JSON.parse(txt);
+  return crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey'])
+    .then(k=>crypto.subtle.deriveKey({name:'PBKDF2',salt:ptUnb64(o.s),iterations:200000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt']))
+    .then(k=>crypto.subtle.decrypt({name:'AES-GCM',iv:ptUnb64(o.i)},k,ptUnb64(o.d)))
+    .then(b=>JSON.parse(new TextDecoder().decode(b)));
+}
+function ptFetch(){
+  const s=PT_SRC, api='https://api.github.com/repos/'+s.owner+'/'+s.repo+'/contents/'+s.path+'?ref=main&t='+Date.now();
+  const raw='https://raw.githubusercontent.com/'+s.owner+'/'+s.repo+'/main/'+s.path+'?t='+Date.now();
+  const get=(u,h)=>fetch(u,{cache:'no-store',headers:h||{}}).then(r=>{ if(r.status===404) return null; if(!r.ok) throw new Error('HTTP '+r.status); return r.text(); });
+  return get(api,{Accept:'application/vnd.github.raw+json'}).catch(()=>get(raw));
+}
+let _ptBusy=false, _ptLastTry=0, _ptMsg='';
+function ptNewId(){ let id=Date.now(); while(PIPE.some(x=>x.id===id)||LOST.some(x=>x.id===id)||DATA.some(x=>x.id===id)) id++; return id; }
+function ptProp(it){ return [it.n,it.l].filter(Boolean).join(' · '); }
+function ptNewItem(it,react){
+  return { id:ptNewId(), creado:isoLocal(new Date(it.d||Date.now())), concepto:it.op==='venta'?'Comisión por venta':'Comisión por alquiler',
+    propiedad:ptProp(it), detalle:react?'Reactivada en MH Portadas':'', moneda:'CRC', monto:0, tc:SET.tc, prob:ETAPA_PCT.captado, etapa:'captado', meses:1,
+    coloc:'propia', corredor:'', foto:it.t||'', precioLista:it.p||0, precioListaMon:it.m||'CRC', precioHist:[], nueva:true, pt:{id:it.id,c:it.c} };
+}
+function ptRestoreLost(id){ const l=LOST.find(x=>x.id===id); if(!l) return null; LOST=LOST.filter(x=>x!==l); const r=Object.assign({},l); delete r.perdido; delete r.ptAuto; PIPE.push(r); return r; }
+// Aplica el estado de UNA propiedad de Portadas. Devuelve qué pasó (para el resumen).
+function ptApply(it,st){
+  const cfg=ptCfg(), seen=cfg.seen; let s=seen[it.id];
+  if(!s){
+    if(it.e!=='disponible'){ seen[it.id]={c:it.c,e:it.e,ign:true}; return null; }
+    const p=ptNewItem(it,false); PIPE.push(p); seen[it.id]={c:it.c,e:it.e,p:it.p,pipe:p.id}; st.nuevas++; return 'nueva';
+  }
+  if(s.ign){
+    if(it.c!==s.c && it.e==='disponible'){ const p=ptNewItem(it,true); PIPE.push(p); seen[it.id]={c:it.c,e:it.e,p:it.p,pipe:p.id}; st.nuevas++; return 'nueva'; }
+    s.c=it.c; s.e=it.e; return null;
+  }
+  if(it.c!==s.c){ // reactivación
+    if(it.e!=='disponible'){ s.c=it.c; s.e=it.e; return null; }
+    const old=PIPE.find(x=>x.id===s.pipe);
+    if(old){ delete old.ptCerrar; old.pt={id:it.id,c:it.c}; s.c=it.c; s.e='disponible'; st.react++; return 'react'; } // el cierre no se había registrado: se deshace
+    const l=LOST.find(x=>x.id===s.pipe);
+    if(l&&l.ptAuto&&(daysSince(l.perdido)??99)<=7){ const r=ptRestoreLost(l.id); r.pt={id:it.id,c:it.c}; s.c=it.c; s.e='disponible'; st.react++; return 'react'; }
+    const p=ptNewItem(it,true); PIPE.push(p); seen[it.id]={c:it.c,e:'disponible',p:it.p,pipe:p.id}; st.nuevas++; return 'nueva';
+  }
+  if(it.e!==s.e){
+    const p=PIPE.find(x=>x.id===s.pipe);
+    if(it.e==='cerrada'){ if(p&&!p.ptCerrar){ p.ptCerrar=true; st.cerradas++; } }
+    else if(it.e==='perdida'){ if(p){ LOST.push(Object.assign({},p,{perdido:isoLocal(),ptAuto:true})); PIPE=PIPE.filter(x=>x!==p); try{ loseLinkedCitas(p.id); }catch(e){} st.perdidas++; } }
+    else if(it.e==='disponible'){ if(p&&p.ptCerrar){ delete p.ptCerrar; st.react++; } else if(!p){ const l=LOST.find(x=>x.id===s.pipe&&x.ptAuto); if(l){ ptRestoreLost(l.id); st.react++; } } }
+    s.e=it.e;
+  }
+  if(it.e==='disponible' && it.p && s.p && it.p!==s.p){
+    const p=PIPE.find(x=>x.id===s.pipe);
+    if(p){ p.precioHist=(p.precioHist||[]).concat([{fecha:isoLocal(),monto:it.p,mon:it.m||'CRC'}]); st.precios++; }
+  }
+  if(it.p) s.p=it.p;
+  return null;
+}
+function ptSync(manual){
+  const cfg=ptCfg();
+  if(!cfg.key){ if(manual) toast('Primero guardá la clave de MH Portadas en Ajustes'); return Promise.resolve(); }
+  if(_ptBusy) return Promise.resolve();
+  _ptBusy=true; _ptLastTry=Date.now();
+  return ptFetch().then(txt=>{
+    if(!txt){ _ptMsg='Todavía no hay datos: guardá la misma clave en MH Portadas (Ajustes).'; if(manual) toast(_ptMsg); return; }
+    return ptDecrypt(txt,cfg.key).catch(()=>{ throw {clave:true}; }).then(data=>{
+      const items=(data&&data.items)||[], st={nuevas:0,cerradas:0,perdidas:0,react:0,precios:0};
+      if(!cfg.init){ // primera vez: no se agrega nada solo, para no duplicar lo que ya tenés en el pipeline
+        cfg.pend=items.filter(it=>!cfg.seen[it.id]).map(it=>Object.assign({},it));
+        cfg.init=true;
+      } else {
+        items.forEach(it=>{ if(cfg.pend.some(x=>x.id===it.id)){ cfg.pend=cfg.pend.map(x=>x.id===it.id?Object.assign({},it):x); return; } ptApply(it,st); });
+      }
+      cfg.last=new Date().toISOString(); cfg.err='';
+      const n=st.nuevas+st.cerradas+st.perdidas+st.react+st.precios;
+      persist();
+      if(n||manual||cfg.pend.length){ try{ render(); }catch(e){} }
+      const parts=[]; if(st.nuevas) parts.push(st.nuevas+(st.nuevas===1?' nueva':' nuevas')); if(st.cerradas) parts.push(st.cerradas+(st.cerradas===1?' cerrada':' cerradas')); if(st.perdidas) parts.push(st.perdidas+(st.perdidas===1?' perdida':' perdidas')); if(st.react) parts.push(st.react+(st.react===1?' reactivada':' reactivadas')); if(st.precios) parts.push(st.precios+(st.precios===1?' cambio de precio':' cambios de precio'));
+      if(parts.length) toast('MH Portadas: '+parts.join(' · ')); else if(manual) toast(cfg.pend.length?'Revisá las propiedades por vincular en Pipeline':'✓ Al día con MH Portadas');
+    });
+  }).catch(e=>{
+    cfg.err=e&&e.clave?'La clave no coincide con la de MH Portadas.':'No se pudo leer MH Portadas (revisá la conexión).';
+    persist(); if(manual) toast(cfg.err); try{ if(CURRENT==='pipeline'||CURRENT==='ajustes') render(); }catch(_){}
+  }).then(()=>{ _ptBusy=false; });
+}
+function ptSaveKey(){
+  const i=document.getElementById('ptKeyIn'); const v=(i&&i.value||'').trim();
+  if(v.length<10){ toast('La clave debe tener al menos 10 caracteres'); return; }
+  const cfg=ptCfg(); cfg.key=v; cfg.err=''; persist(); i.value=''; toast('Clave guardada'); ptSync(true).then(()=>{ try{ render(); }catch(e){} });
+}
+/* Primera vinculación: elegís qué hacer con cada propiedad que ya existía en MH Portadas */
+function ptPendSuggest(it){ const k=propKey(it.n); if(!k) return null; const m=PIPE.find(p=>!p.pt && propKey(p.propiedad||'').indexOf(k)>=0); return m?m.id:null; }
+function ptPendHTML(){
+  const cfg=ptCfg(); if(!cfg.pend.length) return '';
+  const free=PIPE.filter(p=>!p.pt);
+  const rows=cfg.pend.map(it=>{
+    const sug=it.e==='disponible'?ptPendSuggest(it):null;
+    const def=it.e!=='disponible'?'ign':(sug?'l'+sug:'new');
+    const opt=(v,t)=>`<option value="${v}"${v===def?' selected':''}>${ptE(t)}</option>`;
+    const lab=it.e==='cerrada'?(it.op==='venta'?'Vendida':'Alquilada'):it.e==='perdida'?'Perdida':'Disponible';
+    return `<div class="ptpend"><div class="ptpi">${it.t?`<img src="${it.t}" alt="">`:''}<div><b>${ptE(it.n)}</b><small>${ptE(it.l)} · ${lab}</small></div></div>
+      <select data-ptid="${ptE(it.id)}">${opt('new','Agregar al pipeline como nueva')}${opt('ign','No agregar')}${free.length?`<optgroup label="Ya la tengo en el pipeline: vincular con…">${free.map(p=>opt('l'+p.id,p.propiedad||p.concepto)).join('')}</optgroup>`:''}</select></div>`;
+  }).join('');
+  return `<div class="section ptbox"><h3>Vincular con MH Portadas <span class="small">${cfg.pend.length} por revisar · solo esta vez</span></h3>
+    <p style="font-size:12.5px;color:var(--muted);margin:-4px 0 12px;line-height:1.5">Estas propiedades ya existían en MH Portadas. Decidí qué hacer con cada una para no duplicar lo que ya tenés en el pipeline. De aquí en adelante, las nuevas entran solas.</p>
+    ${rows}<button class="saveBtn" style="margin-top:12px" onclick="ptPendApply()">Aplicar</button></div>`;
+}
+function ptPendApply(){
+  const cfg=ptCfg(), st={nuevas:0,cerradas:0,perdidas:0,react:0,precios:0};
+  document.querySelectorAll('select[data-ptid]').forEach(sel=>{
+    const id=sel.getAttribute('data-ptid'), it=cfg.pend.find(x=>String(x.id)===id); if(!it) return; const v=sel.value;
+    if(v==='ign'){ cfg.seen[it.id]={c:it.c,e:it.e,ign:true}; }
+    else if(v==='new'){ const p=ptNewItem(it,false); PIPE.push(p); cfg.seen[it.id]={c:it.c,e:'disponible',p:it.p,pipe:p.id}; st.nuevas++; ptApply(it,st); }
+    else if(v[0]==='l'){ const p=PIPE.find(x=>x.id===+v.slice(1)); if(!p) return; p.pt={id:it.id,c:it.c}; if(!p.foto&&it.t) p.foto=it.t; if(!p.precioLista&&it.p){ p.precioLista=it.p; p.precioListaMon=it.m||'CRC'; } cfg.seen[it.id]={c:it.c,e:'disponible',p:it.p,pipe:p.id}; ptApply(it,st); }
+    cfg.pend=cfg.pend.filter(x=>x!==it);
+  });
+  persist(); render(); toast('✓ Vinculación lista'+(st.nuevas?' · '+st.nuevas+' agregadas':''));
+}
+function ptBannerHTML(){
+  const cfg=ptCfg(); if(!cfg.key) return `<div class="ptbar"><span>🔗 MH Portadas no está conectado</span><button onclick="go('ajustes')">Conectar</button></div>`;
+  const nu=PIPE.filter(p=>p.nueva).length, ce=PIPE.filter(p=>p.ptCerrar).length;
+  const when=cfg.last?new Date(cfg.last).toLocaleString('es-CR',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'nunca';
+  return `<div class="ptbar${cfg.err?' err':''}"><span>🔗 MH Portadas · ${cfg.err?ptE(cfg.err):'sincronizado '+when}${nu?` · <b class="ptn">${nu} ${nu===1?'nueva':'nuevas'}</b>`:''}${ce?` · <b class="ptc">${ce} ${ce===1?'cerrada':'cerradas'} por completar</b>`:''}</span><button onclick="ptSync(true)">Sincronizar</button></div>`;
+}
+// Indicadores en cada fila del pipeline
+const _ptPipeRow=pipeRow;
+pipeRow=function(p,venc){
+  let h=_ptPipeRow(p,venc), b='';
+  if(p.ptCerrar) b+=`<span class="ptbadge ptc">✓ CERRADA EN MH PORTADAS · completá los datos con «Negocio cerrado»</span>`;
+  if(p.nueva) b+=`<span class="ptbadge ptn">NUEVA · desde MH Portadas${!(p.monto>0)?' · falta la comisión':''}</span>`;
+  else if(p.pt&&!(p.monto>0)) b+=`<span class="ptbadge ptw">Falta la comisión esperada</span>`;
+  if(b) h=h.replace('<div class="pinfo"><div class="pcat">','<div class="pinfo">'+b+'<div class="pcat">');
+  if(p.ptCerrar) h=h.replace('<div class="pipe ','<div class="pipe ptcl ');
+  return h;
+};
+const _ptLostRow=lostRow;
+lostRow=function(p){ let h=_ptLostRow(p); if(p.ptAuto) h=h.replace('<span>· perdido ','<span>· perdido en MH Portadas el '); return h; };
+// Al guardar la ficha del pipeline se conserva el vínculo con Portadas (y se apaga «NUEVA»)
+const _ptSavePipe=savePipe;
+savePipe=function(){
+  const id=pEditId, ex=id?PIPE.find(x=>x.id===id):null, keep=ex?{pt:ex.pt,ptCerrar:ex.ptCerrar}:null;
+  _ptSavePipe();
+  if(ex){ const n=PIPE.find(x=>x.id===id); if(n&&n!==ex){ if(keep.pt) n.pt=keep.pt; if(keep.ptCerrar) n.ptCerrar=true; persist(); render(); } }
+};
+// Pantalla de pipeline: barra de estado, vinculación inicial y sincronización automática
+const _ptRenderPipeline=renderPipeline;
+renderPipeline=function(){
+  _ptRenderPipeline();
+  const v=document.getElementById('view'); if(v) v.insertAdjacentHTML('afterbegin', ptBannerHTML()+ptPendHTML());
+  if(ptCfg().key && Date.now()-_ptLastTry>60000) setTimeout(()=>ptSync(false),50);
+};
+// Ajustes: clave de conexión
+const _ptRenderAjustes=renderAjustes;
+renderAjustes=function(){
+  _ptRenderAjustes();
+  const cfg=ptCfg(), v=document.getElementById('view'); if(!v) return;
+  const sec=`<div class="section"><h3>Conexión con MH Portadas <span class="small">${cfg.key?'conectada':'sin conectar'}</span></h3>
+    <p style="font-size:12.5px;color:var(--muted);margin:-4px 0 12px;line-height:1.5">MH Gestión lee el archivo cifrado que publica MH Portadas y actualiza tu pipeline. No publica nada en internet. Usá la misma clave que pusiste en MH Portadas.</p>
+    <div class="setrow"><div class="l">Clave de sincronización<small>${cfg.key?'Guardada en este dispositivo · escribí otra para cambiarla':'Mínimo 10 caracteres'}</small></div><input id="ptKeyIn" class="miniInput" type="password" autocomplete="off" style="width:170px" placeholder="${cfg.key?'••••••••••':'Clave'}"></div>
+    <div class="setrow"><div class="l">Estado<small>${cfg.err?'<b style="color:var(--gasto)">'+ptE(cfg.err)+'</b>':cfg.last?'Última lectura: '+new Date(cfg.last).toLocaleString('es-CR',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'Todavía no se ha leído'}</small></div><div style="display:flex;gap:8px"><button class="ghostbtn" onclick="ptSaveKey()">Guardar clave</button>${cfg.key?'<button class="ghostbtn" onclick="ptSync(true)">Sincronizar</button>':''}</div></div></div>`;
+  const first=v.querySelector('.section'); if(first) first.insertAdjacentHTML('afterend',sec); else v.insertAdjacentHTML('afterbegin',sec);
+};
+(function(){
+  const css=document.createElement('style');
+  css.textContent=`.ptbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:10px 13px;border-radius:10px;background:var(--surface2);border:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+  .ptbar.err{border-color:rgba(184,81,56,.35);color:var(--gasto)}
+  .ptbar button{font-size:12.5px;font-weight:700;padding:7px 12px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--gold)}
+  .ptbar .ptn{color:var(--accent)} .ptbar .ptc{color:var(--ingreso)}
+  .ptbadge{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.03em;padding:3px 7px;border-radius:6px;margin:0 6px 5px 0;line-height:1.3}
+  .ptbadge.ptn{background:var(--accent);color:#fff}
+  .ptbadge.ptc{background:var(--ingreso);color:#fff}
+  .ptbadge.ptw{background:var(--surface2);color:var(--gasto);border:1px solid rgba(184,81,56,.3)}
+  .pipe.ptcl{box-shadow:0 0 0 2px var(--ingreso) inset}
+  .pipe.ptcl .closebtn{background:var(--ingreso);color:#fff;font-weight:800}
+  .pipe.ptcl .closebtn .ck{border-color:#fff}
+  .ptbox .ptpend{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--line)}
+  .ptbox .ptpi{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+  .ptbox .ptpi img{width:42px;height:42px;border-radius:8px;object-fit:cover;flex:0 0 auto}
+  .ptbox .ptpi b{display:block;font-size:13.5px;color:var(--paper)} .ptbox .ptpi small{font-size:11.5px;color:var(--muted)}
+  .ptbox select{max-width:100%;font-size:12.5px;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--paper)}`;
+  document.head.appendChild(css);
+  setTimeout(()=>{ if(ptCfg().key) ptSync(false); }, 3000);
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&ptCfg().key&&Date.now()-_ptLastTry>60000) ptSync(false); });
+})();
+
 go('resumen');
 try{document.getElementById('passInput').focus();}catch(e){}
 if(window.__MH_MIG&&window.__MH_MIG.n){ themePrefHint(); setTimeout(()=>toast('✓ Datos trasladados al nuevo almacenamiento ampliado'),900); }
