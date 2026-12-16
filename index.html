@@ -5766,7 +5766,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if((await passHash(a))!==(SET.passH||PASS_H0)){ toast('La clave actual no coincide'); return; }
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.16-a';
+const APP_VER='2026.12.16-b';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -9288,16 +9288,17 @@ function ptSaveKey(){
   const cfg=ptCfg(); cfg.key=v; cfg.err=''; persist(); i.value=''; toast('Clave guardada'); ptSync(true).then(()=>{ try{ render(); }catch(e){} });
 }
 /* Primera vinculación: elegís qué hacer con cada propiedad que ya existía en MH Portadas */
-function ptPendSuggest(it){ const k=propKey(it.n); if(!k) return null; const m=PIPE.find(p=>!p.pt && propKey(p.propiedad||'').indexOf(k)>=0); return m?m.id:null; }
+function ptPendSuggest(it,used){ const k=propKey(it.n); if(!k) return null; const m=PIPE.find(p=>!p.pt && !used.has(p.id) && propKey(p.propiedad||'').indexOf(k)>=0); return m?m.id:null; }
 function ptPendHTML(){
   const cfg=ptCfg(); if(!cfg.pend.length) return '';
   const free=PIPE.filter(p=>!p.pt);
+  const used=new Set();
   const rows=cfg.pend.map(it=>{
-    const sug=it.e==='disponible'?ptPendSuggest(it):null;
+    const sug=it.e==='disponible'?ptPendSuggest(it,used):null; if(sug) used.add(sug);
     const def=it.e!=='disponible'?'ign':(sug?'l'+sug:'new');
     const opt=(v,t)=>`<option value="${v}"${v===def?' selected':''}>${ptE(t)}</option>`;
     const lab=it.e==='cerrada'?(it.op==='venta'?'Vendida':'Alquilada'):it.e==='perdida'?'Perdida':'Disponible';
-    return `<div class="ptpend"><div class="ptpi">${it.t?`<img src="${it.t}" alt="">`:''}<div><b>${ptE(it.n)}</b><small>${ptE(it.l)} · ${lab}</small></div></div>
+    return `<div class="ptpend"><div class="ptpi">${it.t?`<img src="${it.t}" alt="">`:''}<div><b>${ptE(it.n)}</b><small>${ptE(it.l)} · ${it.p?(it.m==='USD'?'$':'₡')+Number(it.p).toLocaleString('es-CR'):'sin precio'} · ${lab}</small></div></div>
       <select data-ptid="${ptE(it.id)}">${opt('new','Agregar al pipeline como nueva')}${opt('ign','No agregar')}${free.length?`<optgroup label="Ya la tengo en el pipeline: vincular con…">${free.map(p=>opt('l'+p.id,p.propiedad||p.concepto)).join('')}</optgroup>`:''}</select></div>`;
   }).join('');
   return `<div class="section ptbox"><h3>Vincular con MH Portadas <span class="small">${cfg.pend.length} por revisar · solo esta vez</span></h3>
@@ -9306,6 +9307,8 @@ function ptPendHTML(){
 }
 function ptPendApply(){
   const cfg=ptCfg(), st={nuevas:0,cerradas:0,perdidas:0,react:0,precios:0};
+  { const seenL={}; let dup=null; document.querySelectorAll('select[data-ptid]').forEach(sel=>{ const v=sel.value; if(v[0]==='l'){ if(seenL[v]) dup=sel.options[sel.selectedIndex].text; seenL[v]=1; } });
+    if(dup){ alert('Elegiste «'+dup+'» para más de una propiedad de MH Portadas.\n\nCada negocio del pipeline se puede vincular con una sola propiedad. Corregí la selección y tocá Aplicar de nuevo.'); return; } }
   document.querySelectorAll('select[data-ptid]').forEach(sel=>{
     const id=sel.getAttribute('data-ptid'), it=cfg.pend.find(x=>String(x.id)===id); if(!it) return; const v=sel.value;
     if(v==='ign'){ cfg.seen[it.id]={c:it.c,e:it.e,ign:true}; }
