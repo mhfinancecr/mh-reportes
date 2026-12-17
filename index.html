@@ -5766,7 +5766,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if((await passHash(a))!==(SET.passH||PASS_H0)){ toast('La clave actual no coincide'); return; }
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.16-c';
+const APP_VER='2026.12.16-d';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -6783,6 +6783,20 @@ function renderManual(){
     <div class="mf"><code>Absorción</code> = meses para colocar el pipeline actual al ritmo de los últimos 6 meses</div>
     <div class="mf"><code>Ritmo vs meta (run-rate)</code> = ingreso del año ÷ fracción transcurrida — proyecta el cierre de año bajo la barra de meta del <b>Resumen</b> (verde ≥95% · dorado 70-94% · rojo &lt;70%)</div>
     <div class="mtip">«% de cierre» cuenta negocios; «Efectividad» pesa colones. Si cerrás chicos y perdés uno grande, el % puede ser alto y la efectividad baja.</div>
+
+    <div class="mh2"><span>6.1</span> Conexión con MH Portadas (Pipeline)</div>
+    <p>MH Portadas publica en GitHub un archivo <b>cifrado</b> (sync.dat, repositorio mh-fichas) con el estado de cada propiedad. MH Gestión <b>solo lo lee</b> y actualiza el pipeline; no publica nada en internet. Sin la clave nadie puede leer ese archivo.</p>
+    <ul class="mul">
+      <li><b>Conectar (una vez por dispositivo):</b> <b>Más → Ajustes → Conexión con MH Portadas</b>. Escribí la <b>misma clave de sincronización</b> que pusiste en MH Portadas (Ajustes → «Clave de sincronización», mínimo 10 caracteres) y tocá <b>Guardar clave</b>. El estado muestra la última lectura o el error («La clave no coincide…» o «No se pudo leer…»). La clave viaja en el respaldo .json, así que al restaurarlo en otro equipo queda conectado.</li>
+      <li><b>Cuándo sincroniza:</b> solo al abrir la app, al volver a ella y al entrar a Pipeline (como máximo una vez por minuto). También con el botón <b>Sincronizar</b> de la barra 🔗 arriba del pipeline, que muestra cuándo se leyó y cuántas nuevas o cerradas hay pendientes.</li>
+      <li><b>Vincular para no duplicar:</b> la primera lectura no agrega nada sola. Aparece el recuadro <b>«Vincular con MH Portadas»</b> con cada propiedad de Portadas (nombre, zona, estado y precio); para cada una elegís <b>Agregar al pipeline como nueva</b>, <b>No agregar</b> o <b>vincular</b> con un negocio que ya tenés (la app sugiere el más parecido por precio o por palabras del nombre) y tocás <b>Aplicar</b>. Más adelante, si una propiedad nueva de Portadas <b>se parece</b> a un negocio tuyo sin vincular, tampoco entra sola: vuelve a aparecer en ese recuadro para que decidás. Cada negocio se puede vincular con <b>una sola</b> propiedad; si elegís el mismo dos veces, la app te avisa.</li>
+      <li><b>Propiedad nueva en Portadas</b> (que no se parece a nada del pipeline) → entra sola al pipeline con el indicador <b>NUEVA</b> (y «falta la comisión»). Abrila, poné la <b>comisión esperada</b>, la etapa y el plazo, y guardá: el indicador se quita.</li>
+      <li><b>Cerrada en Portadas</b> (alquilada o vendida) → la ficha muestra <b>✓ CERRADA EN MH PORTADAS</b>. No se registra sola: tocá <b>Negocio cerrado</b> y completá el monto real, el precio logrado y la debida diligencia, como cualquier cierre.</li>
+      <li><b>Perdida en Portadas</b> → sale del pipeline y pasa a <b>Negocios perdidos</b> («perdido en MH Portadas el…»). No suma ingresos ni gastos.</li>
+      <li><b>Reactivada en Portadas</b> (vuelve a Disponible) → si todavía no habías registrado el cierre, se deshace la marca de cerrada; si la perdiste hace 7 días o menos, vuelve al pipeline; si no, entra como <b>negocio nuevo</b> de la misma propiedad.</li>
+      <li><b>Cambio de precio</b> en Portadas → se agrega solo al historial de precios de la ficha.</li>
+    </ul>
+    <div class="mtip">Portadas decide el estado de la propiedad. Gestión decide el dinero: comisión, cierre real y debida diligencia siempre los completás vos aquí.</div>
 
     <div class="mh2"><span>7.</span> Citas (seguimiento comercial)</div>
     <p>Visitas de tu <b>portafolio propio</b>, dentro del grupo <b>Negocio</b>. No toca cifras reales.</p>
