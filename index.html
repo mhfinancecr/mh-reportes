@@ -9536,8 +9536,8 @@ renderAjustes=function(){
    y el primer respaldo de cada mes (6 meses), por aplicación y por aparato. */
 var MHB=(function(){
   var OWNER='mhfinancecr', REPO='mh-respaldos', BR='main';
-  function cfg(){ try{ return JSON.parse(localStorage.getItem('mh_bk_gh')||'{}'); }catch(e){ return {}; } }
-  function save(o){ try{ localStorage.setItem('mh_bk_gh', JSON.stringify(o)); }catch(e){} }
+  function cfg(){ if(typeof MHTOK!=='undefined'&&MHTOK){ return MHTOK.get()||{}; } try{ return JSON.parse(localStorage.getItem('mh_bk_gh')||'{}'); }catch(e){ return {}; } }
+  function save(o){ if(typeof MHTOK!=='undefined'&&MHTOK){ MHTOK.save(o); return; } try{ localStorage.setItem('mh_bk_gh', JSON.stringify(o)); }catch(e){} }
   function b64(u8){ var s=''; for(var i=0;i<u8.length;i+=0x8000) s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000)); return btoa(s); }
   function hex(u8){ var s=''; for(var i=0;i<u8.length;i++) s+=('0'+u8[i].toString(16)).slice(-2); return s; }
   var _k={};
@@ -9559,7 +9559,7 @@ var MHB=(function(){
   function dec(u8,pass){ u8=new Uint8Array(u8); if(u8[0]!==77||u8[1]!==72||u8[2]!==66||u8[3]!==49) return Promise.reject(new Error('formato')); return keys(pass).then(function(k){ return crypto.subtle.decrypt({name:'AES-GCM',iv:u8.slice(4,16)},k.enc,u8.slice(16)); }).then(function(b){ return new Uint8Array(b); }).catch(function(e){ var er=new Error('clave'); er.clave=true; throw er; }); }
   function api(path,opt){ var c=cfg(); opt=opt||{};
     return fetch('https://api.github.com/repos/'+OWNER+'/'+REPO+path,{method:opt.method||'GET',cache:'no-store',headers:Object.assign({'Authorization':'Bearer '+c.token,'X-GitHub-Api-Version':'2022-11-28','Accept':opt.raw?'application/vnd.github.raw':'application/vnd.github+json'},opt.body?{'Content-Type':'application/json'}:{}),body:opt.body?JSON.stringify(opt.body):undefined})
-      .then(function(r){ if(opt.raw){ if(!r.ok){ var e=new Error('HTTP '+r.status); e.status=r.status; throw e; } return r.arrayBuffer(); } return r.text().then(function(t){ var j=null; try{ j=t?JSON.parse(t):null; }catch(e){} if(!r.ok){ var e2=new Error((j&&j.message)||('HTTP '+r.status)); e2.status=r.status; throw e2; } return j; }); });
+      .then(function(r){ try{ if(r.status===401) tokFlag('respaldos',true); else if(r.ok) tokFlag('respaldos',false); }catch(e){} if(opt.raw){ if(!r.ok){ var e=new Error('HTTP '+r.status); e.status=r.status; throw e; } return r.arrayBuffer(); } return r.text().then(function(t){ var j=null; try{ j=t?JSON.parse(t):null; }catch(e){} if(!r.ok){ var e2=new Error((j&&j.message)||('HTTP '+r.status)); e2.status=r.status; throw e2; } return j; }); });
   }
   function tree(){ return api('/git/ref/heads/'+BR).then(function(ref){ return api('/git/commits/'+ref.object.sha); }).then(function(cm){ return api('/git/trees/'+cm.tree.sha+'?recursive=1'); })
     .then(function(t){ var m={}; ((t&&t.tree)||[]).forEach(function(x){ if(x.type==='blob') m[x.path]=x.sha; }); return m; }); }
@@ -9572,15 +9572,18 @@ var MHB=(function(){
     return keep;
   }
   // Sube archivos nuevos y deja solo lo que se conserva. files: [{path, data(Uint8Array)}]; keepFn(path)→true/false para lo existente
-  function commit(files, keepFn, msg){
-    return tree().then(function(cur){
+  // Si otra app (MH Portadas) respaldó mientras tanto, se vuelve a armar sobre lo nuevo para no borrar lo suyo (hasta 3 veces).
+  function commit(files, keepFn, msg, _n){
+    var base;
+    return api('/git/ref/heads/'+BR).then(function(ref){ base=ref.object.sha; return tree(); }).then(function(cur){
       var entries=[];
       Object.keys(cur).forEach(function(p){ if(keepFn(p)) entries.push({path:p,mode:'100644',type:'blob',sha:cur[p]}); });
       var chain=Promise.resolve();
       files.forEach(function(f){ chain=chain.then(function(){ return api('/git/blobs',{method:'POST',body:{content:b64(f.data),encoding:'base64'}}).then(function(b){ entries=entries.filter(function(e){ return e.path!==f.path; }); entries.push({path:f.path,mode:'100644',type:'blob',sha:b.sha}); }); }); });
       return chain.then(function(){ return api('/git/trees',{method:'POST',body:{tree:entries}}); })
         .then(function(t){ return api('/git/commits',{method:'POST',body:{message:msg,tree:t.sha,parents:[]}}); })
-        .then(function(c){ return api('/git/refs/heads/'+BR,{method:'PATCH',body:{sha:c.sha,force:true}}); });
+        .then(function(c){ return api('/git/ref/heads/'+BR).then(function(r2){ if(r2.object.sha!==base){ if((_n||0)>=3) throw new Error('ocupado'); return commit(files,keepFn,msg,(_n||0)+1); }
+          return api('/git/refs/heads/'+BR,{method:'PATCH',body:{sha:c.sha,force:true}}); }); });
     });
   }
   function today(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
@@ -9611,23 +9614,30 @@ function gbBackup(manual){
   if(!pass||!c.token){ if(manual) toast(!pass?'Primero guardá la clave de MH Portadas (arriba en Ajustes)':'Falta la llave de respaldo'); return Promise.resolve(); }
   if(_gbBusy) return Promise.resolve(); _gbBusy=true; if(manual) toast('Respaldando en la nube…');
   const dev=devName(), folder='gestion/'+dev+'/', path=folder+MHB.today()+'.dat';
-  const json=JSON.stringify(gbPayload());
-  return MHB.enc(new TextEncoder().encode(json),pass).then(function(data){
+  const json=JSON.stringify(gbPayload()), sig=SET.dataSig||'';
+  const meta={dev:dev,at:new Date().toISOString(),edit:SET.lastEdit||'',h:sig,path:path};
+  let up;
+  return Promise.all([MHB.enc(new TextEncoder().encode(json),pass), MHB.enc(new TextEncoder().encode(JSON.stringify(meta)),pass)]).then(function(r){
+    const data=r[0]; up=data;
     return MHB.tree().then(function(cur){
       const mine=Object.keys(cur).filter(p=>p.indexOf(folder)===0).concat([path]);
       const keep=MHB.retain(mine);
-      return MHB.commit([{path,data}], p=>p.indexOf(folder)!==0||keep[p], 'Respaldo MH Gestión · '+dev+' · '+MHB.today()).then(()=>data.length);
+      return MHB.commit([{path,data},{path:folder+'ultimo.dat',data:r[1]}], p=>p.indexOf(folder)!==0||keep[p], 'Respaldo MH Gestión · '+dev+' · '+MHB.today()).then(()=>data.length);
     });
   }).then(function(n){
-    gbSetState({last:new Date().toISOString(),size:n,err:''});
+    // Comprobación: se baja lo que quedó en GitHub, debe ser idéntico y abrir con la frase
+    return MHB.raw(path).then(function(b){ b=new Uint8Array(b); if(b.length!==up.length||b.some((x,i)=>x!==up[i])){ const e=new Error('verif'); e.verif=1; throw e; } return MHB.dec(b,pass); }).then(()=>n);
+  }).then(function(n){
+    gbSetState({last:new Date().toISOString(),size:n,err:'',hb:sig,ok:new Date().toISOString()});
     if(manual) toast('✓ Respaldo en la nube listo ('+(n/1048576).toFixed(1)+' MB)');
     if(CURRENT==='ajustes') render();
-  }).catch(function(e){ gbSetState({err:MHB.errText(e)}); if(manual) toast(MHB.errText(e)); if(CURRENT==='ajustes') render(); })
+  }).catch(function(e){ const t=e&&e.verif?'El respaldo subió pero no se pudo comprobar.':MHB.errText(e); gbSetState({err:t}); if(manual) toast(t); if(CURRENT==='ajustes'||CURRENT==='hoy') render(); })
     .then(function(){ _gbBusy=false; });
 }
 function gbAuto(){
   const s=gbState(); if(!(SET.pt&&SET.pt.key)||!MHB.cfg().token) return;
-  if(s.last&&Date.now()-new Date(s.last).getTime()<20*3600000) return;
+  const age=s.last?Date.now()-new Date(s.last).getTime():1e15;
+  if(age<20*3600000&&!s.err&&(!(SET.dataSig)||s.hb===SET.dataSig||age<10*60000)) return; // al día: una vez al día o cuando cambian los datos (cada 10 min como máximo)
   gbBackup(false);
 }
 function gbSaveToken(){
@@ -9672,6 +9682,7 @@ renderAjustes=function(){
     <p style="font-size:12.5px;color:var(--muted);margin:-4px 0 12px;line-height:1.5">Una vez al día, al abrir la app, se guarda un respaldo <b>cifrado</b> en tu repositorio privado <b>mh-respaldos</b> de GitHub. Se cifra con la misma clave de la conexión con MH Portadas: sin esa frase nadie lo puede leer, ni vos. Guardala en Contraseñas de Apple. Se conservan los últimos 7 días y el primero de cada mes.</p>
     ${key?'':'<div class="setrow"><div class="l">Falta la clave<small>Primero guardá la clave en «Conexión con MH Portadas»</small></div></div>'}
     <div class="setrow"><div class="l">Llave de respaldo<small>${tok?'Guardada en este dispositivo · pegá otra para cambiarla':'La llave «MH respaldos» de GitHub (github_pat_…)'}</small></div><input id="gbTok" class="miniInput" type="password" autocomplete="off" style="width:170px" placeholder="${tok?'••••••••••':'github_pat_…'}"></div>
+    ${tok?'<div class="setrow"><div class="l">La llave vence el<small>'+(tokVence().respaldos?'Te aviso en Hoy 30 días antes':'Anotala (la ves en GitHub → Settings → Developer settings → Fine-grained tokens) y te aviso 30 días antes')+'</small></div><input type="date" class="miniInput" style="width:auto" value="'+(tokVence().respaldos||'')+'" onchange="tokSetVence(\'respaldos\',this.value)"></div>':''}
     <div class="setrow"><div class="l">Estado<small>${s.err?'<b style="color:var(--gasto)">'+ptE(s.err)+'</b>':when?'Último respaldo: '+when+(s.size?' · '+(s.size/1048576).toFixed(1)+' MB':''):'Todavía no se ha respaldado'}</small></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghostbtn" onclick="gbSaveToken()">Guardar llave</button>${tok&&key?'<button class="ghostbtn" onclick="gbBackup(true)">Respaldar ahora</button>':''}</div></div>
     ${tok&&key?'<div class="setrow" style="display:block"><div class="l" style="margin-bottom:8px">Restaurar desde la nube<small>Elegí la fecha y el aparato. Antes de reemplazar, te muestra qué trae y guarda una copia para deshacer.</small></div><div id="gbList"><button class="ghostbtn" onclick="gbLoadList()">Ver respaldos</button></div></div>':''}
   </div>`;
@@ -9754,6 +9765,85 @@ renderAjustes=function(){
   const ref=h?h.closest('.section'):null;
   if(ref) ref.insertAdjacentHTML('afterend',sec); else v.insertAdjacentHTML('beforeend',sec);
 };
+
+
+/* ---------- Llaves, alertas y aparatos al día (desde 2026.12.17-b) ----------
+   1) Llaves de GitHub: la llave de respaldo vive en la bóveda (IDB 'tok_bk', cifrada), ya no en localStorage.
+      Fecha de vencimiento que anota Mario en localStorage 'mh_tok_vence' {respaldos,fichas} (compartida con Portadas: no es secreta).
+      Si GitHub responde 401, se marca la llave como dañada en 'mh_tok_bad'.
+   2) Respaldo: después de subirlo se descarga y se comprueba que abre; aviso en Hoy si falla o lleva > 3 días.
+   3) Aparatos al día: cada respaldo sube también gestion/<aparato>/ultimo.dat {dev,at,edit,h,path} (cifrado).
+      Al abrir, si otro aparato tiene datos más nuevos (SET.lastEdit mayor y SET.dataSig distinto) se ofrece traerlos.
+      Además se respalda solo cuando cambian los datos (cada 10 min como máximo), no solo una vez al día. */
+function tokVence(){ try{ return JSON.parse(localStorage.getItem('mh_tok_vence')||'{}'); }catch(e){ return {}; } }
+function tokSetVence(kind,v){ const o=tokVence(); if(v) o[kind]=v; else delete o[kind]; try{ localStorage.setItem('mh_tok_vence',JSON.stringify(o)); }catch(e){} toast(v?'✓ Fecha de vencimiento guardada':'Fecha borrada'); }
+function tokFlag(kind,bad){ let o={}; try{ o=JSON.parse(localStorage.getItem('mh_tok_bad')||'{}'); }catch(e){} if(bad){ if(o[kind]) return; o[kind]=Date.now(); } else { if(!o[kind]) return; delete o[kind]; } try{ localStorage.setItem('mh_tok_bad',JSON.stringify(o)); }catch(e){} }
+function tokBad(kind){ try{ return !!JSON.parse(localStorage.getItem('mh_tok_bad')||'{}')[kind]; }catch(e){ return false; } }
+var MHTOK=(function(){
+  let bk=null;
+  try{ const s=load('tok_bk'); if(s) bk=JSON.parse(s); }catch(e){}
+  try{ // mudanza: la llave pasa de localStorage (sin cifrar) a la bóveda
+    const ls=localStorage.getItem('mh_bk_gh');
+    if(!bk&&ls){ const o=JSON.parse(ls); if(o&&o.token){ bk={token:o.token}; store('tok_bk',JSON.stringify(bk)); } }
+    if(bk&&bk.token) localStorage.setItem('mh_tokmig_g','1');
+    if(ls&&localStorage.getItem('mh_tokmig_g')&&localStorage.getItem('mh_tokmig_p')) localStorage.removeItem('mh_bk_gh'); // ya la tienen las dos apps
+  }catch(e){}
+  return { get:function(){ return bk; }, save:function(o){ bk=o&&o.token?{token:o.token}:null; store('tok_bk',bk?JSON.stringify(bk):''); try{ localStorage.setItem('mh_tokmig_g','1'); }catch(e){} } };
+})();
+function ccVenceTxt(kind,label){
+  const bad=tokBad(kind), d=tokVence()[kind];
+  if(bad) return {lvl:2,t:'La llave de '+label+' no funciona: venció o la borraron en GitHub. Creá una nueva y pegala en Ajustes.'};
+  if(!d) return null;
+  const left=Math.ceil((new Date(d+'T23:59:59')-Date.now())/86400000), f=fmtFecha(d);
+  if(left<0) return {lvl:2,t:'La llave de '+label+' venció el '+f+'. Creá una nueva en GitHub y pegala en Ajustes.'};
+  if(left<=30) return {lvl:1,t:'La llave de '+label+' vence '+(left===0?'hoy':'en '+left+(left===1?' día':' días'))+' ('+f+'). Creá una nueva en GitHub antes de esa fecha y pegala en Ajustes.'};
+  return null;
+}
+function ccAlerts(){
+  const out=[], tok=!!(MHB.cfg().token), key=!!(SET.pt&&SET.pt.key);
+  if(tok){ const a=ccVenceTxt('respaldos','respaldos'); if(a) out.push(a); }
+  if(tok&&key){ const s=gbState(); const age=s.last?(Date.now()-new Date(s.last).getTime())/86400000:null;
+    if(s.err) out.push({lvl:2,t:'El respaldo en la nube falló: '+s.err+' Abrí Ajustes y tocá «Respaldar ahora».'});
+    else if(age==null||age>3) out.push({lvl:1,t:age==null?'Todavía no hay respaldo en la nube desde este aparato. Abrí Ajustes y tocá «Respaldar ahora».':'El respaldo en la nube lleva '+Math.floor(age)+' días sin hacerse. Abrí Ajustes y tocá «Respaldar ahora».'}); }
+  else if(window.MH_IDB) out.push({lvl:1,t:'El respaldo en la nube no está activado en este aparato (Ajustes → Respaldo automático en la nube).'});
+  return out;
+}
+const _ccRenderHoy=renderHoy;
+renderHoy=function(){
+  _ccRenderHoy.apply(this,arguments);
+  const v=document.getElementById('view'); if(!v) return; const al=ccAlerts(); if(!al.length) return;
+  const html='<div id="ccAlerts" style="margin:0 0 12px">'+al.map(a=>'<div style="display:flex;gap:10px;align-items:flex-start;padding:12px 14px;margin-bottom:8px;border-radius:14px;font-size:13.5px;line-height:1.45;background:'+(a.lvl>1?'rgba(196,59,47,.12)':'rgba(201,150,42,.15)')+';color:var(--text)"><span style="font-size:17px">'+(a.lvl>1?'⛔':'⚠️')+'</span><span>'+ptE(a.t)+'</span></div>').join('')+'</div>';
+  const first=v.querySelector('.subseg'); if(first) first.insertAdjacentHTML('afterend',html); else v.insertAdjacentHTML('afterbegin',html);
+};
+/* Aparatos al día */
+function ccMine(){ return {edit:SET.lastEdit||'', h:SET.dataSig||''}; }
+function ccSkip(){ try{ return JSON.parse(localStorage.getItem('mh_cc_skip_g')||'{}'); }catch(e){ return {}; } }
+let _ccBusy=false, _ccLast=0;
+function ccCheck(force){
+  const pass=(SET.pt&&SET.pt.key)||''; if(!pass||!MHB.cfg().token||_ccBusy) return; if(!force&&Date.now()-_ccLast<10*60000) return;
+  _ccBusy=true; _ccLast=Date.now(); const me=devName();
+  MHB.tree().then(function(cur){
+    const ps=Object.keys(cur).filter(p=>/^gestion\/[^/]+\/ultimo\.dat$/.test(p)&&p.split('/')[1]!==me);
+    return Promise.all(ps.map(p=>MHB.raw(p).then(b=>MHB.dec(b,pass)).then(u=>JSON.parse(new TextDecoder().decode(u))).then(m=>(m.path&&cur[m.path])?m:null).catch(()=>null)));
+  }).then(function(ms){
+    const mine=ccMine(), sk=ccSkip();
+    const best=ms.filter(Boolean).filter(m=>m.edit&&m.h&&m.h!==mine.h&&m.edit>(mine.edit||'')).sort((a,b)=>b.edit.localeCompare(a.edit))[0];
+    if(!best||(sk.dev===best.dev&&sk.edit===best.edit)) return;
+    const when=new Date(best.edit).toLocaleString('es-CR',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+    window.__ccBest=best;
+    vaultSheet('<div style="font-size:40px;line-height:1">🔄</div><h3 style="margin:10px 0 6px">La '+ptE(best.dev)+' tiene cambios más nuevos</h3><p class="dhint" style="margin:0 0 16px">Último cambio en la '+ptE(best.dev)+': <b>'+when+'</b>. ¿Traer esos datos a este '+ptE(me)+'? Antes de reemplazar te muestra qué trae y guarda una copia para deshacer.</p><button class="dbtn" style="width:100%;display:block;padding:14px;border-radius:13px;background:var(--brand,#1C3D60);color:#fff;font-weight:700;font-size:16px" onclick="ccBring()">Traer los datos de la '+ptE(best.dev)+'</button><button class="ghostbtn" style="width:100%;margin-top:10px" onclick="ccNo()">Ahora no</button>');
+  }).catch(function(){}).then(function(){ _ccBusy=false; });
+}
+function ccNo(){ const b=window.__ccBest; if(b) try{ localStorage.setItem('mh_cc_skip_g',JSON.stringify({dev:b.dev,edit:b.edit})); }catch(e){} vaultSheet(); }
+function ccBring(){
+  const b=window.__ccBest, pass=(SET.pt&&SET.pt.key)||''; if(!b||!pass) return; vaultSheet(); toast('Descargando los datos de la '+b.dev+'…');
+  MHB.raw(b.path).then(x=>MHB.dec(x,pass)).then(function(u8){
+    importJSON({target:{files:[new File([u8],'Datos de '+b.dev+' '+String(b.path).split('/').pop().replace('.dat','')+'.json',{type:'application/json'})],value:''}});
+  }).catch(e=>toast(MHB.errText(e)));
+}
+setTimeout(function(){ ccCheck(true); }, 9000);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') setTimeout(()=>ccCheck(false),4000); });
+setInterval(function(){ if(document.visibilityState==='visible') gbAuto(); }, 10*60000);
 
 go('resumen');
 try{document.getElementById('passInput').focus();}catch(e){}

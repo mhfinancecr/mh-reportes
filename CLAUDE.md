@@ -39,6 +39,13 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - Cachés con prefijo propio `mh-gestion-` (misma dirección que la otra app: no borrar cachés ajenos). Nada de GitHub (API, fichas, respaldos, sync) pasa por la caché.
 - Si se agrega un archivo nuevo a la app, no hace falta tocar sw.js; si se cambia la lógica de sw.js, subir `C` (mh-gestion-v1 → v2).
 
+## Llaves, alertas y aparatos al día (desde 2026.12.17-b)
+- La llave de respaldo vive en la bóveda (IDB `tok_bk`, cifrada) a través de `MHTOK`; `MHB.cfg/save` la usan. Se mudó sola desde localStorage `mh_bk_gh`, que se borra cuando las dos apps ya la mudaron (`mh_tokmig_g` y `mh_tokmig_p`).
+- Vencimiento anotado por Mario: localStorage `mh_tok_vence` {respaldos, fichas} (compartido con Portadas). Un 401 de GitHub marca `mh_tok_bad`. Avisos arriba de Hoy (`ccAlerts`, wrapper de `renderHoy`): llave por vencer/dañada, respaldo fallido o con más de 3 días.
+- `gbBackup` comprueba el archivo subido (lo baja, compara y descifra) y sube también `gestion/<aparato>/ultimo.dat` {dev,at,edit:SET.lastEdit,h:SET.dataSig,path}. `gbAuto` respalda una vez al día o cuando cambia `SET.dataSig` (mínimo 10 min entre respaldos).
+- `ccCheck`: si otro aparato tiene `edit` mayor y `h` distinto, ofrece «Traer» (pasa por `importJSON`). «Ahora no» se recuerda en `mh_cc_skip_g`.
+- `MHB.commit` vuelve a armar el commit si la referencia cambió mientras tanto (para no borrar el respaldo de la otra app).
+
 ## Cómo trabajar
 - Partir siempre del `index.html` que está en GitHub (main). No usar copias guardadas en otros chats.
 - Probar en navegador antes de publicar (ninguna consola con errores; la app tiene pantalla de contraseña).
