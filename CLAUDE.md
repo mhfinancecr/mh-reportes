@@ -1,0 +1,27 @@
+# MH Gestión (repositorio mh-reportes)
+
+App privada de gestión de negocios de Mario Herrera — MH Finance Costa Rica (correduría de bienes inmuebles).
+Publicada en https://mhfinancecr.github.io/mh-reportes/ (GitHub Pages). El nombre del repositorio es histórico: la app se llama **MH Gestión**.
+
+## Cómo está armada
+- Un solo archivo autocontenido: `index.html` (~2,7 MB, incluye imágenes en base64). No hay build ni dependencias.
+- El código principal vive en `<script type="text/x-mh-app" id="mhApp">` y se arranca después de leer IndexedDB (`mh_gestion` / `kv`), con respaldo en localStorage.
+- Datos solo en el dispositivo (IndexedDB/localStorage): DATA (movimientos), SET (ajustes), PIPE (pipeline), LOST (perdidos), CITAS, COACH, MKT. **Nunca** poner datos personales, de clientes o bancarios en el repositorio: es público.
+- Versión en `const APP_VER='AAAA.MM.DD-x'`. Subirla en cada cambio publicado.
+- Secciones: Hoy, Finanzas (resumen, movimientos, reportes, forecast, histórico), Negocio (pipeline, citas, marketing), Alquileres, Más (cuentas, cumplimiento APNFD 15 bis, cierre anual, coaching, asistente, ajustes, manual).
+
+## Conexión con MH Portadas (no romper)
+Bloque al final del script principal, antes de `go('resumen')`:
+- MH Gestión **solo lee** `sync.dat` del repositorio `mhfinancecr/mh-fichas` (API de GitHub con Accept raw; respaldo raw.githubusercontent.com). Nunca escribe en internet.
+- `sync.dat` = JSON `{v:1,app:'mh-sync',s,i,d}` cifrado con AES-GCM; clave derivada con PBKDF2 SHA-256, 200 000 iteraciones, desde la frase guardada en `SET.pt.key`. Debe coincidir exactamente con MH Portadas.
+- Cada ítem: `{id, c (ciclo), e (disponible|cerrada|perdida), n, l, op (venta|alquiler), p, m (CRC|USD), t (miniatura), d, u}`.
+- Estado de vínculos: `SET.pt.seen[idPortadas] = {c, e, p, pipe, ign}`; pendientes por vincular: `SET.pt.pend`.
+- Campos en negocios del pipeline: `pt {id, c}`, `nueva`, `ptCerrar`; en perdidos: `ptAuto`.
+- Reglas: nueva → negocio con monto 0 y «NUEVA»; si se parece a un negocio sin vincular (`ptCands`: mismo precio o palabra distintiva) → panel «Vincular con MH Portadas»; cerrada → `ptCerrar` hasta registrar el cierre; perdida → LOST con `ptAuto`; reactivación (ciclo nuevo) → negocio nuevo, o deshace el cierre si no se había registrado / perdido hace ≤ 7 días; cambio de precio → `precioHist`.
+- `pipeRow`, `lostRow`, `savePipe`, `renderPipeline` y `renderAjustes` están envueltos (wrappers). `savePipe` conserva `pt` y `ptCerrar` al guardar.
+
+## Cómo trabajar
+- Partir siempre del `index.html` que está en GitHub (main). No usar copias guardadas en otros chats.
+- Probar en navegador antes de publicar (ninguna consola con errores; la app tiene pantalla de contraseña).
+- Publicar directo en `main` con un mensaje de commit claro en español; GitHub Pages actualiza en 1–2 minutos.
+- El usuario escribe en español de Costa Rica (voseo) y no es programador: explicar en palabras simples.
