@@ -5766,7 +5766,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if((await passHash(a))!==(SET.passH||PASS_H0)){ toast('La clave actual no coincide'); return; }
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.16-b';
+const APP_VER='2026.12.16-c';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -9227,6 +9227,7 @@ function ptApply(it,st){
   const cfg=ptCfg(), seen=cfg.seen; let s=seen[it.id];
   if(!s){
     if(it.e!=='disponible'){ seen[it.id]={c:it.c,e:it.e,ign:true}; return null; }
+    if(ptCands(it).length){ if(!cfg.pend.some(x=>x.id===it.id)){ cfg.pend.push(Object.assign({},it)); st.revisar=(st.revisar||0)+1; } return 'revisar'; }
     const p=ptNewItem(it,false); PIPE.push(p); seen[it.id]={c:it.c,e:it.e,p:it.p,pipe:p.id}; st.nuevas++; return 'nueva';
   }
   if(s.ign){
@@ -9271,10 +9272,11 @@ function ptSync(manual){
         items.forEach(it=>{ if(cfg.pend.some(x=>x.id===it.id)){ cfg.pend=cfg.pend.map(x=>x.id===it.id?Object.assign({},it):x); return; } ptApply(it,st); });
       }
       cfg.last=new Date().toISOString(); cfg.err='';
-      const n=st.nuevas+st.cerradas+st.perdidas+st.react+st.precios;
+      const n=st.nuevas+st.cerradas+st.perdidas+st.react+st.precios+(st.revisar||0);
       persist();
       if(n||manual||cfg.pend.length){ try{ render(); }catch(e){} }
       const parts=[]; if(st.nuevas) parts.push(st.nuevas+(st.nuevas===1?' nueva':' nuevas')); if(st.cerradas) parts.push(st.cerradas+(st.cerradas===1?' cerrada':' cerradas')); if(st.perdidas) parts.push(st.perdidas+(st.perdidas===1?' perdida':' perdidas')); if(st.react) parts.push(st.react+(st.react===1?' reactivada':' reactivadas')); if(st.precios) parts.push(st.precios+(st.precios===1?' cambio de precio':' cambios de precio'));
+      if(st.revisar) parts.push(st.revisar+(st.revisar===1?' por vincular':' por vincular'));
       if(parts.length) toast('MH Portadas: '+parts.join(' · ')); else if(manual) toast(cfg.pend.length?'Revisá las propiedades por vincular en Pipeline':'✓ Al día con MH Portadas');
     });
   }).catch(e=>{
@@ -9288,7 +9290,12 @@ function ptSaveKey(){
   const cfg=ptCfg(); cfg.key=v; cfg.err=''; persist(); i.value=''; toast('Clave guardada'); ptSync(true).then(()=>{ try{ render(); }catch(e){} });
 }
 /* Primera vinculación: elegís qué hacer con cada propiedad que ya existía en MH Portadas */
-function ptPendSuggest(it,used){ const k=propKey(it.n); if(!k) return null; const m=PIPE.find(p=>!p.pt && !used.has(p.id) && propKey(p.propiedad||'').indexOf(k)>=0); return m?m.id:null; }
+const PT_GEN=new Set(['casa','apartamento','apartamentos','apto','lote','terreno','local','oficina','bodega','venta','alquiler','condominio','propiedad','amplia','amplio','preciosa','precioso','bonita','bonito','nueva','nuevo','centro','jose','heredia','cartago','alajuela','san','santa','residencial','torre','proyecto','moderno','moderna']);
+function ptWords(t){ return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!PT_GEN.has(w)); }
+function ptCands(it,used){ used=used||new Set(); const w=new Set(ptWords(it.n+' '+it.l));
+  return PIPE.filter(p=>!p.pt&&!used.has(p.id)).map(p=>{ let sc=0; if(it.p&&(+p.precioLista===+it.p||+p.monto===+it.p)) sc+=2; ptWords(p.propiedad).forEach(x=>{ if(w.has(x)) sc+=1; }); return {p,sc}; })
+    .filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc).map(x=>x.p); }
+function ptPendSuggest(it,used){ const c=ptCands(it,used); return c.length?c[0].id:null; }
 function ptPendHTML(){
   const cfg=ptCfg(); if(!cfg.pend.length) return '';
   const free=PIPE.filter(p=>!p.pt);
@@ -9301,8 +9308,8 @@ function ptPendHTML(){
     return `<div class="ptpend"><div class="ptpi">${it.t?`<img src="${it.t}" alt="">`:''}<div><b>${ptE(it.n)}</b><small>${ptE(it.l)} · ${it.p?(it.m==='USD'?'$':'₡')+Number(it.p).toLocaleString('es-CR'):'sin precio'} · ${lab}</small></div></div>
       <select data-ptid="${ptE(it.id)}">${opt('new','Agregar al pipeline como nueva')}${opt('ign','No agregar')}${free.length?`<optgroup label="Ya la tengo en el pipeline: vincular con…">${free.map(p=>opt('l'+p.id,p.propiedad||p.concepto)).join('')}</optgroup>`:''}</select></div>`;
   }).join('');
-  return `<div class="section ptbox"><h3>Vincular con MH Portadas <span class="small">${cfg.pend.length} por revisar · solo esta vez</span></h3>
-    <p style="font-size:12.5px;color:var(--muted);margin:-4px 0 12px;line-height:1.5">Estas propiedades ya existían en MH Portadas. Decidí qué hacer con cada una para no duplicar lo que ya tenés en el pipeline. De aquí en adelante, las nuevas entran solas.</p>
+  return `<div class="section ptbox"><h3>Vincular con MH Portadas <span class="small">${cfg.pend.length} por revisar</span></h3>
+    <p style="font-size:12.5px;color:var(--muted);margin:-4px 0 12px;line-height:1.5">Estas propiedades de MH Portadas se parecen a negocios que ya tenés en el pipeline. Si es la misma, vinculala para no duplicarla; si es otra, agregala como nueva.</p>
     ${rows}<button class="saveBtn" style="margin-top:12px" onclick="ptPendApply()">Aplicar</button></div>`;
 }
 function ptPendApply(){
