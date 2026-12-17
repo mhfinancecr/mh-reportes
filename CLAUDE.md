@@ -4,7 +4,8 @@ App privada de gestión de negocios de Mario Herrera — MH Finance Costa Rica (
 Publicada en https://mhfinancecr.github.io/mh-reportes/ (GitHub Pages). El nombre del repositorio es histórico: la app se llama **MH Gestión**.
 
 ## Cómo está armada
-- Un solo archivo autocontenido: `index.html` (~2,7 MB, incluye imágenes en base64). No hay build ni dependencias.
+- `index.html` (~1 MB, incluye imágenes en base64). No hay build ni dependencias.
+- `cancion.mp3`: música por defecto de los videos (desde 2026.12.16-h ya no va incrustada). `rpSongDefault()` la baja solo al hacer el primer video y la guarda en IndexedDB (clave `replay_song_def`); después funciona sin internet. No borrar ni renombrar.
 - El código principal vive en `<script type="text/x-mh-app" id="mhApp">` y se arranca después de leer IndexedDB (`mh_gestion` / `kv`), con respaldo en localStorage.
 - Datos solo en el dispositivo (IndexedDB/localStorage): DATA (movimientos), SET (ajustes), PIPE (pipeline), LOST (perdidos), CITAS, COACH, MKT. **Nunca** poner datos personales, de clientes o bancarios en el repositorio: es público.
 - Versión en `const APP_VER='AAAA.MM.DD-x'`. Subirla en cada cambio publicado.
