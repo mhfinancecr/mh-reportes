@@ -2025,10 +2025,11 @@ window.MHV=(function(){
       var a=PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable?PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable():Promise.resolve(false);
       return a.then(function(ok){ if(!ok) return false; if(PublicKeyCredential.getClientCapabilities) return PublicKeyCredential.getClientCapabilities().then(function(c){ return c['extension:prf']!==false; }).catch(function(){ return true; }); return true; }).catch(function(){ return false; });
     }catch(e){ return Promise.resolve(false); } }
-  function prfGet(cred,ps){
-    return navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:cred}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:ps}}}}})
+  function prfGet(cred,ps,signal){
+    var o={publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:cred}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:ps}}}}}; if(signal) o.signal=signal;
+    return navigator.credentials.get(o)
       .then(function(a){ var r=a&&a.getClientExtensionResults&&a.getClientExtensionResults(); var f=r&&r.prf&&r.prf.results&&r.prf.results.first; if(!f) throw new Error('noprf'); return new Uint8Array(f); }); }
-  function openFid(vault){ var f=vault.fid; return prfGet(f.cred,f.ps).then(prfKey).then(function(k){ return unwrap(k,f); }); }
+  function openFid(vault,signal){ var f=vault.fid; return prfGet(f.cred,f.ps,signal).then(prfKey).then(function(k){ return unwrap(k,f); }); }
   function fidCreate(label){
     var ps=rnd(32);
     return navigator.credentials.create({publicKey:{rp:{name:'MH Finance'},user:{id:rnd(16),name:label,displayName:label},challenge:rnd(32),
@@ -2053,15 +2054,16 @@ window.MHVLock=function(pre,db,go){
   if(fb) fb.style.display=vault.fid?'':'none';
   try{ var lg=document.getElementById('lockLogo'), sv=localStorage.getItem('mh_lock_logo'); if(lg&&sv&&/^<svg/.test(sv)) lg.innerHTML=sv; }catch(e){}
   if(sub) sub.textContent=vault.fid?'Usá Face ID, tu huella o tu contraseña':'Ingresá tu contraseña';
-  function done(raw){ return MHV.kImp(raw).then(function(K){ return MHV.decAll(K,pre).then(function(){ window.MH_V={raw:raw,K:K,vault:vault}; window.__MH_VUNLOCKED=true; go(); }); })
+  function done(raw){ if(window.__MH_VUNLOCKED) return; return MHV.kImp(raw).then(function(K){ return MHV.decAll(K,pre).then(function(){ window.MH_V={raw:raw,K:K,vault:vault}; window.__MH_VUNLOCKED=true; go(); }); })
     .catch(function(e){ busy=false; if(sub) sub.textContent='⚠ No se pudieron descifrar los datos. Cerrá y volvé a abrir la app; si sigue, restaurá desde la nube.'; }); }
   function bad(msg){ busy=false; if(sub) sub.textContent=vault.fid?'Usá Face ID, tu huella o tu contraseña':'Ingresá tu contraseña'; if(err){ err.textContent=msg||'Contraseña incorrecta'; err.style.display='block'; } }
-  window.tryUnlock=function(){ if(busy) return; var v=inp?inp.value:''; if(!v){ bad('Escribí tu contraseña'); return; } busy=true; if(err) err.style.display='none'; if(sub) sub.textContent='Abriendo…';
+  var ac=null; function stopAuto(){ if(ac){ try{ ac.abort(); }catch(e){} ac=null; } }
+  window.tryUnlock=function(){ stopAuto(); if(busy) return; var v=inp?inp.value:''; if(!v){ bad('Escribí tu contraseña'); return; } busy=true; if(err) err.style.display='none'; if(sub) sub.textContent='Abriendo…';
     MHV.openPw(vault,v).then(done,function(){ if(inp){ inp.value=''; inp.focus(); } bad('Contraseña incorrecta'); }); };
-  window.fidUnlock=function(){ if(busy||!vault.fid) return; busy=true; if(err) err.style.display='none'; if(sub) sub.textContent='Abriendo…';
+  window.fidUnlock=function(){ stopAuto(); if(busy||!vault.fid) return; busy=true; if(err) err.style.display='none'; if(sub) sub.textContent='Abriendo…';
     MHV.openFid(vault).then(done,function(e){ bad(e&&e.name==='NotAllowedError'?'Face ID cancelado: probá de nuevo o usá tu contraseña':'No se pudo usar Face ID o huella: usá tu contraseña'); }); };
   if(fb) fb.onclick=window.fidUnlock;
-  if(vault.fid) setTimeout(function(){ if(!busy&&!window.__MH_VUNLOCKED){ busy=true; MHV.openFid(vault).then(done,function(){ busy=false; if(err) err.style.display='none'; }); } },350);
+  if(vault.fid) setTimeout(function(){ if(!busy&&!window.__MH_VUNLOCKED){ ac=window.AbortController?new AbortController():null; MHV.openFid(vault,ac&&ac.signal).then(done,function(){}); } },350);
 };
 </script>
 <script>
@@ -5851,7 +5853,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.16-j2';
+const APP_VER='2026.12.16-j3';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
