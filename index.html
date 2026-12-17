@@ -5861,7 +5861,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.16-k';
+const APP_VER='2026.12.17-a';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -9757,6 +9757,10 @@ renderAjustes=function(){
 go('resumen');
 try{document.getElementById('passInput').focus();}catch(e){}
 if(window.__MH_MIG&&window.__MH_MIG.n){ themePrefHint(); setTimeout(()=>toast('✓ Datos trasladados al nuevo almacenamiento ampliado'),900); }
+</script>
+<script>
+/* Funcionar sin internet: registra sw.js (solo en https o localhost). */
+if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){ window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(function(){}); }); }
 </script>
 </body>
 </html>

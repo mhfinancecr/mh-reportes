@@ -34,6 +34,11 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - Sección «Seguridad de este aparato» en Ajustes (wrapper de `renderAjustes`, después de «Clave de ingreso»).
 - localStorage: `lsKeys` del arranque solo toca los datos propios (`DKEYS`). **Nunca** borrar todo lo que empiece con `mh_`: MH Portadas y el respaldo guardan ahí sus llaves (misma dirección).
 
+## Sin internet (desde 2026.12.17-a)
+- `sw.js` (service worker, se registra al final de index.html). La página: primero internet con `cache:'no-cache'` (siempre la versión nueva); si no hay señal o tarda más de 4 s, la copia guardada. Otros archivos de la app: copia guardada y se actualiza por detrás. Letras de Google Fonts: se guardan la primera vez.
+- Cachés con prefijo propio `mh-gestion-` (misma dirección que la otra app: no borrar cachés ajenos). Nada de GitHub (API, fichas, respaldos, sync) pasa por la caché.
+- Si se agrega un archivo nuevo a la app, no hace falta tocar sw.js; si se cambia la lógica de sw.js, subir `C` (mh-gestion-v1 → v2).
+
 ## Cómo trabajar
 - Partir siempre del `index.html` que está en GitHub (main). No usar copias guardadas en otros chats.
 - Probar en navegador antes de publicar (ninguna consola con errores; la app tiene pantalla de contraseña).
