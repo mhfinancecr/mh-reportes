@@ -5861,7 +5861,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.17-a';
+const APP_VER='2026.12.17-b';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -7102,6 +7102,7 @@ function renderManual(){
 
     <div class="mh2"><span>12.</span> Respaldo y sincronización</div>
     <ul class="mul">
+      <li><b>Sin internet:</b> la app abre aunque no haya internet, después de haberla abierto una vez con conexión en ese aparato. Sin internet se puede ver y editar todo; publicar, sincronizar y los respaldos en la nube se hacen cuando vuelve la señal. Las versiones nuevas llegan solas al abrir con internet.</li>
       <li>Los datos viven <b>solo en el dispositivo</b>. Para sincronizar: <b>Más → Ajustes → Respaldo → Guardar</b> en tu carpeta de iCloud y <b>Restaurar</b> en los demás dispositivos.</li>
       <li><b>Nombre con fecha:</b> cada respaldo se llama «MH Gestion AAAA-MM-DD 00h00 Dispositivo.json», así siempre sabés cuál es el último. El archivo también guarda la fecha, el dispositivo y cuántos registros tiene.</li>
       <li><b>Restaurar con red de seguridad:</b> antes de reemplazar, la app te muestra la fecha del respaldo y compara sus movimientos, contratos, pipeline y citas con los de este dispositivo. Si el respaldo es <b>más viejo</b> o tiene <b>menos datos</b>, avisa en rojo y pide confirmar dos veces. Además guarda una copia de lo que había: <b>Deshacer la última restauración</b> queda disponible 7 días en Ajustes → Respaldo.</li>
