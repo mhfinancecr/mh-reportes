@@ -5766,7 +5766,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if((await passHash(a))!==(SET.passH||PASS_H0)){ toast('La clave actual no coincide'); return; }
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.16-f';
+const APP_VER='2026.12.16-g';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -6787,7 +6787,7 @@ function renderManual(){
     <div class="mh2"><span>6.1</span> Conexión con MH Portadas (Pipeline)</div>
     <p>MH Portadas publica en GitHub un archivo <b>cifrado</b> (sync.dat, repositorio mh-fichas) con el estado de cada propiedad. MH Gestión <b>solo lo lee</b> y actualiza el pipeline; no publica nada en internet. Sin la clave nadie puede leer ese archivo.</p>
     <ul class="mul">
-      <li><b>Conectar (una vez por dispositivo):</b> <b>Más → Ajustes → Conexión con MH Portadas</b>. Escribí la <b>misma clave de sincronización</b> que pusiste en MH Portadas (Ajustes → «Clave de sincronización», mínimo 10 caracteres) y tocá <b>Guardar clave</b>. El estado muestra la última lectura o el error («La clave no coincide…» o «No se pudo leer…»). La clave viaja en el respaldo .json, así que al restaurarlo en otro equipo queda conectado.</li>
+      <li><b>Conectar (una vez por dispositivo):</b> <b>Más → Ajustes → Conexión con MH Portadas</b>. Escribí la <b>misma clave de sincronización</b> que pusiste en MH Portadas (Ajustes → «Clave de sincronización», mínimo 10 caracteres) y tocá <b>Guardar clave</b>. El estado muestra la última lectura o el error («La clave no coincide…» o «No se pudo leer…»). La clave viaja en el respaldo .json, así que al restaurarlo en otro equipo queda conectado. Esa misma frase cifra el respaldo automático en la nube (12.1).</li>
       <li><b>Cuándo sincroniza:</b> solo al abrir la app, al volver a ella y al entrar a Pipeline (como máximo una vez por minuto). También con el botón <b>Sincronizar</b> de la barra 🔗 arriba del pipeline, que muestra cuándo se leyó y cuántas nuevas o cerradas hay pendientes.</li>
       <li><b>Vincular para no duplicar:</b> la primera lectura no agrega nada sola. Aparece el recuadro <b>«Vincular con MH Portadas»</b> con cada propiedad de Portadas (nombre, zona, estado y precio); para cada una elegís <b>Agregar al pipeline como nueva</b>, <b>No agregar</b> o <b>vincular</b> con un negocio que ya tenés (la app sugiere el más parecido por precio o por palabras del nombre) y tocás <b>Aplicar</b>. Más adelante, si una propiedad nueva de Portadas <b>se parece</b> a un negocio tuyo sin vincular, tampoco entra sola: vuelve a aparecer en ese recuadro para que decidás. Cada negocio se puede vincular con <b>una sola</b> propiedad; si elegís el mismo dos veces, la app te avisa.</li>
       <li><b>Propiedad nueva en Portadas</b> (que no se parece a nada del pipeline) → entra sola al pipeline con el indicador <b>NUEVA</b> (y «falta la comisión»). Abrila, poné la <b>comisión esperada</b>, la etapa y el plazo, y guardá: el indicador se quita.</li>
@@ -7016,6 +7016,19 @@ function renderManual(){
       <li><b>Clave de ingreso:</b> en el código solo queda una huella cifrada de la clave, no la clave. Se cambia en Más → Ajustes → Clave de ingreso (mínimo 8 caracteres). La nueva clave viaja con el respaldo: en los otros dispositivos rige cuando restaurás ese respaldo.</li>
     <li><b>Datos sensibles:</b> el respaldo .json contiene cédulas, IBAN y expedientes. Guardalo solo en tu iCloud (idealmente con Protección de datos avanzada) y no lo compartas con nadie.</li>
     </ul>
+
+    <div class="mh2"><span>12.1</span> Respaldo automático en la nube (Más → Ajustes)</div>
+    <p>Además del respaldo manual, la app puede guardar <b>sola</b>, una vez al día, un respaldo <b>cifrado</b> en tu repositorio <b>privado</b> de GitHub <b>mh-respaldos</b>. Lleva lo mismo que el respaldo .json (movimientos, ajustes, pipeline, citas, expedientes, constancias y manual de cumplimiento).</p>
+    <ul class="mul">
+      <li><b>Qué necesita:</b> 1) la <b>clave de sincronización</b> guardada en «Conexión con MH Portadas» (es la misma frase que cifra el respaldo) y 2) la <b>llave de respaldo</b> de GitHub («MH respaldos», empieza con <code>github_pat_</code>, con permiso «Contents: Read and write» solo sobre mh-respaldos). Pegá la llave en <b>Ajustes → Respaldo automático en la nube → Guardar llave</b>; se hace el primer respaldo en ese momento. Se configura <b>una vez en cada dispositivo</b>: la llave queda solo en ese aparato y <b>no</b> viaja en el respaldo.</li>
+      <li><b>Cuándo respalda:</b> al abrir la app o volver a ella, si pasaron más de 20 horas desde el último. También con <b>Respaldar ahora</b>. El estado muestra la fecha, la hora y el tamaño del último, o el error.</li>
+      <li><b>Qué se conserva:</b> por cada dispositivo, los <b>últimos 7 días</b> y el <b>primer respaldo de cada mes</b> de los últimos 6 meses. Los más viejos se borran solos para que el repositorio no crezca.</li>
+      <li><b>Restaurar:</b> <b>Ver respaldos</b> → elegí la fecha y el dispositivo → <b>Restaurar</b>. Pasa por la misma red de seguridad del respaldo manual: compara, pide confirmar y deja <b>Deshacer la última restauración</b>. Con <b>Descargar</b> bajás ese respaldo como archivo .json sin tocar los datos de la app.</li>
+      <li><b>La frase es la llave de todo:</b> sin la clave de sincronización nadie puede leer esos respaldos, tampoco vos. Guardala en <b>Contraseñas de Apple</b>. Si algún día la cambiás, los respaldos de la nube hechos con la frase anterior solo se abren con esa frase anterior.</li>
+      <li><b>No reemplaza todo:</b> seguí guardando de vez en cuando el respaldo manual en iCloud. Son dos copias independientes.</li>
+      <li><b>Mensajes de error:</b> «La llave no es válida o venció» → creá una llave nueva en GitHub y pegala. «No tiene acceso a mh-respaldos» → revisá el permiso «Contents: Read and write». «La frase no coincide» → la clave de sincronización de este dispositivo no es la que se usó en ese respaldo.</li>
+    </ul>
+    <div class="mtip">Respaldo manual = archivo en tu iCloud, cuando vos lo decidís. Respaldo en la nube = copia cifrada diaria en GitHub, automática. Lo ideal es tener las dos.</div>
 
     <div class="mh2"><span>13.</span> Reglas de oro</div>
     <ul class="mul">

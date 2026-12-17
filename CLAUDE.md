@@ -28,6 +28,6 @@ Bloque al final del script principal, antes de `go('resumen')`:
 ## Cómo trabajar
 - Partir siempre del `index.html` que está en GitHub (main). No usar copias guardadas en otros chats.
 - Probar en navegador antes de publicar (ninguna consola con errores; la app tiene pantalla de contraseña).
-- Cada función nueva o cambiada se documenta en el Manual de uso dentro de la app (`renderManual`); la conexión con MH Portadas está en la sección 6.1.
+- Cada función nueva o cambiada se documenta en el Manual de uso dentro de la app (`renderManual`); la conexión con MH Portadas está en la sección 6.1 y el respaldo automático en la nube en la 12.1.
 - Publicar directo en `main` con un mensaje de commit claro en español; GitHub Pages actualiza en 1–2 minutos.
 - El usuario escribe en español de Costa Rica (voseo) y no es programador: explicar en palabras simples.
