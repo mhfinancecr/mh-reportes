@@ -20,6 +20,11 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - Reglas: nueva → negocio con monto 0 y «NUEVA»; si se parece a un negocio sin vincular (`ptCands`: mismo precio o palabra distintiva) → panel «Vincular con MH Portadas»; cerrada → `ptCerrar` hasta registrar el cierre; perdida → LOST con `ptAuto`; reactivación (ciclo nuevo) → negocio nuevo, o deshace el cierre si no se había registrado / perdido hace ≤ 7 días; cambio de precio → `precioHist`.
 - `pipeRow`, `lostRow`, `savePipe`, `renderPipeline` y `renderAjustes` están envueltos (wrappers). `savePipe` conserva `pt` y `ptCerrar` al guardar.
 
+## Respaldo automático en la nube (desde 2026.12.16-e)
+- `MHB` (misma librería que MH Portadas) + `gbBackup`/`gbRestore`/`gbAuto`, sección en Ajustes (wrapper de `renderAjustes`). Repositorio PRIVADO `mhfinancecr/mh-respaldos`, llave en localStorage `mh_bk_gh` (nunca en SET ni en el respaldo).
+- Cifra con la frase `SET.pt.key` (la misma de la conexión con Portadas). Archivo `gestion/<aparato>/AAAA-MM-DD.dat` con el mismo contenido que exportJSON. Restaurar pasa por `importJSON` (compara, pide confirmación y guarda copia para deshacer).
+- Commit sin padres con `force`; retención 7 días + primero de cada mes (6 meses) por aparato.
+
 ## Cómo trabajar
 - Partir siempre del `index.html` que está en GitHub (main). No usar copias guardadas en otros chats.
 - Probar en navegador antes de publicar (ninguna consola con errores; la app tiene pantalla de contraseña).
