@@ -5766,7 +5766,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if((await passHash(a))!==(SET.passH||PASS_H0)){ toast('La clave actual no coincide'); return; }
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.16-e';
+const APP_VER='2026.12.16-f';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -9519,8 +9519,16 @@ function gbLoadList(){
     _gbList=Object.keys(cur).filter(p=>/^gestion\/[^/]+\/\d{4}-\d{2}-\d{2}\.dat$/.test(p)).sort((a,b)=>a.slice(-14).localeCompare(b.slice(-14))||a.localeCompare(b)).reverse();
     if(!el) return;
     if(!_gbList.length){ el.innerHTML='<div style="font-size:12.5px;color:var(--muted)">Todavía no hay respaldos en la nube.</div>'; return; }
-    el.innerHTML='<div style="display:flex;gap:8px;flex-wrap:wrap"><select id="gbSel" class="miniInput" style="flex:1;min-width:200px">'+_gbList.map((p,i)=>{ const a=p.split('/'); return '<option value="'+i+'">'+fmtFecha(a[2].slice(0,10))+' · '+ptE(a[1])+'</option>'; }).join('')+'</select><button class="ghostbtn" onclick="gbRestore()">Restaurar</button></div>';
+    el.innerHTML='<div style="display:flex;gap:8px;flex-wrap:wrap"><select id="gbSel" class="miniInput" style="flex:1;min-width:200px">'+_gbList.map((p,i)=>{ const a=p.split('/'); return '<option value="'+i+'">'+fmtFecha(a[2].slice(0,10))+' · '+ptE(a[1])+'</option>'; }).join('')+'</select><button class="ghostbtn" onclick="gbRestore()">Restaurar</button><button class="ghostbtn" onclick="gbDownload()">Descargar</button></div><div style="font-size:11.5px;color:var(--muted);margin-top:6px">«Descargar» guarda ese respaldo como archivo en este aparato, sin cifrar: tratalo como confidencial. Se restaura con «Restaurar respaldo».</div>';
   }).catch(e=>{ if(el) el.innerHTML='<div style="font-size:12.5px;color:var(--gasto)">'+ptE(MHB.errText(e))+'</div>'; });
+}
+function gbDownload(){
+  const s=document.getElementById('gbSel'); if(!s||!_gbList) return; const path=_gbList[+s.value];
+  const pass=(SET.pt&&SET.pt.key)||''; if(!pass){ toast('Falta la clave de MH Portadas'); return; }
+  toast('Descargando respaldo…');
+  MHB.raw(path).then(b=>MHB.dec(b,pass)).then(function(u8){
+    const a=path.split('/'); dl('MH Gestion nube '+a[2].slice(0,10)+' '+a[1]+'.json', new TextDecoder().decode(u8), 'application/json'); toast('✓ Respaldo descargado');
+  }).catch(e=>toast(MHB.errText(e)));
 }
 function gbRestore(){
   const s=document.getElementById('gbSel'); if(!s||!_gbList) return; const path=_gbList[+s.value];
