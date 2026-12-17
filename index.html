@@ -5851,7 +5851,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.16-j';
+const APP_VER='2026.12.16-j2';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -9684,7 +9684,7 @@ function vaultSheet(html){ let d=document.getElementById('vSheet'); if(!html){ i
 async function vaultOffer(){
   if(!window.MH_V||MH_V.vault.fid) return; try{ if(localStorage.getItem('mh_fid_skip')) return; }catch(e){}
   if(!(await MHV.prfOk())) return;
-  vaultSheet('<div style="font-size:40px;line-height:1">🔐</div><h3 style="margin:10px 0 6px">¿Entrar con Face ID o huella?</h3><p class="dhint" style="margin:0 0 16px">Tus datos ya están cifrados en este aparato. Con Face ID (iPhone) o la huella (iPad y Mac) se abren sin escribir la contraseña. La contraseña sigue sirviendo de respaldo.</p><button class="dbtn" style="width:100%" onclick="vaultFidOn()">Activar Face ID o huella</button><button class="ghostbtn" style="width:100%;margin-top:10px" onclick="try{localStorage.setItem(\'mh_fid_skip\',\'1\')}catch(e){};vaultSheet()">Ahora no</button>');
+  vaultSheet('<div style="font-size:40px;line-height:1">🔐</div><h3 style="margin:10px 0 6px">¿Entrar con Face ID o huella?</h3><p class="dhint" style="margin:0 0 16px">Tus datos ya están cifrados en este aparato. Con Face ID (iPhone) o la huella (iPad y Mac) se abren sin escribir la contraseña. La contraseña sigue sirviendo de respaldo.</p><button class="dbtn" style="width:100%;display:block;padding:14px;border-radius:13px;background:var(--brand,#1C3D60);color:#fff;font-weight:700;font-size:16px" onclick="vaultFidOn()">Activar Face ID o huella</button><button class="ghostbtn" style="width:100%;margin-top:10px" onclick="try{localStorage.setItem(\'mh_fid_skip\',\'1\')}catch(e){};vaultSheet()">Ahora no</button>');
 }
 function vaultFidErr(e){ vaultSheet(); toast(e&&e.message==='noprf'?'Este aparato no permite abrir los datos con Face ID o huella: seguí usando la contraseña':(e&&e.name==='NotAllowedError'?'Face ID o huella cancelados':'No se pudo activar Face ID o huella')); }
 async function vaultFidSave(c,first){
@@ -9697,7 +9697,7 @@ async function vaultFidOn(){
   let c; try{ c=await MHV.fidCreate('MH Gestión · '+devName()); }catch(e){ vaultFidErr(e); return; }
   try{ await vaultFidSave(c,c.first); }
   catch(e){ if(e&&e.name==='NotAllowedError'&&!c.first){ window.__fidPend=c;
-      vaultSheet('<div style="font-size:40px;line-height:1">🔐</div><h3 style="margin:10px 0 6px">Un paso más</h3><p class="dhint" style="margin:0 0 16px">Confirmá una vez con Face ID o tu huella para terminar de activarlo.</p><button class="dbtn" style="width:100%" onclick="vaultFidConfirm()">Confirmar</button><button class="ghostbtn" style="width:100%;margin-top:10px" onclick="vaultSheet()">Cancelar</button>');
+      vaultSheet('<div style="font-size:40px;line-height:1">🔐</div><h3 style="margin:10px 0 6px">Un paso más</h3><p class="dhint" style="margin:0 0 16px">Confirmá una vez con Face ID o tu huella para terminar de activarlo.</p><button class="dbtn" style="width:100%;display:block;padding:14px;border-radius:13px;background:var(--brand,#1C3D60);color:#fff;font-weight:700;font-size:16px" onclick="vaultFidConfirm()">Confirmar</button><button class="ghostbtn" style="width:100%;margin-top:10px" onclick="vaultSheet()">Cancelar</button>');
     } else vaultFidErr(e); }
 }
 async function vaultFidConfirm(){ const c=window.__fidPend; if(!c) return; try{ await vaultFidSave(c,null); window.__fidPend=null; }catch(e){ vaultFidErr(e); } }
