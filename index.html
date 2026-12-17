@@ -1526,6 +1526,14 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
 .sicmes{padding:8px 0;border-top:1px solid var(--sep,rgba(127,127,127,.18))}.sicmh{display:flex;justify-content:space-between;align-items:center}.sicc{display:flex;justify-content:space-between;gap:10px;padding:6px 0 0 10px}.sicc small{display:block;font-size:11px;color:var(--muted);line-height:1.35}.sicc .num{font-weight:700;white-space:nowrap}.sicav{margin:4px 0 0}.gce.nd{background:rgba(127,127,127,.15)}
 .cumcal,.cumhab{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--sep,rgba(127,127,127,.18))}.cumcal small,.cumhab small{display:block;font-size:11px;color:var(--muted);line-height:1.35}.cumcal em,.cumhab em{flex:0 0 auto;white-space:nowrap}.cumbt{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:11px}.cumrv{padding:8px 10px;border-radius:12px;background:rgba(201,154,51,.08);margin:0 0 8px}.ddhab{font-size:12px;margin:6px 0 0;color:var(--muted)}.ddck2{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
 .subseg{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;max-width:100%}.subseg::-webkit-scrollbar{display:none}.subseg button{flex:1 0 auto;padding-left:9px;padding-right:9px}.citachip{white-space:normal;max-width:100%}
+  /* botón «Entrar con Face ID o huella» (solo apariencia) */
+  #lock #fidBtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:2px 0 14px;padding:15px 16px;border-radius:14px;
+    background:rgba(255,255,255,.14)!important;color:#fff!important;border:.5px solid rgba(255,255,255,.38)!important;
+    -webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);
+    box-shadow:0 10px 26px -14px rgba(0,0,0,.55)!important;font-size:17px;font-weight:600;letter-spacing:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #lock #fidBtn::before{content:"";width:26px;height:26px;flex:0 0 26px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 8V5.5A3.5 3.5 0 0 1 5.5 2H8M18 2h2.5A3.5 3.5 0 0 1 24 5.5V8M24 18v2.5a3.5 3.5 0 0 1-3.5 3.5H18M8 24H5.5A3.5 3.5 0 0 1 2 20.5V18'/%3E%3Cpath d='M8.5 9v2M17.5 9v2M13 9.5v5h-1.2M9.5 17.5c2 1.8 5 1.8 7 0'/%3E%3C/svg%3E")}
+  #lock #fidBtn:active{opacity:.6}
+  #lock #fidBtn:focus-visible{outline:none;box-shadow:0 0 0 2px rgba(255,255,255,.85)!important}
 </style>
 </head>
 <body>
@@ -5853,7 +5861,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.16-j3';
+const APP_VER='2026.12.16-k';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -7100,7 +7108,7 @@ function renderManual(){
       <li>Un <b>punto dorado</b> sobre el engranaje y un aviso en <b>Pendientes</b> te recuerdan a los 7 días sin respaldar.</li>
       <li><span class="mno">Nunca</span> borrés los datos de Safari sin respaldar antes.</li>
       <li><b>Espacio en el dispositivo:</b> desde diciembre 2026 los datos se guardan en <b>IndexedDB</b>, el almacenamiento ampliado del navegador: ya no existe el tope de ~5 MB, así que podés seguir guardando fotos de inspección. La primera vez que abrís la versión nueva, la app traslada sola tus datos (verás «Datos trasladados…»); la copia vieja se conserva 30 días como respaldo y luego se libera. Cada dispositivo (iPhone, iPad, Mac) se traslada por su cuenta al abrir la app. Ajustes muestra los MB usados. Solo si el navegador no permitiera IndexedDB, la app vuelve al modo anterior: Ajustes muestra el % de memoria local usada. Si llega a llenarse (por ejemplo, muchas fotos de inspección de alquileres), la app te pide autorización para liberar automáticamente las fotos más antiguas (priorizando contratos ya cancelados) antes de perder un guardado — nunca borra sin que le des OK, y nunca toca la foto de portada.</li>
-      <li><b>Clave de ingreso:</b> en el código solo queda una huella cifrada de la clave, no la clave. Se cambia en Más → Ajustes → Clave de ingreso (mínimo 8 caracteres). La nueva clave viaja con el respaldo: en los otros dispositivos rige cuando restaurás ese respaldo.</li>
+      <li><b>Clave de ingreso:</b> en el código solo queda una huella cifrada de la clave, no la clave. Además es la <b>llave que abre los datos cifrados</b> de cada aparato (12.2). Se cambia en Más → Ajustes → Clave de ingreso (mínimo 8 caracteres). <b>Ya no viaja con el respaldo:</b> si la cambiás, cambiala igual en cada aparato (iPhone, iPad y Mac).</li>
     <li><b>Datos sensibles:</b> el respaldo .json contiene cédulas, IBAN y expedientes. Guardalo solo en tu iCloud (idealmente con Protección de datos avanzada) y no lo compartas con nadie.</li>
     </ul>
 
@@ -7108,6 +7116,8 @@ function renderManual(){
     <p>Además del respaldo manual, la app puede guardar <b>sola</b>, una vez al día, un respaldo <b>cifrado</b> en tu repositorio <b>privado</b> de GitHub <b>mh-respaldos</b>. Lleva lo mismo que el respaldo .json (movimientos, ajustes, pipeline, citas, expedientes, constancias y manual de cumplimiento).</p>
     <ul class="mul">
       <li><b>Qué necesita:</b> 1) la <b>clave de sincronización</b> guardada en «Conexión con MH Portadas» (es la misma frase que cifra el respaldo) y 2) la <b>llave de respaldo</b> de GitHub («MH respaldos», empieza con <code>github_pat_</code>, con permiso «Contents: Read and write» solo sobre mh-respaldos). Pegá la llave en <b>Ajustes → Respaldo automático en la nube → Guardar llave</b>; se hace el primer respaldo en ese momento. Se configura <b>una vez en cada dispositivo</b>: la llave queda solo en ese aparato y <b>no</b> viaja en el respaldo.</li>
+      <li><b>Aparato nuevo:</b> primero poné la <b>frase de sincronización</b> en Ajustes → «Conexión con MH Portadas» y <b>después</b> la llave de respaldo. Sin la frase, la llave no sirve (no hay con qué cifrar ni abrir).</li>
+      <li><b>Los aparatos no se actualizan solos entre sí:</b> cada uno guarda su propio respaldo en la nube. Para pasar la información de la Mac a otro aparato, en ese otro aparato tocá <b>Ver respaldos</b> (Restaurar desde la nube) y elegí el respaldo <b>más reciente de «Mac»</b>.</li>
       <li><b>Cuándo respalda:</b> al abrir la app o volver a ella, si pasaron más de 20 horas desde el último. También con <b>Respaldar ahora</b>. El estado muestra la fecha, la hora y el tamaño del último, o el error.</li>
       <li><b>Qué se conserva:</b> por cada dispositivo, los <b>últimos 7 días</b> y el <b>primer respaldo de cada mes</b> de los últimos 6 meses. Los más viejos se borran solos para que el repositorio no crezca.</li>
       <li><b>Restaurar:</b> <b>Ver respaldos</b> → elegí la fecha y el dispositivo → <b>Restaurar</b>. Pasa por la misma red de seguridad del respaldo manual: compara, pide confirmar y deja <b>Deshacer la última restauración</b>. Con <b>Descargar</b> bajás ese respaldo como archivo .json sin tocar los datos de la app.</li>
@@ -7116,6 +7126,17 @@ function renderManual(){
       <li><b>Mensajes de error:</b> «La llave no es válida o venció» → creá una llave nueva en GitHub y pegala. «No tiene acceso a mh-respaldos» → revisá el permiso «Contents: Read and write». «La frase no coincide» → la clave de sincronización de este dispositivo no es la que se usó en ese respaldo.</li>
     </ul>
     <div class="mtip">Respaldo manual = archivo en tu iCloud, cuando vos lo decidís. Respaldo en la nube = copia cifrada diaria en GitHub, automática. Lo ideal es tener las dos.</div>
+
+    <div class="mh2"><span>12.2</span> Seguridad de este aparato (Más → Ajustes)</div>
+    <p>Está en Ajustes, debajo de <b>Clave de ingreso</b>. Protege los datos aunque alguien tenga el aparato en la mano.</p>
+    <ul class="mul">
+      <li><b>Datos cifrados:</b> la <b>primera vez que entrás con la contraseña</b> en esta versión, los datos quedan cifrados en ese aparato. Sin la contraseña (o tu Face ID / huella) no se pueden leer. Cada aparato se cifra por su cuenta.</li>
+      <li><b>Entrar con Face ID o huella:</b> en «Face ID o huella» tocá <b>Activar</b> (iPhone con Face ID; iPad y Mac con huella). Desde ahí la pantalla de entrada muestra el botón <b>Entrar con Face ID o huella</b> y lo pide sola al abrir. La <b>contraseña sigue sirviendo</b> de respaldo. Con <b>Desactivar</b> volvés a entrar solo con la contraseña.</li>
+      <li><b>Bloqueo automático:</b> si no usás la app ese tiempo, se cierra sola. Podés elegir <b>1, 5 o 15 minutos</b>, o <b>Nunca</b> (viene en 5).</li>
+      <li><b>Cerrar sesión</b> (al final de Ajustes) y el bloqueo automático cierran la app y vuelven a pedir Face ID o contraseña.</li>
+      <li><b>Si el aparato no permite Face ID o huella</b>, la app lo avisa y seguís entrando con la contraseña, sin perder nada.</li>
+    </ul>
+    <div class="mtip">Si cambiás la clave de ingreso, hacelo en cada aparato: ya no viaja con el respaldo.</div>
 
     <div class="mh2"><span>13.</span> Reglas de oro</div>
     <ul class="mul">
