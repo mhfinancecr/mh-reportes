@@ -5861,7 +5861,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.17-b';
+const APP_VER='2026.12.17-c';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -7114,24 +7114,26 @@ function renderManual(){
     </ul>
 
     <div class="mh2"><span>12.1</span> Respaldo automático en la nube (Más → Ajustes)</div>
-    <p>Además del respaldo manual, la app puede guardar <b>sola</b>, una vez al día, un respaldo <b>cifrado</b> en tu repositorio <b>privado</b> de GitHub <b>mh-respaldos</b>. Lleva lo mismo que el respaldo .json (movimientos, ajustes, pipeline, citas, expedientes, constancias y manual de cumplimiento).</p>
+    <p>Además del respaldo manual, la app puede guardar <b>sola</b> un respaldo <b>cifrado</b> en tu repositorio <b>privado</b> de GitHub <b>mh-respaldos</b>. Lleva lo mismo que el respaldo .json (movimientos, ajustes, pipeline, citas, expedientes, constancias y manual de cumplimiento).</p>
     <ul class="mul">
-      <li><b>Qué necesita:</b> 1) la <b>clave de sincronización</b> guardada en «Conexión con MH Portadas» (es la misma frase que cifra el respaldo) y 2) la <b>llave de respaldo</b> de GitHub («MH respaldos», empieza con <code>github_pat_</code>, con permiso «Contents: Read and write» solo sobre mh-respaldos). Pegá la llave en <b>Ajustes → Respaldo automático en la nube → Guardar llave</b>; se hace el primer respaldo en ese momento. Se configura <b>una vez en cada dispositivo</b>: la llave queda solo en ese aparato y <b>no</b> viaja en el respaldo.</li>
+      <li><b>Qué necesita:</b> 1) la <b>clave de sincronización</b> guardada en «Conexión con MH Portadas» (es la misma frase que cifra el respaldo) y 2) la <b>llave de respaldo</b> de GitHub («MH respaldos», empieza con <code>github_pat_</code>, con permiso «Contents: Read and write» solo sobre mh-respaldos). Pegá la llave en <b>Ajustes → Respaldo automático en la nube → Guardar llave</b>; se hace el primer respaldo en ese momento. Se configura <b>una vez en cada dispositivo</b>: la llave queda solo en ese aparato, <b>guardada dentro de la bóveda cifrada</b> (12.2), y <b>no</b> viaja en el respaldo.</li>
+      <li><b>La llave vence el:</b> junto a la llave hay un campo de fecha. Anotala <b>una vez</b>, con la fecha de vencimiento que muestra GitHub (Settings → Developer settings → Fine-grained tokens). Con eso la app te avisa 30 días antes.</li>
       <li><b>Aparato nuevo:</b> primero poné la <b>frase de sincronización</b> en Ajustes → «Conexión con MH Portadas» y <b>después</b> la llave de respaldo. Sin la frase, la llave no sirve (no hay con qué cifrar ni abrir).</li>
-      <li><b>Los aparatos no se actualizan solos entre sí:</b> cada uno guarda su propio respaldo en la nube. Para pasar la información de la Mac a otro aparato, en ese otro aparato tocá <b>Ver respaldos</b> (Restaurar desde la nube) y elegí el respaldo <b>más reciente de «Mac»</b>.</li>
-      <li><b>Cuándo respalda:</b> al abrir la app o volver a ella, si pasaron más de 20 horas desde el último. También con <b>Respaldar ahora</b>. El estado muestra la fecha, la hora y el tamaño del último, o el error.</li>
+      <li><b>Traer cambios de otro aparato:</b> cada aparato guarda su propio respaldo en la nube. Al abrir la app, si otro aparato (por ejemplo la Mac) tiene <b>cambios más nuevos</b>, la app ofrece traerlos: tocá <b>Traer los datos de la Mac</b> (o del aparato que sea) y pasa por la misma red de seguridad (compara, pide confirmar y deja deshacer). Si tocás <b>Ahora no</b>, no vuelve a preguntar hasta que ese aparato tenga cambios nuevos. También podés hacerlo a mano: <b>Ver respaldos</b> → el más reciente de «Mac» → <b>Restaurar</b>.</li>
+      <li><b>Cuándo respalda:</b> al abrir la app o volver a ella, si pasaron más de 20 horas desde el último, y también <b>solo cuando hay cambios</b> (cada 10 minutos como máximo). Además con <b>Respaldar ahora</b>. Después de subirlo, la app lo <b>comprueba</b> (lo baja y revisa que abre). El estado muestra la fecha, la hora y el tamaño del último, o el error.</li>
+      <li><b>Avisos arriba de Hoy:</b> la app te avisa si la llave de GitHub <b>vence en 30 días o menos</b> o <b>ya no sirve</b> (venció o la borraron), y si el respaldo en la nube <b>falló</b> o lleva <b>más de 3 días</b> sin hacerse. El aviso dice qué hacer; casi siempre es Ajustes → <b>Respaldar ahora</b> o pegar una llave nueva.</li>
       <li><b>Qué se conserva:</b> por cada dispositivo, los <b>últimos 7 días</b> y el <b>primer respaldo de cada mes</b> de los últimos 6 meses. Los más viejos se borran solos para que el repositorio no crezca.</li>
       <li><b>Restaurar:</b> <b>Ver respaldos</b> → elegí la fecha y el dispositivo → <b>Restaurar</b>. Pasa por la misma red de seguridad del respaldo manual: compara, pide confirmar y deja <b>Deshacer la última restauración</b>. Con <b>Descargar</b> bajás ese respaldo como archivo .json sin tocar los datos de la app.</li>
       <li><b>La frase es la llave de todo:</b> sin la clave de sincronización nadie puede leer esos respaldos, tampoco vos. Guardala en <b>Contraseñas de Apple</b>. Si algún día la cambiás, los respaldos de la nube hechos con la frase anterior solo se abren con esa frase anterior.</li>
       <li><b>No reemplaza todo:</b> seguí guardando de vez en cuando el respaldo manual en iCloud. Son dos copias independientes.</li>
       <li><b>Mensajes de error:</b> «La llave no es válida o venció» → creá una llave nueva en GitHub y pegala. «No tiene acceso a mh-respaldos» → revisá el permiso «Contents: Read and write». «La frase no coincide» → la clave de sincronización de este dispositivo no es la que se usó en ese respaldo.</li>
     </ul>
-    <div class="mtip">Respaldo manual = archivo en tu iCloud, cuando vos lo decidís. Respaldo en la nube = copia cifrada diaria en GitHub, automática. Lo ideal es tener las dos.</div>
+    <div class="mtip">Respaldo manual = archivo en tu iCloud, cuando vos lo decidís. Respaldo en la nube = copia cifrada en GitHub, automática y comprobada. Lo ideal es tener las dos.</div>
 
     <div class="mh2"><span>12.2</span> Seguridad de este aparato (Más → Ajustes)</div>
     <p>Está en Ajustes, debajo de <b>Clave de ingreso</b>. Protege los datos aunque alguien tenga el aparato en la mano.</p>
     <ul class="mul">
-      <li><b>Datos cifrados:</b> la <b>primera vez que entrás con la contraseña</b> en esta versión, los datos quedan cifrados en ese aparato. Sin la contraseña (o tu Face ID / huella) no se pueden leer. Cada aparato se cifra por su cuenta.</li>
+      <li><b>Datos cifrados:</b> la <b>primera vez que entrás con la contraseña</b> en esta versión, los datos quedan cifrados en ese aparato. Sin la contraseña (o tu Face ID / huella) no se pueden leer. Cada aparato se cifra por su cuenta. Las <b>llaves de GitHub</b> también quedan guardadas dentro de esta bóveda cifrada.</li>
       <li><b>Entrar con Face ID o huella:</b> en «Face ID o huella» tocá <b>Activar</b> (iPhone con Face ID; iPad y Mac con huella). Desde ahí la pantalla de entrada muestra el botón <b>Entrar con Face ID o huella</b> y lo pide sola al abrir. La <b>contraseña sigue sirviendo</b> de respaldo. Con <b>Desactivar</b> volvés a entrar solo con la contraseña.</li>
       <li><b>Bloqueo automático:</b> si no usás la app ese tiempo, se cierra sola. Podés elegir <b>1, 5 o 15 minutos</b>, o <b>Nunca</b> (viene en 5).</li>
       <li><b>Cerrar sesión</b> (al final de Ajustes) y el bloqueo automático cierran la app y vuelven a pedir Face ID o contraseña.</li>
