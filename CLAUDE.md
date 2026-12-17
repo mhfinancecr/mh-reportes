@@ -26,6 +26,14 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - Cifra con la frase `SET.pt.key` (la misma de la conexión con Portadas). Archivo `gestion/<aparato>/AAAA-MM-DD.dat` con el mismo contenido que exportJSON. Restaurar pasa por `importJSON` (compara, pide confirmación y guarda copia para deshacer).
 - Commit sin padres con `force`; retención 7 días + primero de cada mes (6 meses) por aparato.
 
+## Datos cifrados, Face ID y bloqueo automático (desde 2026.12.16-j, no romper)
+- Bóveda: una llave maestra al azar (AES-GCM) cifra cada dato de texto en IndexedDB (`{__e:1,iv,ct}`); los Blob (canciones) y las claves `__…` quedan sin cifrar. La llave maestra va envuelta en `__vault` = `{v:1, pw:{s,it,iv,ct}, fid:{cred,ps,iv,ct,label}|null}`: con la contraseña (PBKDF2 SHA-256, 300 000 vueltas) y, opcional, con Face ID / huella (llave de acceso con extensión PRF + HKDF).
+- `window.MHV` (librería) y `MHVLock` (candado del arranque) van en un `<script>` antes del arranque con IndexedDB. Si hay `__vault`, el arranque pide contraseña o Face ID, descifra todo y recién ahí corre `mhApp` (`window.MH_V={raw,K,vault}`).
+- La primera vez que se entra con contraseña en un aparato sin bóveda, `tryUnlock` llama a `vaultCreate` (cifra todo y borra las copias viejas de localStorage). Luego ofrece Face ID (`vaultOffer`/`vaultFidOn`).
+- `idbFlush` escribe en fila (`IDBW`) y cifra si `MH_V`. `cambiarClave` vuelve a envolver la llave. `logout` y el bloqueo automático (`mh_lock_min`, 5 min por defecto) recargan la página (`vaultRelock`).
+- Sección «Seguridad de este aparato» en Ajustes (wrapper de `renderAjustes`, después de «Clave de ingreso»).
+- localStorage: `lsKeys` del arranque solo toca los datos propios (`DKEYS`). **Nunca** borrar todo lo que empiece con `mh_`: MH Portadas y el respaldo guardan ahí sus llaves (misma dirección).
+
 ## Cómo trabajar
 - Partir siempre del `index.html` que está en GitHub (main). No usar copias guardadas en otros chats.
 - Probar en navegador antes de publicar (ninguna consola con errores; la app tiene pantalla de contraseña).

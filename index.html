@@ -2002,6 +2002,69 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
 <div id="printArea"></div>
 
 <script>
+/* ---------- Bóveda: datos cifrados en el aparato (desde 2026.12.16-j) ----------
+   Una llave maestra al azar (AES-GCM 256) cifra cada dato guardado en IndexedDB. Esa llave se guarda envuelta
+   (cifrada) en la clave '__vault': una copia con la contraseña (PBKDF2 SHA-256, 300 000 vueltas) y, si se activa,
+   otra con Face ID / huella (llave de acceso con la extensión PRF). Sin la contraseña o el Face ID, los datos
+   guardados no se pueden leer. Los audios de los videos (Blob) no se cifran. */
+window.MHV=(function(){
+  var C=crypto.subtle, te=new TextEncoder(), td=new TextDecoder(), IT=300000;
+  function rnd(n){ return crypto.getRandomValues(new Uint8Array(n)); }
+  function pwKey(pw,salt,it){ return C.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']).then(function(k){ return C.deriveKey({name:'PBKDF2',salt:salt,iterations:it||IT,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']); }); }
+  function prfKey(out){ return C.importKey('raw',out,'HKDF',false,['deriveKey']).then(function(k){ return C.deriveKey({name:'HKDF',hash:'SHA-256',salt:te.encode('mh-vault-prf'),info:te.encode('mh-gestion')},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']); }); }
+  function wrap(key,raw){ var iv=rnd(12); return C.encrypt({name:'AES-GCM',iv:iv},key,raw).then(function(ct){ return {iv:iv,ct:new Uint8Array(ct)}; }); }
+  function unwrap(key,w){ return C.decrypt({name:'AES-GCM',iv:w.iv},key,w.ct).then(function(b){ return new Uint8Array(b); }); }
+  function kImp(raw){ return C.importKey('raw',raw,{name:'AES-GCM'},false,['encrypt','decrypt']); }
+  function enc(K,s){ var iv=rnd(12); return C.encrypt({name:'AES-GCM',iv:iv},K,te.encode(s)).then(function(ct){ return {__e:1,iv:iv,ct:new Uint8Array(ct)}; }); }
+  function dec(K,o){ return C.decrypt({name:'AES-GCM',iv:o.iv},K,o.ct).then(function(b){ return td.decode(b); }); }
+  function isEnc(v){ return !!(v&&typeof v==='object'&&v.__e===1&&v.ct); }
+  function cipherable(k,v){ return typeof v==='string'&&String(k).indexOf('__')!==0; }
+  function newPw(raw,pw){ var s=rnd(16); return pwKey(pw,s).then(function(k){ return wrap(k,raw); }).then(function(w){ return {s:s,it:IT,iv:w.iv,ct:w.ct}; }); }
+  function openPw(vault,pw){ var p=vault.pw; return pwKey(pw,p.s,p.it).then(function(k){ return unwrap(k,p); }); }
+  function prfOk(){ try{ if(!window.PublicKeyCredential||!navigator.credentials) return Promise.resolve(false);
+      var a=PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable?PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable():Promise.resolve(false);
+      return a.then(function(ok){ if(!ok) return false; if(PublicKeyCredential.getClientCapabilities) return PublicKeyCredential.getClientCapabilities().then(function(c){ return c['extension:prf']!==false; }).catch(function(){ return true; }); return true; }).catch(function(){ return false; });
+    }catch(e){ return Promise.resolve(false); } }
+  function prfGet(cred,ps){
+    return navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:cred}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:ps}}}}})
+      .then(function(a){ var r=a&&a.getClientExtensionResults&&a.getClientExtensionResults(); var f=r&&r.prf&&r.prf.results&&r.prf.results.first; if(!f) throw new Error('noprf'); return new Uint8Array(f); }); }
+  function openFid(vault){ var f=vault.fid; return prfGet(f.cred,f.ps).then(prfKey).then(function(k){ return unwrap(k,f); }); }
+  function fidCreate(label){
+    var ps=rnd(32);
+    return navigator.credentials.create({publicKey:{rp:{name:'MH Finance'},user:{id:rnd(16),name:label,displayName:label},challenge:rnd(32),
+        pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],timeout:60000,
+        authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'required',requireResidentKey:true,userVerification:'required'},
+        extensions:{prf:{eval:{first:ps}}}}})
+      .then(function(c){ var r=c.getClientExtensionResults?c.getClientExtensionResults():{};
+        if(!r.prf||r.prf.enabled===false) throw new Error('noprf');
+        var f=r.prf.results&&r.prf.results.first; return {cred:new Uint8Array(c.rawId),ps:ps,label:label,first:f?new Uint8Array(f):null}; }); }
+  function fidSeal(raw,c,first){ return (first?Promise.resolve(first):prfGet(c.cred,c.ps)).then(prfKey).then(function(k){ return wrap(k,raw); })
+      .then(function(w){ return {cred:c.cred,ps:c.ps,iv:w.iv,ct:w.ct,label:c.label}; }); }
+  function decAll(K,pre){ var ks=Object.keys(pre).filter(function(k){ return isEnc(pre[k]); });
+    return Promise.all(ks.map(function(k){ return dec(K,pre[k]).then(function(s){ pre[k]=s; }); })).then(function(){ return pre; }); }
+  return {rnd:rnd,kImp:kImp,enc:enc,dec:dec,isEnc:isEnc,cipherable:cipherable,newPw:newPw,openPw:openPw,fidCreate:fidCreate,fidSeal:fidSeal,openFid:openFid,prfOk:prfOk,decAll:decAll};
+})();
+/* Candado de la bóveda en el arranque: usa la misma pantalla #lock. Al abrir, descifra todo y recién ahí arranca la app. */
+window.MHVLock=function(pre,db,go){
+  var vault=pre.__vault, busy=false;
+  var box=document.querySelector('#lock .lockbox'), sub=document.querySelector('#lock .lock-s'), inp=document.getElementById('passInput'), err=document.getElementById('passErr');
+  var fb=document.getElementById('fidBtn');
+  if(!fb&&box){ fb=document.createElement('button'); fb.id='fidBtn'; fb.className='lock-btn'; fb.type='button'; fb.textContent='Entrar con Face ID o huella'; box.insertBefore(fb,inp); }
+  if(fb) fb.style.display=vault.fid?'':'none';
+  try{ var lg=document.getElementById('lockLogo'), sv=localStorage.getItem('mh_lock_logo'); if(lg&&sv&&/^<svg/.test(sv)) lg.innerHTML=sv; }catch(e){}
+  if(sub) sub.textContent=vault.fid?'Usá Face ID, tu huella o tu contraseña':'Ingresá tu contraseña';
+  function done(raw){ return MHV.kImp(raw).then(function(K){ return MHV.decAll(K,pre).then(function(){ window.MH_V={raw:raw,K:K,vault:vault}; window.__MH_VUNLOCKED=true; go(); }); })
+    .catch(function(e){ busy=false; if(sub) sub.textContent='⚠ No se pudieron descifrar los datos. Cerrá y volvé a abrir la app; si sigue, restaurá desde la nube.'; }); }
+  function bad(msg){ busy=false; if(sub) sub.textContent=vault.fid?'Usá Face ID, tu huella o tu contraseña':'Ingresá tu contraseña'; if(err){ err.textContent=msg||'Contraseña incorrecta'; err.style.display='block'; } }
+  window.tryUnlock=function(){ if(busy) return; var v=inp?inp.value:''; if(!v){ bad('Escribí tu contraseña'); return; } busy=true; if(err) err.style.display='none'; if(sub) sub.textContent='Abriendo…';
+    MHV.openPw(vault,v).then(done,function(){ if(inp){ inp.value=''; inp.focus(); } bad('Contraseña incorrecta'); }); };
+  window.fidUnlock=function(){ if(busy||!vault.fid) return; busy=true; if(err) err.style.display='none'; if(sub) sub.textContent='Abriendo…';
+    MHV.openFid(vault).then(done,function(e){ bad(e&&e.name==='NotAllowedError'?'Face ID cancelado: probá de nuevo o usá tu contraseña':'No se pudo usar Face ID o huella: usá tu contraseña'); }); };
+  if(fb) fb.onclick=window.fidUnlock;
+  if(vault.fid) setTimeout(function(){ if(!busy&&!window.__MH_VUNLOCKED){ busy=true; MHV.openFid(vault).then(done,function(){ busy=false; if(err) err.style.display='none'; }); } },350);
+};
+</script>
+<script>
 /* ---------- Arranque con IndexedDB ----------
    Los datos viven en IndexedDB (sin el tope de ~5 MB de localStorage). La primera vez que se abre esta
    versión, copia sola todo lo que había en localStorage (claves mh_*). La copia vieja de localStorage se
@@ -2013,12 +2076,19 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
   function boot(){
     var src=document.getElementById('mhApp'); if(!src||window.__MH_BOOTED) return; window.__MH_BOOTED=true;
     var sc=document.createElement('script'); sc.text=src.textContent; document.body.appendChild(sc);
+    if(window.__MH_VUNLOCKED){ try{ document.getElementById('lock').style.display='none'; }catch(e){} try{ checkAlerts(); }catch(e){} }
   }
-  function lsKeys(){ var out=[]; try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf('mh_')===0&&k!=='mh_theme_pref') out.push(k); } }catch(e){} return out; }
+  var DKEYS=['mh_ingresos_v1','mh_settings_v1','mh_pipeline_v1','mh_lost_v1','mh_citas_v1','mh_coaching_v1','mh_mkt_v1','mh_undo_restore'];
+  /* Solo los datos de MH Gestión: MH Portadas y el respaldo guardan sus llaves con nombres mh_… en esta misma dirección y no se tocan. */
+  function lsKeys(){ var out=[]; try{ DKEYS.forEach(function(k){ if(localStorage.getItem(k)!=null) out.push(k); }); }catch(e){} return out; }
+  window.__MH_LSKEYS=lsKeys;
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(function(){}); }catch(e){}
   try{ if(navigator.storage&&navigator.storage.estimate) navigator.storage.estimate().then(function(e){ window.__MH_QUOTA=e.quota||0; }).catch(function(){}); }catch(e){}
   var done=false; function finish(){ if(done) return; done=true; if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot(); }
-  setTimeout(function(){ if(!done){ window.MH_IDB=null; window.__MH_TO=true; finish(); } }, 4000); // si IndexedDB no responde, arranca con localStorage
+  var readOk=false;
+  setTimeout(function(){ if(!done&&!readOk){ var vOn=false; try{ vOn=!!localStorage.getItem('mh_vault_on'); }catch(e){}
+      if(vOn){ try{ document.querySelector('#lock .lock-s').textContent='Abriendo la base de datos… si tarda mucho, cerrá y volvé a abrir la app.'; }catch(e){} return; }
+      window.MH_IDB=null; window.__MH_TO=true; finish(); } }, 4000); // si IndexedDB no responde, arranca con localStorage
   try{
     if(!window.indexedDB){ finish(); return; }
     var rq=indexedDB.open(DBN,1);
@@ -2032,6 +2102,10 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
       tx.onerror=function(){ finish(); };
       tx.oncomplete=function(){
         if(done) return; // ya arrancó con localStorage: no migrar en esta sesión
+        readOk=true;
+        if(pre.__vault){ window.MH_IDB=db; try{ lsKeys().forEach(function(k){ localStorage.removeItem(k); }); }catch(e){}
+          var go=function(){ window.__MH_PRE=pre; finish(); };
+          if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ MHVLock(pre,db,go); }); else MHVLock(pre,db,go); return; }
         var lsHas=false; try{ lsHas=!!localStorage.getItem('mh_ingresos_v1'); }catch(e){}
         if(pre.__migrated && (pre.mh_ingresos_v1!=null || !lsHas)){
           window.MH_IDB=db; window.__MH_PRE=pre;
@@ -2059,14 +2133,20 @@ const PASS_SALT='MHFinance·2026', PASS_H0='6f1882b15b990de173a5e2aea09158648dd4
 async function passHash(v){ const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(v),'PBKDF2',false,['deriveBits']); const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(PASS_SALT),iterations:150000,hash:'SHA-256'},k,256); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
 const KEY='mh_ingresos_v1', SKEY='mh_settings_v1', PKEY='mh_pipeline_v1', LKEY='mh_lost_v1', CKEY='mh_citas_v1', COKEY='mh_coaching_v1', MKEY='mh_mkt_v1';
 let mem={}; // respaldo si localStorage no está disponible (p.ej. previsualización)
-const IDBMEM=window.__MH_PRE||{}; let IDBQ={}, IDBQT=false;
+const IDBMEM=window.__MH_PRE||{}; let IDBQ={}, IDBQT=false, IDBW=Promise.resolve();
+/* Las escrituras van en fila (IDBW) para respetar el orden; con la bóveda abierta (MH_V) cada dato se guarda cifrado. */
 function idbFlush(){
   IDBQT=false; const db=window.MH_IDB; const q=IDBQ; IDBQ={}; const ks=Object.keys(q); if(!db||!ks.length) return;
-  try{
-    const tx=db.transaction('kv','readwrite'), os=tx.objectStore('kv');
-    ks.forEach(k=>os.put(q[k],k));
-    tx.onerror=tx.onabort=()=>{ if(!window.__idbWarned){ window.__idbWarned=true; alert('⚠ No se pudo guardar el último cambio en este dispositivo.\n\nHacé tu respaldo JSON cuanto antes (Más → Ajustes) para no perder nada.'); } toast('⚠ No guardado en el dispositivo'); };
-  }catch(e){ toast('⚠ No guardado en el dispositivo'); }
+  const warn=()=>{ if(!window.__idbWarned){ window.__idbWarned=true; alert('⚠ No se pudo guardar el último cambio en este dispositivo.\n\nHacé tu respaldo JSON cuanto antes (Más → Ajustes) para no perder nada.'); } toast('⚠ No guardado en el dispositivo'); };
+  IDBW=IDBW.then(async()=>{
+    const V=window.MH_V, out={};
+    for(const k of ks){ out[k]=(V&&MHV.cipherable(k,q[k]))?await MHV.enc(V.K,q[k]):q[k]; }
+    try{
+      const tx=db.transaction('kv','readwrite'), os=tx.objectStore('kv');
+      ks.forEach(k=>os.put(out[k],k));
+      tx.onerror=tx.onabort=warn;
+    }catch(e){ toast('⚠ No guardado en el dispositivo'); }
+  }).catch(warn);
 }
 function store(k,v){
   if(window.MH_IDB){ if(IDBMEM[k]===v) return true; IDBMEM[k]=v; IDBQ[k]=v; if(!IDBQT){ IDBQT=true; Promise.resolve().then(idbFlush); } return true; }
@@ -5766,10 +5846,12 @@ function renderMovs(keepFocus){
 
 /* ---------- Vista AJUSTES ---------- */
 async function cambiarClave(){ const a=document.getElementById('pwA').value, n=document.getElementById('pwN').value, n2=document.getElementById('pwN2').value;
-  if((await passHash(a))!==(SET.passH||PASS_H0)){ toast('La clave actual no coincide'); return; }
+  if(window.MH_V){ try{ await MHV.openPw(MH_V.vault,a); }catch(e){ toast('La clave actual no coincide'); return; } }
+  else if((await passHash(a))!==(SET.passH||PASS_H0)){ toast('La clave actual no coincide'); return; }
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
+  if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.16-i';
+const APP_VER='2026.12.16-j';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -5794,7 +5876,7 @@ function renderAjustes(){
   </div>
   <div class="section dist">
     <h3>Clave de ingreso</h3>
-    <p class="dhint" style="margin-top:0">La clave no está escrita en el código: solo se guarda una huella cifrada que permite comprobarla. Cambiarla aquí la cambia en este dispositivo; en los demás se actualiza cuando restaurás un respaldo.</p>
+    <p class="dhint" style="margin-top:0">La clave no está escrita en el código: solo se guarda una huella cifrada que permite comprobarla. Es también la llave que abre tus datos cifrados. Cambiarla aquí la cambia solo en este aparato: cambiala igual en los demás.</p>
     <div class="dform"><div class="drow2"><label>Clave actual<input type="password" id="pwA" autocomplete="current-password"></label><label>Clave nueva (mínimo 8 caracteres)<input type="password" id="pwN" autocomplete="new-password"></label></div>
       <label>Repetí la clave nueva<input type="password" id="pwN2" autocomplete="new-password"></label>
       <button class="dbtn" onclick="cambiarClave()">Cambiar clave</button></div>
@@ -9133,9 +9215,10 @@ function applyTheme(mode,boot){
 setInterval(function(){ try{ if(document.documentElement.getAttribute('data-theme')!==effTheme()) applyTheme(null,false); }catch(e){} },60000);
 /* ---------- Init ---------- */
 try{ document.getElementById('hdrLogo').innerHTML=logoSVG('#FFFFFF',38); }catch(e){}
-try{ document.getElementById('lockLogo').innerHTML=logoSVG('#FFFFFF',88); }catch(e){}
+try{ document.getElementById('lockLogo').innerHTML=logoSVG('#FFFFFF',88); try{ localStorage.setItem('mh_lock_logo',logoSVG('#FFFFFF',88)); }catch(e){} }catch(e){}
 try{ if(!SET.themeAuto2){SET.themeAuto2=1; SET.theme='auto';} applyTheme(SET.theme||'auto',true); }catch(e){}
 function logout(){
+  if(window.MH_V){ vaultRelock(); return; }
   document.getElementById('passInput').value='';
   document.getElementById('passErr').style.display='none';
   ['overlay','poverlay','closeOverlay','wheelMask','propOverlay'].forEach(id=>{var e=document.getElementById(id); if(e)e.classList.remove('open');});
@@ -9143,7 +9226,7 @@ function logout(){
   go('resumen'); window.scrollTo(0,0);
   setTimeout(()=>{try{document.getElementById('passInput').focus();}catch(e){}},80);
 }
-async function tryUnlock(){var v=document.getElementById('passInput').value; var ok=false; try{ ok=(await passHash(v))===(SET.passH||PASS_H0); }catch(e){ ok=false; } if(ok){document.getElementById('lock').style.display='none';checkAlerts();}else{document.getElementById('passErr').style.display='block';var i=document.getElementById('passInput');i.value='';i.focus();}}
+async function tryUnlock(){var v=document.getElementById('passInput').value; var ok=false; try{ ok=(await passHash(v))===(SET.passH||PASS_H0); }catch(e){ ok=false; } if(ok){document.getElementById('lock').style.display='none';checkAlerts(); if(!window.MH_V) vaultCreate(v);}else{document.getElementById('passErr').style.display='block';var i=document.getElementById('passInput');i.value='';i.focus();}}
 /* ---------- Búsqueda global ---------- */
 function openSearch(){ document.getElementById('searchOverlay').classList.add('open'); const inp=document.getElementById('searchInput'); inp.value=''; document.getElementById('searchResults').innerHTML=''; setTimeout(()=>inp.focus(),200); }
 function closeSearch(){ document.getElementById('searchOverlay').classList.remove('open'); }
@@ -9573,6 +9656,80 @@ renderAjustes=function(){
 };
 setTimeout(gbAuto, 6000);
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') setTimeout(gbAuto,2000); });
+
+
+/* ---------- Bóveda: cifrado en el aparato, Face ID / huella y bloqueo automático (desde 2026.12.16-j) ----------
+   - La primera vez que se entra con la contraseña en esta versión, vaultCreate cifra todo lo guardado (IDB) y guarda '__vault'.
+   - Desde ahí, el candado del arranque (MHVLock) pide contraseña o Face ID antes de leer los datos; idbFlush guarda todo cifrado.
+   - Bloqueo automático: tras N minutos sin uso o en segundo plano, la app se recarga y vuelve a pedir Face ID / contraseña.
+   - Preferencias del aparato en localStorage: mh_lock_min (minutos), mh_fid_skip (no volver a ofrecer Face ID), mh_vault_on. */
+function vaultPut(vault){ return IDBW=IDBW.then(()=>new Promise((res,rej)=>{ const tx=window.MH_IDB.transaction('kv','readwrite'); tx.objectStore('kv').put(vault,'__vault'); tx.oncomplete=()=>res(); tx.onerror=tx.onabort=()=>rej(tx.error); })); }
+function vaultCreate(pw){
+  if(window.MH_V||!window.MH_IDB||!window.MHV||window.__vCreating) return; window.__vCreating=true;
+  IDBW=IDBW.then(async()=>{
+    if(window.MH_V) return;
+    const raw=MHV.rnd(32), K=await MHV.kImp(raw), vault={v:1,pw:await MHV.newPw(raw,pw),fid:null}, out={};
+    for(const k of Object.keys(IDBMEM)){ if(MHV.cipherable(k,IDBMEM[k])) out[k]=await MHV.enc(K,IDBMEM[k]); }
+    await new Promise((res,rej)=>{ const tx=window.MH_IDB.transaction('kv','readwrite'), os=tx.objectStore('kv'); for(const k in out) os.put(out[k],k); os.put(vault,'__vault'); tx.oncomplete=()=>res(); tx.onerror=tx.onabort=()=>rej(tx.error); });
+    window.MH_V={raw,K,vault};
+    try{ (window.__MH_LSKEYS?window.__MH_LSKEYS():[]).forEach(k=>localStorage.removeItem(k)); localStorage.setItem('mh_vault_on','1'); }catch(e){}
+    toast('🔒 Tus datos quedaron cifrados en este aparato');
+    setTimeout(vaultOffer,1500);
+    if(CURRENT==='ajustes') renderAjustes();
+  }).catch(()=>{ toast('⚠ No se pudo cifrar ahora: se intenta de nuevo la próxima vez que entrés'); }).finally(()=>{ window.__vCreating=false; });
+}
+function vaultSheet(html){ let d=document.getElementById('vSheet'); if(!html){ if(d) d.remove(); return; }
+  if(!d){ d=document.createElement('div'); d.id='vSheet'; d.style.cssText='position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px'; document.body.appendChild(d); d.addEventListener('click',e=>{ if(e.target===d) vaultSheet(); }); }
+  d.innerHTML='<div style="background:var(--card-solid,#fff);color:var(--text,#111);border-radius:22px;padding:22px 20px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:420px;box-shadow:0 20px 50px rgba(0,0,0,.35);text-align:center">'+html+'</div>'; }
+async function vaultOffer(){
+  if(!window.MH_V||MH_V.vault.fid) return; try{ if(localStorage.getItem('mh_fid_skip')) return; }catch(e){}
+  if(!(await MHV.prfOk())) return;
+  vaultSheet('<div style="font-size:40px;line-height:1">🔐</div><h3 style="margin:10px 0 6px">¿Entrar con Face ID o huella?</h3><p class="dhint" style="margin:0 0 16px">Tus datos ya están cifrados en este aparato. Con Face ID (iPhone) o la huella (iPad y Mac) se abren sin escribir la contraseña. La contraseña sigue sirviendo de respaldo.</p><button class="dbtn" style="width:100%" onclick="vaultFidOn()">Activar Face ID o huella</button><button class="ghostbtn" style="width:100%;margin-top:10px" onclick="try{localStorage.setItem(\'mh_fid_skip\',\'1\')}catch(e){};vaultSheet()">Ahora no</button>');
+}
+function vaultFidErr(e){ vaultSheet(); toast(e&&e.message==='noprf'?'Este aparato no permite abrir los datos con Face ID o huella: seguí usando la contraseña':(e&&e.name==='NotAllowedError'?'Face ID o huella cancelados':'No se pudo activar Face ID o huella')); }
+async function vaultFidSave(c,first){
+  const fid=await MHV.fidSeal(MH_V.raw,c,first);
+  const vault=Object.assign({},MH_V.vault,{fid}); await vaultPut(vault); MH_V.vault=vault;
+  vaultSheet(); toast('✓ Listo: la próxima vez entrás con Face ID o huella'); if(CURRENT==='ajustes') renderAjustes();
+}
+async function vaultFidOn(){
+  if(!window.MH_V){ toast('Primero tienen que quedar cifrados los datos'); return; }
+  let c; try{ c=await MHV.fidCreate('MH Gestión · '+devName()); }catch(e){ vaultFidErr(e); return; }
+  try{ await vaultFidSave(c,c.first); }
+  catch(e){ if(e&&e.name==='NotAllowedError'&&!c.first){ window.__fidPend=c;
+      vaultSheet('<div style="font-size:40px;line-height:1">🔐</div><h3 style="margin:10px 0 6px">Un paso más</h3><p class="dhint" style="margin:0 0 16px">Confirmá una vez con Face ID o tu huella para terminar de activarlo.</p><button class="dbtn" style="width:100%" onclick="vaultFidConfirm()">Confirmar</button><button class="ghostbtn" style="width:100%;margin-top:10px" onclick="vaultSheet()">Cancelar</button>');
+    } else vaultFidErr(e); }
+}
+async function vaultFidConfirm(){ const c=window.__fidPend; if(!c) return; try{ await vaultFidSave(c,null); window.__fidPend=null; }catch(e){ vaultFidErr(e); } }
+async function vaultFidOff(){
+  if(!window.MH_V||!MH_V.vault.fid) return;
+  if(!confirm('¿Desactivar Face ID o huella en este aparato?\n\nVas a entrar solo con la contraseña. La llave «'+(MH_V.vault.fid.label||'MH Gestión')+'» podés borrarla después en la app Contraseñas.')) return;
+  const vault=Object.assign({},MH_V.vault,{fid:null}); await vaultPut(vault); MH_V.vault=vault; toast('Face ID o huella desactivados'); renderAjustes();
+}
+/* Bloqueo automático */
+function lockMin(){ try{ const v=localStorage.getItem('mh_lock_min'); return v==null?5:+v; }catch(e){ return 5; } }
+function setLockMin(v){ try{ localStorage.setItem('mh_lock_min',String(v)); }catch(e){} toast('✓ Bloqueo automático: '+(+v?v+' min':'nunca')); }
+let V_LAST=Date.now(), V_HID=0;
+['pointerdown','keydown','touchstart','wheel','input'].forEach(ev=>document.addEventListener(ev,()=>{ V_LAST=Date.now(); },{passive:true,capture:true}));
+function vaultRelock(){ if(!window.MH_V||window.__vRelock) return; window.__vRelock=true; try{ vaultSheet(); document.getElementById('lock').style.display=''; }catch(e){} IDBW.then(()=>location.reload(),()=>location.reload()); }
+setInterval(()=>{ const m=lockMin(); if(window.MH_V&&m&&document.visibilityState==='visible'&&Date.now()-V_LAST>m*60000) vaultRelock(); },15000);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'){ V_HID=Date.now(); return; } const m=lockMin(); if(window.MH_V&&m&&V_HID&&Date.now()-V_HID>m*60000) vaultRelock(); else V_LAST=Date.now(); });
+const _vRenderAjustes=renderAjustes;
+renderAjustes=function(){
+  _vRenderAjustes();
+  const v=document.getElementById('view'); if(!v) return;
+  const on=!!window.MH_V, fid=on&&MH_V.vault.fid, m=lockMin();
+  const opt=[1,5,15,0].map(x=>`<option value="${x}"${x===m?' selected':''}>${x?x+' min':'Nunca'}</option>`).join('');
+  const sec=`<div class="section" id="vaultSec">
+    <h3>Seguridad de este aparato</h3>
+    <p class="dhint" style="margin-top:0">${on?'🔒 Tus datos están <b>cifrados</b> en este aparato: sin la contraseña o tu Face ID / huella no se pueden leer, aunque alguien tenga el aparato.':'Tus datos todavía no están cifrados en este aparato. Se cifran solos la próxima vez que entrés con la contraseña.'}</p>
+    ${on?`<div class="setrow"><div class="l">Face ID o huella<small>${fid?'Activado: entrás sin escribir la contraseña':'Desactivado: entrás con la contraseña'}</small></div>${fid?'<button class="ghostbtn" onclick="vaultFidOff()">Desactivar</button>':'<button class="ghostbtn" onclick="vaultFidOn()">Activar</button>'}</div>`:''}
+    <div class="setrow"><div class="l">Bloqueo automático<small>Si no usás la app ese tiempo, se cierra y vuelve a pedir Face ID o contraseña</small></div><select onchange="setLockMin(this.value)" style="width:auto">${opt}</select></div>
+  </div>`;
+  const h=[...v.querySelectorAll('.section h3')].find(x=>/Clave de ingreso/.test(x.textContent));
+  const ref=h?h.closest('.section'):null;
+  if(ref) ref.insertAdjacentHTML('afterend',sec); else v.insertAdjacentHTML('beforeend',sec);
+};
 
 go('resumen');
 try{document.getElementById('passInput').focus();}catch(e){}
