@@ -13,7 +13,7 @@ Publicada en https://mhfinancecr.github.io/mh-reportes/ (GitHub Pages). El nombr
 
 ## Conexión con MH Portadas (no romper)
 Bloque al final del script principal, antes de `go('resumen')`:
-- MH Gestión **solo lee** `sync.dat` del repositorio `mhfinancecr/mh-fichas` (API de GitHub con Accept raw; respaldo raw.githubusercontent.com). Nunca escribe en internet.
+- MH Gestión **solo lee** `sync.dat` del repositorio `mhfinancecr/mh-fichas` (API de GitHub con Accept raw; respaldo raw.githubusercontent.com). No escribe en mh-fichas; para cerrar deja encargos cifrados en mh-respaldos (ver «Cierre en ambas vías»).
 - `sync.dat` = JSON `{v:1,app:'mh-sync',s,i,d}` cifrado con AES-GCM; clave derivada con PBKDF2 SHA-256, 200 000 iteraciones, desde la frase guardada en `SET.pt.key`. Debe coincidir exactamente con MH Portadas.
 - Cada ítem: `{id, c (ciclo), e (disponible|cerrada|perdida), n, l, op (venta|alquiler), p, m (CRC|USD), t (miniatura), d, u}`.
 - Estado de vínculos: `SET.pt.seen[idPortadas] = {c, e, p, pipe, ign}`; pendientes por vincular: `SET.pt.pend`.
@@ -85,6 +85,11 @@ Bloque al final del script principal, antes de `go('resumen')`:
 ## Visitas de la página web en los reportes (desde 2026.12.23-j)
 - `vwLee` lee `visitas.json` del repositorio PRIVADO `mhfinancecr/mh-resumen` (lo escribe cada día su `visitas.py`; formato en el CLAUDE.md de allá) y guarda los números en `SET.vw`. Llave de GitHub de solo lectura en la bóveda (IDB `tok_vw`), nunca en SET. Vencimiento: `mh_tok_vence.visitas`.
 - `vwHTML(prop,alquiler)` va dentro de `reporteGestion` y `reporteDesempeno`; `vwDatos` une por los últimos 4 del id de Portadas (`pt.id`; al cerrar queda en `origenPipe.ptId`). Sin datos o con duda, no muestra nada.
+
+## Cierre en ambas vías (desde 2026.12.23-k, no romper)
+- `confirmClose` y `markLost` (wrappers) llaman `ordPide(idPortadas, 'cerrada'|'perdida')`. `ordEnvia` sube `ordenes/<aparato>.dat` a mh-respaldos (cifrado con `MHB.enc` y `SET.pt.key`): `{v:1,at,o:{id:{c,e,at}}}`. MH Portadas lo aplica al abrirse y lo confirma por `sync.dat`; `ordLimpia` borra lo cumplido. Pendientes en `SET.pt.ord`; último envío en localStorage `mh_ord_sent`.
+- Los encargos nacen solo de una acción de Mario. Las diferencias viejas salen en Pendientes (`ordElige`). No cambiar el formato sin actualizar MH Portadas (`ordLee`).
+- `propCopia` copia `MHPROP{v:1,op,n,tipo,l,p,m}` para «Pegar de MH Gestión» en Portadas (sin datos del dueño).
 
 ## Cómo trabajar
 - Partir siempre del `index.html` que está en GitHub (main). No usar copias guardadas en otros chats.

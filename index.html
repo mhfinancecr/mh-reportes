@@ -5872,7 +5872,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.23-j';
+const APP_VER='2026.12.23-k';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -6901,6 +6901,7 @@ function renderManual(){
     <div class="mtip">«% de cierre» cuenta negocios; «Efectividad» pesa colones. Si cerrás chicos y perdés uno grande, el % puede ser alto y la efectividad baja.</div>
 
     <div class="mh2"><span>6.1</span> Conexión con MH Portadas (Pipeline)</div>
+    <p><b>Cerrar en cualquiera de las dos apps cierra en todas.</b> Si registrás el cierre o marcás perdido aquí un negocio vinculado, MH Portadas cambia el estado y retira la ficha de la página <b>sola, la próxima vez que la abrás</b> (si ya está abierta, en 5 minutos como máximo). Mientras tanto queda en Pendientes «Falta retirar de la página», con un botón para abrir Portadas. Necesita la llave de respaldo y la clave de MH Portadas en este aparato (Ajustes). Si un negocio ya no está en tu pipeline pero sigue publicado, Pendientes te pregunta qué pasó. Si devolvés un cierre al pipeline, tenés que ponerla en Disponible en Portadas y publicar la ficha otra vez. En los negocios de propietarios de la web, <b>⧉ Copiar para MH Portadas</b> copia nombre, zona, tipo y precio; en Portadas tocá <b>Pegar de MH Gestión</b>.</p>
     <p>MH Portadas publica en GitHub un archivo <b>cifrado</b> (sync.dat, repositorio mh-fichas) con el estado de cada propiedad. MH Gestión <b>solo lo lee</b> y actualiza el pipeline; no publica nada en internet. Sin la clave nadie puede leer ese archivo.</p>
     <ul class="mul">
       <li><b>Conectar (una vez por dispositivo):</b> <b>Más → Ajustes → Conexión con MH Portadas</b>. Escribí la <b>misma clave de sincronización</b> que pusiste en MH Portadas (Ajustes → «Clave de sincronización», mínimo 10 caracteres) y tocá <b>Guardar clave</b>. El estado muestra la última lectura o el error («La clave no coincide…» o «No se pudo leer…»). La clave viaja en el respaldo .json, así que al restaurarlo en otro equipo queda conectado. Esa misma frase cifra el respaldo automático en la nube (12.1).</li>
@@ -10492,6 +10493,57 @@ renderAjustes=function(){ _vwAjustes(); const v=document.getElementById('view');
     <div class="setrow"><div class="l">Mostrar en los reportes<small>También en el mensaje de WhatsApp</small></div><select class="miniInput" style="width:auto" onchange="vwMuestra(this.value==='1')"><option value="1"${W.off?'':' selected'}>Sí</option><option value="0"${W.off?' selected':''}>No</option></select></div>`:''}
     <div class="setrow"><div class="l">Estado<small id="vwEst">${W.hasta?n+(n===1?' ficha':' fichas')+' · datos hasta el '+fmtFecha(W.hasta):'Todavía no hay datos'}</small></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghostbtn" onclick="vwGuarda()">${_vwTok?'Guardar o actualizar':'Guardar y probar'}</button>${_vwTok?'<button class="ghostbtn" onclick="vwQuita()">Quitar</button>':''}</div></div></div>`;
   const r=document.getElementById('gbTok'), s=r&&r.closest('.section'); if(s) s.insertAdjacentHTML('afterend',sec); else v.insertAdjacentHTML('beforeend',sec); };
+
+/* ===================== Cerrar aquí también cierra en MH Portadas y en la página =====================
+   Al registrar un cierre o marcar perdido un negocio vinculado, se deja un ENCARGO cifrado para MH Portadas en el repositorio PRIVADO mh-respaldos:
+   ordenes/<aparato>.dat = MHB.enc(JSON {v:1,at,o:{idPortadas:{c:ciclo,e:'cerrada'|'perdida',at}}}) con la misma frase (SET.pt.key) y la misma llave de respaldo.
+   Portadas lo aplica solo la próxima vez que está abierta: cambia el estado, retira la ficha y publica sync.dat; al leerlo, el encargo se borra.
+   Esta app no toca mh-fichas. Los encargos nacen solo de una acción de Mario; lo que ya estaba distinto se avisa en Pendientes. */
+function ordCfg(){ const c=ptCfg(); return c.ord||(c.ord={}); }
+function ordPide(id,e){ const s=ptCfg().seen[id]; if(!s||s.e!=='disponible') return false; ordCfg()[id]={c:s.c,e,at:Date.now()}; if(s.ign) delete s.ign; persist(); ordEnvia(); return true; }
+function ordPuede(){ return !!(ptCfg().key&&MHB.cfg().token); }
+// Quita los encargos ya cumplidos, o que ya no corresponden porque el negocio volvió al pipeline
+function ordLimpia(){ const o=ordCfg(), S=ptCfg().seen; let n=0; Object.keys(o).forEach(id=>{ const s=S[id]; if(!s||s.e!=='disponible'||s.c!==o[id].c||PIPE.some(p=>p.pt&&p.pt.id===id)){ delete o[id]; n++; } }); if(n) persist(); return n; }
+let _ordBusy=false, _ordErr='';
+function ordEnvia(){ if(!ordPuede()||_ordBusy) return Promise.resolve(); ordLimpia(); const o=ordCfg(), sig=JSON.stringify(o); let ult='{}'; try{ ult=localStorage.getItem('mh_ord_sent')||'{}'; }catch(e){} if(sig===ult) return Promise.resolve();
+  _ordBusy=true; return MHB.enc(new TextEncoder().encode(JSON.stringify({v:1,at:Date.now(),o})),ptCfg().key).then(d=>MHB.commit([{path:'ordenes/'+devName()+'.dat',data:d}],()=>true,'Encargos de MH Gestión · '+devName()))
+    .then(()=>{ _ordErr=''; try{ localStorage.setItem('mh_ord_sent',sig); }catch(e){} }).catch(e=>{ _ordErr=MHB.errText(e); }).then(()=>{ _ordBusy=false; try{ pendBadge(); if(CURRENT==='hoy') render(); }catch(e){} if(!_ordErr&&JSON.stringify(ordCfg())!==sig) return ordEnvia(); }); }
+function ordAuto(){ if(document.visibilityState==='visible') ordEnvia(); }
+setTimeout(ordAuto,8000); document.addEventListener('visibilitychange',()=>setTimeout(ordAuto,4000));
+setInterval(()=>{ if(document.visibilityState==='visible'&&Object.keys(ordCfg()).length){ ordAuto(); ptSync(false); } },60000); // mientras haya un encargo, revisa si Portadas ya lo aplicó
+const _ordPtApply=ptApply;
+ptApply=function(it,st){ const r=_ordPtApply(it,st), s=ptCfg().seen[it.id]; if(s) s.n=ptProp(it); return r; };
+const _ordPtSync=ptSync;
+ptSync=function(m){ return _ordPtSync(m).then(x=>{ if(ordLimpia()){ ordEnvia(); try{ if(CURRENT==='hoy'||CURRENT==='pipeline') render(); }catch(e){} } return x; }); };
+const _ordConfirmClose=confirmClose;
+confirmClose=function(){ const p=PIPE.find(x=>x.id===closeId), pt=p&&p.pt; _ordConfirmClose(); if(pt&&PIPE.indexOf(p)<0&&ordPide(pt.id,'cerrada')&&ordPuede()) toast('✓ Cerrado. También se retira de MH Portadas y de la página'); };
+const _ordMarkLost=markLost;
+markLost=function(id){ const p=PIPE.find(x=>x.id===id), pt=p&&p.pt; _ordMarkLost(id); if(pt&&PIPE.indexOf(p)<0&&ordPide(pt.id,'perdida')&&ordPuede()) toast('Marcado como perdido. También se retira de MH Portadas y de la página'); };
+// Al devolver un cierre al pipeline se recupera el vínculo con MH Portadas
+const _ordUndo=undoToPipe;
+undoToPipe=function(){ const m=DATA.find(x=>x.id===editId), id=m&&m.origenPipe&&m.origenPipe.ptId, antes=new Set(PIPE); _ordUndo(); const p=PIPE.find(x=>!antes.has(x)), s=id&&ptCfg().seen[id]; if(p&&s&&!PIPE.some(x=>x!==p&&x.pt&&x.pt.id===id)){ p.pt={id,c:s.c}; s.pipe=p.id; persist(); ordEnvia(); render(); } };
+const _ordRestore=restoreLost;
+restoreLost=function(id){ _ordRestore(id); ordEnvia(); };
+function ordNom(id,s){ return s.n||(LOST.concat(PIPE).find(p=>p.pt&&p.pt.id===id)||DATA.find(m=>m.origenPipe&&m.origenPipe.ptId===id)||{}).propiedad||'Una propiedad'; }
+function ordPortadas(){ const a=document.createElement('a'); a.href='../mh-portadas/'; a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+function ordElige(id){ const s=ptCfg().seen[id]; if(!s) return; const n=ordNom(id,s);
+  webSheet(`<h2>Sigue publicada</h2><p class="webp"><b>${ptE(n)}</b> ya no está en tu pipeline, pero en MH Portadas y en la página sigue disponible. ¿Qué pasó?</p>
+    <button class="saveBtn" onclick="ordResp('${ptE(id)}','cerrada')">Se alquiló o se vendió</button><button class="saveBtn" style="margin-top:10px" onclick="ordResp('${ptE(id)}','perdida')">Salió del portafolio</button>
+    <button class="ghostbtn" style="width:100%;margin-top:10px" onclick="ordResp('${ptE(id)}','')">Sigue disponible: dejarla publicada</button><button class="delBtn" style="color:var(--muted);border-color:var(--line)" onclick="webClose()">Cancelar</button>`); }
+function ordResp(id,e){ webClose(); if(!e){ const s=ptCfg().seen[id]; pendIgnore('ptpub:'+id+':'+(s?s.c:'')); return; } if(!ordPuede()){ toast('Falta la llave de respaldo: cambiá el estado en MH Portadas'); return; } ordPide(id,e); render(); toast('✓ Se retira cuando abrás MH Portadas'); }
+const _ordPend=pendItems;
+pendItems=function(){ const L=_ordPend(), C=ptCfg(), o=ordCfg(), P=pendCfg(), N=[]; if(!C.key) return L;
+  Object.keys(C.seen).forEach(id=>{ const s=C.seen[id], n=ptE(ordNom(id,s)), p=PIPE.find(x=>x.pt&&x.pt.id===id);
+    if(s.e==='disponible'&&!p){ if(o[id]) N.push({key:'ptord:'+id+':'+o[id].at,pr:0,ico:'⚐',tit:'Falta retirar de la página: '+n,sub:!ordPuede()?'Falta la llave de respaldo en este aparato: cambiale el estado en MH Portadas':_ordErr?'No se pudo avisar a MH Portadas. '+ptE(_ordErr)+' Se vuelve a intentar sola':'Abrí MH Portadas un momento: la retira sola y este aviso desaparece',btn:'Abrir Portadas',act:'ordPortadas()'});
+      else if(!s.ign&&s.pipe) N.push({key:'ptpub:'+id+':'+s.c,pr:1,ico:'⚐',tit:'Cerrada aquí, pero sigue publicada: '+n,sub:'En MH Portadas y en la página todavía aparece disponible',btn:'Resolver',act:"ordElige('"+ptE(id)+"')"}); }
+    else if(p&&!p.ptCerrar&&!s.ign&&s.e!=='disponible') N.push({key:'ptvol:'+id+':'+s.c+s.e,pr:1,ico:'⚐',tit:'Volvió al pipeline, pero no está publicada: '+n,sub:'En MH Portadas sigue como '+(s.e==='cerrada'?'cerrada':'perdida')+'. Ponela en Disponible y publicá la ficha otra vez',btn:'Abrir Portadas',act:'ordPortadas()'}); });
+  const V=N.filter(x=>!P.ign[x.key]&&!(P.snooze[x.key]&&P.snooze[x.key]>todayISO())); return V.length?L.concat(V).sort((a,b)=>a.pr-b.pr):L; };
+
+/* Propietario web → MH Portadas: copia los datos de la propiedad (sin nombre ni teléfono del dueño); en Portadas se pegan en una propiedad nueva */
+function propCopia(id){ const p=PIPE.find(x=>x.id===id); if(!p) return; const w=p.propWeb||{}; let z=String(p.propiedad||''); const m=z.match(/ en (.+)$/); z=m?m[1]:'';
+  clipCopy('MHPROP'+JSON.stringify({v:1,op:/venta/i.test(p.concepto||'')?'venta':'alquiler',n:p.propiedad||'',tipo:w.tipo||'',l:z,p:+p.precioLista||0,m:p.precioListaMon||'USD'})); toast('✓ Copiado. En MH Portadas: Inicio → Pegar de MH Gestión'); }
+const _propCpRow=pipeRow;
+pipeRow=function(p,venc){ const h=_propCpRow(p,venc); if(!p.propWeb||p.pt) return h; const i=h.lastIndexOf('</div>'); return h.slice(0,i)+`<button class="citabtn" style="border-color:var(--line)" onclick="event.stopPropagation();propCopia(${p.id})">⧉ Copiar para MH Portadas</button>`+h.slice(i); };
 
 go('resumen');
 try{document.getElementById('passInput').focus();}catch(e){}
