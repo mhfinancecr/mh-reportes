@@ -78,6 +78,10 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - `sincLee` lee una vez al día `propiedades.json` (público, de mh-fichas; solo lectura) y guarda la primera fecha de publicación en `SET.fichas={at,m:{slug:fecha}}`. `sincNeg` une ficha y negocio por los últimos 4 números (slug = `pt.id`).
 - `sincLista` + wrapper de `pendItems`: aviso a los `SINC_DIAS` (30) sin citas desde la publicación o desde la última cita.
 
+## Solicitudes de propietarios (desde 2026.12.23-i)
+- «Pegar solicitud de la web» también lee el formulario de propietarios del inicio (`webParseProp`, se prueba antes que `webParse`): formato de WhatsApp y del correo, descrito en el CLAUDE.md de mh-fichas; no cambiarlo en un solo lado. Tarjeta `propCard` → `propSave`.
+- Crea un negocio con monto 0, `own`, `fuente:'web'` y `propWeb={op,tipo,disp,f}` (`savePipe` lo conserva). `propEval(p)` = por evaluar: sin comisión y sin `pt`. No crea cita.
+
 ## Cómo trabajar
 - Partir siempre del `index.html` que está en GitHub (main). No usar copias guardadas en otros chats.
 - Probar en navegador antes de publicar (ninguna consola con errores; la app tiene pantalla de contraseña).

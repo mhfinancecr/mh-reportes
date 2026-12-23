@@ -5872,7 +5872,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.23-h';
+const APP_VER='2026.12.23-i';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -6879,6 +6879,7 @@ function renderManual(){
 
     <div class="mh2"><span>6.</span> Pipeline (proyección)</div>
     <ul class="mul">
+      <li><b>Solicitudes de propietarios:</b> cuando alguien llena «Quiero vender o alquilar mi propiedad» en tu página, copiá ese mensaje de WhatsApp (o el texto del correo) y usá el mismo botón <b>🌐 Pegar solicitud de la web</b>. Te muestra una tarjeta con propietario, operación, zona, precio que espera y disponibilidad; la revisás y guardás. Entra al pipeline como <b>Propietario web</b>, en <b>Por evaluar</b>, con comisión en 0, así que no suma a tus proyecciones. Si la tomás, abrila y poné la comisión, o creala en MH Portadas y vinculala: deja de estar por evaluar. Si no la tomás, marcala como perdida. Te avisa si ese propietario ya está en tu pipeline. Si pasan 5 días sin movimiento, sale en «Se están enfriando» con un mensaje para él.</li>
       <li><b>🌐 Pegar solicitud de la web:</b> el mismo botón de Citas está también arriba del pipeline. Si la propiedad ya es un negocio tuyo, la cita queda ligada a ese negocio; si no, se crea el negocio (vinculado a MH Portadas) con la cita. Detalle en la sección 7.</li>
       <li><b>Salud del pipeline (0-100):</b> aviso arriba de la pantalla, combina 3 señales — % de propiedades con más de 60 días sin cerrar, % del pipeline total ya vencido (+3 meses sin visitas registradas), y cuántas activas llevan 45+ días sin ninguna cita agendada. Semáforo: verde ≥80 (Saludable), oro 55-79 (Atención), rojo &lt;55 (Crítico). Fórmula: <code>100 − %con60días×0.4 − %vencido×0.4 − %sinVisitas45d×0.2</code>.</li>
       <li>Cada negocio en proceso con su comisión y plazo (1/2/3 meses). Suma solo en su casilla de plazo.</li>
@@ -9932,19 +9933,20 @@ function webClose(){ const d=document.getElementById('webOverlay'); if(d) d.clas
 function webOpen(){
   WEB=null; webPasteView('');
   let p=null; try{ p=navigator.clipboard&&navigator.clipboard.readText&&navigator.clipboard.readText(); }catch(e){}
-  if(p&&p.then) p.then(t=>{ const d=document.getElementById('webOverlay'), ta=document.getElementById('webTxt'); if(!d||!d.classList.contains('open')||!ta||ta.value) return; if(webParse(t)){ ta.value=t; webRead(); } }).catch(()=>{});
+  if(p&&p.then) p.then(t=>{ const d=document.getElementById('webOverlay'), ta=document.getElementById('webTxt'); if(!d||!d.classList.contains('open')||!ta||ta.value) return; if(webParseProp(t)||webParse(t)){ ta.value=t; webRead(); } }).catch(()=>{});
 }
 function webPasteView(msg){
   webSheet(`<h2>Solicitud de la web</h2>
-    <p class="webp">Copiá en WhatsApp el mensaje de «Solicitar visita» (mantenelo presionado y tocá <b>Copiar</b>) y pegalo aquí.</p>
+    <p class="webp">Copiá el mensaje de «Solicitar visita» o la solicitud de un propietario (en WhatsApp, mantenelo presionado y tocá <b>Copiar</b>; también sirve el correo) y pegalo aquí.</p>
     ${msg?`<div class="webwarn">${msg}</div>`:''}
     <div class="formrow"><label>Mensaje</label><textarea id="webTxt" style="min-height:170px" placeholder="Hola Mario, quiero solicitar una visita…"></textarea></div>
     <button class="saveBtn" onclick="webRead()">Leer solicitud</button>
     <button class="delBtn" style="color:var(--muted);border-color:var(--line)" onclick="webClose()">Cancelar</button>`);
 }
 function webRead(){
-  const ta=document.getElementById('webTxt'), txt=ta?ta.value:'', o=webParse(txt);
-  if(!o){ webPasteView(txt.trim()?'Este mensaje no parece una solicitud de la web: tiene que traer al menos la propiedad y el nombre. Copialo completo, desde «Hola Mario».':'Pegá primero el mensaje.'); const t=document.getElementById('webTxt'); if(t) t.value=txt; return; }
+  const ta=document.getElementById('webTxt'), txt=ta?ta.value:'', pr=webParseProp(txt), o=pr?null:webParse(txt);
+  if(pr){ propCard(pr); return; }
+  if(!o){ webPasteView(txt.trim()?'Este mensaje no parece una solicitud de la web: una visita trae al menos la propiedad y el nombre; la de un propietario, el nombre y si quiere vender o alquilar. Copialo completo, desde «Hola Mario».':'Pegá primero el mensaje.'); const t=document.getElementById('webTxt'); if(t) t.value=txt; return; }
   WEB={o,it:null}; const r=webFind(o,null), W=WEB;
   if(r.seguro||!ptCfg().key){ W.it=r.it; webCard(r); return; }
   webSheet('<h2>Solicitud de la web</h2><p class="webp">Buscando la propiedad en MH Portadas…</p>'); // solo si el negocio no está ya vinculado
@@ -10016,7 +10018,7 @@ const _webPipeRow=pipeRow;
 pipeRow=function(p,venc){ let h=_webPipeRow(p,venc); const n=CITAS.filter(c=>c.lid===p.id&&c.origen==='web').length;
   if(n||p.fuente==='web') h=h.replace('<div class="pcat">','<span class="ptbadge webb">🌐 '+(n?n+(n===1?' solicitud web':' solicitudes web'):'Página web')+'</span><div class="pcat">'); return h; };
 const _webSavePipe=savePipe;
-savePipe=function(){ const id=pEditId, ex=id?PIPE.find(x=>x.id===id):null, f=ex&&ex.fuente; _webSavePipe(); if(f){ const n=PIPE.find(x=>x.id===id); if(n&&!n.fuente){ n.fuente=f; persist(); render(); } } };
+savePipe=function(){ const id=pEditId, ex=id?PIPE.find(x=>x.id===id):null, f=ex&&ex.fuente, w=ex&&ex.propWeb; _webSavePipe(); if(f){ const n=PIPE.find(x=>x.id===id); if(n&&!n.fuente){ n.fuente=f; if(w) n.propWeb=w; persist(); render(); } } };
 // Marketing: resultado de la página web, aparte del embudo de Redes
 function webStats(scope){ const cs=scope!=='todas'?mktCycleStart(scope):null;
   const L=CITAS.filter(c=>{ if(c.origen!=='web') return false; const d=c.ingreso||c.fecha||''; if(!d||!mktPerTest(d.slice(0,7))) return false; if(cs&&d.slice(0,7)<cs) return false; return scope==='todas'||(c.propiedad||'').trim().toLowerCase()===scope; });
@@ -10399,6 +10401,53 @@ pendItems=function(){ const L=_sincPend(), P=pendCfg(), N=sincLista().map(x=>({k
     .filter(x=>!P.ign[x.key]&&!(P.snooze[x.key]&&P.snooze[x.key]>todayISO())); return N.length?L.concat(N).sort((a,b)=>a.pr-b.pr):L; };
 function sincAuto(){ if(document.visibilityState!=='visible') return; sincLee().then(ok=>{ if(!ok) return; try{ pendBadge(); if(CURRENT==='hoy'&&!document.querySelector('.overlay.open')) render(); }catch(e){} }); }
 setTimeout(sincAuto,3500); document.addEventListener('visibilitychange',()=>setTimeout(sincAuto,2500));
+
+/* ===================== Solicitudes de propietarios (formulario del inicio de la página) =====================
+   Mismo botón «Pegar solicitud de la web». Formato fijo en el CLAUDE.md de mh-fichas; acepta el de WhatsApp (con negritas) y el del correo.
+   Crea un negocio con comisión 0, el propietario en `own` y p.propWeb={op,tipo,disp,f}. «Por evaluar» = todavía sin comisión y sin vínculo con MH Portadas.
+   Todo pasa por webClean (el texto viene de internet). */
+function webParseProp(txt){
+  txt=String(txt||'').replace(/\r/g,'').replace(/\*/g,'').normalize('NFC'); if(!/solicitud de propietario/i.test(txt)&&!/quiero (vender|alquilar) mi propiedad/i.test(txt)) return null;
+  const L=k=>{ const m=txt.match(new RegExp('^[^\\p{L}\\n]*'+k+':[ \\t]*(.*)$','mu')); return m?webClean(m[1]):''; };
+  const opt=L('Operación')||((txt.match(/quiero (vender|alquilar) mi propiedad/i)||[])[1]||''), pr=L('Precio esperado');
+  const o={nombre:L('Nombre'),op:/^(alquil|renta)/i.test(opt)?'alquiler':/^ven/i.test(opt)?'venta':'',tipo:L('Tipo'),zona:L('Zona'),disp:L('Disponible'),precio:+pr.replace(/[.,]\d{1,2}(?!\d)/,'').replace(/\D/g,'')||0,mon:/₡|colones|CRC/i.test(pr)?'CRC':'USD',tel:'',mail:''};
+  if(!o.nombre||!o.op) return null;
+  const pre=txt.match(/^\[[^\]\n]+\]\s*([^:\n]+):/m); if(pre&&/^[~\s\u202a-\u202e\u2066-\u2069]*\+?[\d\s()\-\u2010-\u2015\u00a0\u202a-\u202e\u2066-\u2069]{8,}$/.test(pre[1])) o.tel=webClean(pre[1].replace(/[\u2010-\u2015]/g,'-'),30);
+  const de=txt.match(/^[>\s]*(?:De|From):[^\n]*?([\w.+-]+@[\w-]+(?:\.[\w-]+)+)/mi); if(de&&!/@mhfinancecr\.com$/i.test(de[1])) o.mail=webClean(de[1],120);
+  o.prop=webClean((!o.tipo||/^otro$/i.test(o.tipo)?'Propiedad':o.tipo)+(o.zona?' en '+o.zona:''),160); return o;
+}
+function propEval(p){ return !!(p&&p.propWeb&&!p.pt&&!(+p.monto)); }
+function propCard(o){
+  WEB={prop:o};
+  webSheet(`<h2>Solicitud de un propietario</h2>
+    <p class="webp">Quiere <b>${o.op==='alquiler'?'alquilar':'vender'}</b> su propiedad. Entra al pipeline como <b>por evaluar</b>; después decidís si la tomás.</p>
+    <div class="formrow"><label>Nombre del negocio</label><input type="text" id="prwProp" value="${ptE(o.prop)}"></div>
+    <div class="twocol"><div class="formrow"><label>Propietario</label><input type="text" id="prwNom" value="${ptE(o.nombre)}" oninput="propUpd()"></div>
+      <div class="formrow"><label>Teléfono</label><input type="tel" id="prwTel" placeholder="El de WhatsApp" value="${ptE(o.tel)}" oninput="propUpd()"></div></div>
+    <div class="twocol"><div class="formrow"><label>Operación</label><select id="prwOp"><option value="venta"${o.op==='venta'?' selected':''}>Venta</option><option value="alquiler"${o.op==='alquiler'?' selected':''}>Alquiler</option></select></div>
+      <div class="formrow"><label>Correo</label><input type="email" id="prwMail" placeholder="Opcional" value="${ptE(o.mail)}"></div></div>
+    <div class="twocol"><div class="formrow"><label>Precio que espera</label><input type="number" inputmode="decimal" id="prwPre" placeholder="Por definir" value="${o.precio||''}"></div>
+      <div class="formrow"><label>Moneda</label><select id="prwMon"><option value="USD"${o.mon==='USD'?' selected':''}>$ Dólares</option><option value="CRC"${o.mon==='CRC'?' selected':''}>₡ Colones</option></select></div></div>
+    <div class="formrow"><label>Disponible</label><input type="text" id="prwDisp" value="${ptE(o.disp)}"></div>
+    <div id="prwAviso"></div>
+    <button class="saveBtn" onclick="propSave()">Guardar en el pipeline</button>
+    <button class="delBtn" style="color:var(--muted);border-color:var(--line)" onclick="webClose()">Cancelar</button>`);
+  propUpd();
+}
+function propUpd(){ const g=i=>document.getElementById(i).value, n=propKey(g('prwNom')), t=waNum(g('prwTel')), d=PIPE.filter(p=>p.own&&((t&&waNum(p.own.tel)===t)||(n&&propKey(p.own.nombre||'')===n)));
+  document.getElementById('prwAviso').innerHTML=d.length?'<div class="webwarn">⚠ Ya tenés en el pipeline '+(d.length===1?'un negocio':d.length+' negocios')+' de este propietario: '+d.slice(0,3).map(p=>ptE(p.propiedad||p.concepto)).join(', ')+'. Si guardás, queda otro.</div>':''; }
+function propSave(){
+  if(!WEB||!WEB.prop) return; const g=(i,n)=>webClean(document.getElementById(i).value,n), o=WEB.prop, nom=g('prwNom'), prop=g('prwProp'), tel=g('prwTel',30), mail=g('prwMail',120), disp=g('prwDisp'), op=g('prwOp');
+  if(!prop){ toast('Falta el nombre del negocio'); return; } if(!nom){ toast('Falta el nombre del propietario'); return; } if(tel&&!waNum(tel)){ toast('Revisá el teléfono'); return; }
+  const p=ptNewItem({n:prop,op,p:Math.max(0,parseFloat(document.getElementById('prwPre').value)||0),m:g('prwMon')},false); delete p.pt; delete p.nueva;
+  p.fuente='web'; p.own={nombre:nom,ced:'',tel,mail}; p.propWeb={op,tipo:o.tipo,disp,f:isoLocal()}; p.detalle=webClean('Propietario: '+nom+' · Solicitud desde la página web'+(disp?' · Disponible: '+disp:''),600);
+  PIPE.push(p); persist(); webClose(); go('pipeline'); toast('✓ Propietario agregado al pipeline');
+}
+const _propPipeRow=pipeRow;
+pipeRow=function(p,venc){ const h=_propPipeRow(p,venc); return !p.propWeb?h:(propEval(p)?h.replace(/>Captada · \d+%<\/span>/,'>Por evaluar</span>'):h).replace('🌐 Página web</span>','🌐 Propietario web</span>'); };
+const _propFrioMsg=frioMsg;
+frioMsg=function(p){ if(!propEval(p)||frioContacto(p).t!=='propietario') return _propFrioMsg(p); const n=waNombre((p.own||{}).nombre);
+  return [`Hola${n?' '+n:''}, espero que esté muy bien.`,`Le escribo por la solicitud que me envió desde mi página web sobre *${p.propiedad||'su propiedad'}*. Le agradezco el contacto.`,`¿Todavía le interesa ${/alquiler/i.test(p.concepto||'')?'alquilarla':'venderla'}? Si le parece, coordinamos para conocer la propiedad y conversar los detalles.`,'Quedo atento. Muchas gracias.',WA_FIRMA].join('\n\n'); };
 
 go('resumen');
 try{document.getElementById('passInput').focus();}catch(e){}
