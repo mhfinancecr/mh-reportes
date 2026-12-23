@@ -5872,7 +5872,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.23-d';
+const APP_VER='2026.12.23-e';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -6567,7 +6567,7 @@ function saveMov(){
   if(rec.tipo==='ingreso'&&!rec.lid) rec.lid=rec.id;
   const _wasCanc=editId?((DATA.find(x=>x.id===editId)||{}).alquiler||{}).estado==='cancelado':false;
   if(editId){ const old=DATA.find(x=>x.id===editId)||{};
-    ['dd','partes','precioLista','precioListaMon','precioHist','precioCierre','precioCierreMon','citaId','cal'].forEach(k=>{ if(old[k]!=null&&rec[k]==null) rec[k]=old[k]; }); }
+    ['dd','partes','precioLista','precioListaMon','precioHist','precioCierre','precioCierreMon','citaId','cal','cob'].forEach(k=>{ if(old[k]!=null&&rec[k]==null) rec[k]=old[k]; }); }
   if(fTipo==='ingreso'&&isVentaCat(cat)){ const V=ventaRead(); const has=o=>Object.values(o).some(Boolean);
     if(has(V.partes.vend)||has(V.partes.comp)) rec.partes=V.partes; else delete rec.partes;
     if(V.precio>0){ rec.precioCierre=V.precio; rec.precioCierreMon=V.precioMon; } }
@@ -6871,6 +6871,7 @@ function renderManual(){
       <li><b>Ficha PDF:</b> contrato, cuota, cédulas, IBAN, aumento por IPC, fotos de inspección (6 por página) y checklist. Solo para tu portafolio (no en "De colega").</li>
       <li><b>Vencimientos:</b> semáforo según la ventana legal de aviso de 3 meses + botón para agregar a tu Calendario de Apple.</li>
       <li><b>📅 Enviar vencimientos y aumentos</b> (arriba en Alquileres): manda de una vez al Calendario las fechas de tus contratos <b>vigentes</b>, con el atajo «MH → Calendario». Por cada <b>vencimiento</b>: 3 meses antes, 1 mes antes y el día. Por cada <b>aumento anual de cuota</b> de los próximos 12 meses (contratos en colones que administrás): 60 días antes, 30 días antes y el día. Antes de enviar ves la lista y elegís <b>Enviar</b>, <b>Ya lo tengo</b> o <b>Ahora no</b>. Si son muchos van por partes: después de cada una confirmás que quedaron, y así no se repiten. Cuando haya fechas nuevas, o eventos por borrar porque un contrato cambió o terminó, aparece en Pendientes. La app no borra eventos del Calendario: te dice cuáles borrar.</li>
+      <li><b>Cobros del mes</b> (arriba de todo en Alquileres): la lista de tus inquilinos con contrato vigente o en aviso, ordenada por día de pago. <b>WhatsApp</b> abre el chat del inquilino con el recordatorio ya escrito: mes, monto (con los aumentos por IPC que ya corresponden), día de pago, cuenta IBAN y los servicios de electricidad y agua con su NISE y NIS. Vos lo revisás y lo enviás. Si ya pasó la fecha, el mensaje cambia solo. <b>✓ Ya pagó</b> lo marca (volvé a tocarlo para quitar la marca), <b>Copiar</b> copia el texto y <b>Sacar</b> (de la lista) es para los que pagan sin que les recordés. Con las flechas ves meses anteriores o preparás el siguiente. El teléfono sale del contrato; si falta, WhatsApp te deja elegir el contacto. Es solo un control: no registra ingresos ni cambia tus cifras. No aparecen los contratos de colegas ni los que marcaste que no administrás.</li>
       <li>Buscá por propiedad, propietario o inquilino; filtrá por mes/año. El portafolio muestra vigentes, desocupadas y reparto colones/dólares.</li>
     </ul>
 
@@ -10151,6 +10152,69 @@ const _calPend=pendItems;
 pendItems=function(){ const L=_calPend(); if(!SET.calTodo) return L; const n=calItems().length, w=calViejos().length, c=(SET.calLote||[]).length, k='calt:'+n+':'+w+':'+c, P=pendCfg();
   if((n||w||c)&&!P.ign[k]&&!(P.snooze[k]&&P.snooze[k]>todayISO())) L.push({key:k,pr:2,ico:'📅',tit:c?'Confirmá el envío al Calendario':n?'Fechas de contratos sin enviar al Calendario':'Eventos por borrar del Calendario',sub:c?'¿Quedaron los eventos?':[n?n+(n===1?' nueva':' nuevas'):'',w?w+' por borrar':''].filter(Boolean).join(' · '),btn:'Abrir',act:"go('alquileres');calTodos()"}); return L; };
 (function(){ const css=document.createElement('style'); css.textContent='.callist{margin:0 0 16px}.calrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}.calrow>div{min-width:0}.calrow b{display:block;font-size:14px;color:var(--paper);line-height:1.3}.calrow small{font-size:12px;color:var(--muted)}.calrow select{width:auto;flex:none;font-size:14px;padding:8px;border-radius:9px;border:none;background:var(--fillg);color:var(--lbl)}'; document.head.appendChild(css); })();
+
+/* ===================== WhatsApp: abrir un chat con el mensaje listo =====================
+   Solo abre wa.me con el texto; enviar siempre lo hace Mario. Sin teléfono, WhatsApp deja elegir el contacto. */
+function waNum(t){ let d=String(t||'').split(/[\/,;]| y /)[0].replace(/\D/g,''); if(d.indexOf('00')===0) d=d.slice(2); if(d.length===8) return '506'+d; return d.length>=10&&d.length<=15?d:''; }
+function waOpen(tel,msg){ const n=waNum(tel), a=document.createElement('a'); a.href='https://wa.me/'+n+'?text='+encodeURIComponent(msg); a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+function waNombre(n){ n=String(n||'').trim(); if(!n) return ''; return /\b(s\.?\s?a\.?|s\.?\s?r\.?\s?l\.?|ltda\.?|sociedad|empresa)$/i.test(n)||/^(sociedad|empresa|grupo|inversiones|inmobiliaria)\b/i.test(n)?n:n.split(/\s+/)[0]; }
+const WA_FIRMA='Mario Herrera\nMH Finance Costa Rica';
+
+/* ===================== Cobros del mes (Alquileres) =====================
+   Un recordatorio por contrato activo que Mario administra. Las marcas quedan en el contrato:
+   m.cob = { 'AAAA-MM': {msg:'AAAA-MM-DD' (abrió el mensaje), pag:'AAAA-MM-DD' (marcó que pagó)}, off:true (fuera de la lista) }.
+   saveMov conserva m.cob. Es solo control: no crea ingresos ni toca las cifras. */
+let COB={mk:null,open:false,off:false};
+function cobMk(){ return COB.mk||thisMonth(); }
+function cobVence(a,mk){ let p=String((a&&a.pago)||''); if(p.indexOf('-')>=0) p=p.split('-')[2]||''; const d=parseInt(p,10); if(!(d>=1&&d<=31)) return ''; const y=+mk.slice(0,4), m=+mk.slice(5,7); return mk+'-'+String(Math.min(d,new Date(y,m,0).getDate())).padStart(2,'0'); }
+// Cuota que corresponde en ese mes: aplica los aumentos por IPC cuya fecha ya llegó al día de pago
+function cobCuota(m,mk){ const a=m.alquiler||{}, r={v:+a.cuota||0,aum:null}; if(!r.v) return r; const inc=rentIncrease(m); if(!inc.applies) return r;
+  const lim=cobVence(a,mk)||mk+'-01'; (inc.steps||[]).concat(inc.futuros||[]).filter(s=>s.date<=lim).forEach(s=>{ if(s.pct!=null) r.v=s.to; if(s.date.slice(0,7)===mk||s.pct==null) r.aum=s; }); return r; }
+function cobEsta(m,mk){ const a=m.alquiler; if(!(m.tipo==='ingreso'&&a&&m.coloc!=='colega')) return false;
+  if(m.cob&&m.cob[mk]&&(m.cob[mk].pag||m.cob[mk].msg)) return true; // un mes con marcas se sigue viendo aunque el contrato haya terminado
+  if(!(a.estado==='vigente'||a.estado==='aviso')||!propAdmin(m.propiedad)) return false;
+  if(a.inicio&&a.inicio.slice(0,7)>mk) return false; if(a.estado==='aviso'&&a.salida&&a.salida<mk+'-01') return false; return true; }
+function cobLista(mk){ const hoy=todayISO();
+  return DATA.filter(m=>cobEsta(m,mk)).map(m=>{ const a=m.alquiler, c=(m.cob&&m.cob[mk])||{}, v=cobVence(a,mk), q=cobCuota(m,mk); return {m,a,c,v,q,off:!!(m.cob&&m.cob.off),d:v?Math.round((new Date(v+'T12:00:00')-new Date(hoy+'T12:00:00'))/864e5):null}; })
+    .sort((x,y)=>(!!x.c.pag-!!y.c.pag)||(x.v||'9').localeCompare(y.v||'9')||String(x.m.propiedad).localeCompare(String(y.m.propiedad),'es')); }
+function cobMsg(m,mk){ const a=m.alquiler||{}, v=cobVence(a,mk), q=cobCuota(m,mk), hoy=todayISO(), nl='\n', mes=WEB_MES[+mk.slice(5,7)-1], n=waNombre(a.tenName);
+  const nis=[a.nise?'electricidad (NISE '+a.nise+')':'electricidad',a.nis?'agua (NIS '+a.nis+')':'agua'].join(' y ');
+  const tit=a.titSame?[a.ownName,a.ownCed]:[a.titName,a.titCed], monto=q.v?': *'+fmtCuotaVal(a,q.v)+'*':'', dia=v?+v.slice(8)+' de '+mes:'';
+  const L=[`Hola${n?' '+n:''}, espero que esté muy bien.`];
+  L.push(v&&v<hoy?`Le escribo por el pago del alquiler de *${m.propiedad||'la propiedad'}* de ${mes}${monto}. La fecha de pago era el ${dia}. Si ya lo realizó, le agradezco enviarme el comprobante.`
+    :`Le recuerdo el pago del alquiler de *${m.propiedad||'la propiedad'}* de ${mes}${monto}${v?(v===hoy?', con fecha de pago hoy':', con fecha de pago el '+dia):''}.`);
+  if(q.aum&&q.aum.pct!=null&&q.aum.date.slice(0,7)===mk) L.push('El monto ya incluye el aumento anual del contrato.');
+  if(a.iban) L.push('Cuenta IBAN: '+distIbanShow(a.iban)+(tit[0]?nl+'A nombre de: '+tit[0]+(tit[1]?', cédula '+tit[1]:''):''));
+  L.push(`También le pido revisar que los servicios estén al día: ${nis}.`);
+  if(!(v&&v<hoy)) L.push('Cuando haga el pago, por favor me envía el comprobante por este medio.');
+  L.push('Muchas gracias.',WA_FIRMA); return L.join(nl+nl); }
+function cobSet(id,k,v){ const m=DATA.find(x=>x.id===id); if(!m) return null; const mk=cobMk(); m.cob=m.cob||{}; const c=m.cob[mk]||(m.cob[mk]={}); if(v) c[k]=v; else delete c[k]; if(!Object.keys(c).length) delete m.cob[mk]; persist(); return m; }
+function cobPinta(){ const e=document.getElementById('cobSec'); if(e) e.outerHTML=cobHTML(); }
+function cobWa(id){ const m=DATA.find(x=>x.id===id); if(!m) return; waOpen((m.alquiler||{}).tenTel,cobMsg(m,cobMk())); cobSet(id,'msg',todayISO()); cobPinta(); }
+function cobCopia(id){ const m=DATA.find(x=>x.id===id); if(!m) return; clipCopy(cobMsg(m,cobMk())); toast('✓ Mensaje copiado'); }
+function cobPago(id){ const m=DATA.find(x=>x.id===id); if(!m) return; const on=!!(m.cob&&m.cob[cobMk()]&&m.cob[cobMk()].pag); cobSet(id,'pag',on?'':todayISO()); cobPinta(); toast(on?'Marca quitada':'✓ Marcado como pagado'); }
+function cobOff(id,on){ const m=DATA.find(x=>x.id===id); if(!m) return; m.cob=m.cob||{}; if(on) m.cob.off=true; else delete m.cob.off; persist(); cobPinta(); toast(on?'Fuera de la lista de cobros':'✓ De vuelta en la lista'); }
+function cobNav(d){ const p=cobMk().split('-'), n=mkLocal(new Date(+p[0],+p[1]-1+d,1)); if(n>mkLocal(new Date(new Date().getFullYear(),new Date().getMonth()+1,1))) return; COB.mk=n; cobPinta(); }
+function cobVer(k){ COB[k]=!COB[k]; cobPinta(); }
+function cobRow(x){ const m=x.m, a=x.a, c=x.c, id=m.id, pag=!!c.pag;
+  const chip=pag?'<span class="hchip g">Pagó</span>':x.d==null?'<span class="hchip y">Sin día</span>':x.d<0?`<span class="hchip r">Atrasado ${-x.d} d</span>`:x.d===0?'<span class="hchip y">Hoy</span>':x.d<=5?`<span class="hchip y">En ${x.d} d</span>`:'';
+  const sub=[a.tenName||'Sin inquilino anotado',x.v?'día '+(+x.v.slice(8)):'',x.q.v?fmtCuotaVal(a,x.q.v):'sin cuota'].filter(Boolean).map(ptE).join(' · ');
+  const nota=[pag?'Marcado el '+fmtFecha(c.pag):c.msg?'Mensaje abierto el '+fmtFecha(c.msg):'',!pag&&x.q.aum?(x.q.aum.pct==null?'⚠ Hay un aumento anual sin IPC cargado: revisá el monto':x.q.aum.date.slice(0,7)===cobMk()?'Incluye el aumento anual con el último IPC cargado ('+String(x.q.aum.pct).replace('.',',')+' %): revisá el monto':''):'',!pag&&!waNum(a.tenTel)?'Sin teléfono: en WhatsApp elegís el contacto':''].filter(Boolean).join(' · ');
+  return `<div class="cobrow${pag?' pag':''}"><div class="cobtop"><div class="cobinf" onclick="openForm(${id})"><b>${ptE(m.propiedad||'(Sin propiedad)')}</b><small>${sub}</small>${nota?`<small class="cobnota">${nota}</small>`:''}</div>${chip}</div>
+    <div class="pacts">${pag?'':`<button class="pgo" onclick="cobWa(${id})">WhatsApp</button>`}<button onclick="cobPago(${id})">${pag?'Quitar marca':'✓ Ya pagó'}</button>${pag?'':`<button onclick="cobCopia(${id})">Copiar</button><button onclick="cobOff(${id},true)">Sacar</button>`}</div></div>`; }
+function cobHTML(){ const mk=cobMk(), T=cobLista(mk), L=T.filter(x=>!x.off), F=T.filter(x=>x.off), n=L.filter(x=>x.c.pag).length, fin=mk>thisMonth(), lim=COB.open?999:4;
+  if(!T.length&&mk===thisMonth()&&!DATA.some(m=>m.cob)) return '<div id="cobSec"></div>';
+  const mes=WEB_MES[+mk.slice(5,7)-1]; 
+  return `<div class="section" id="cobSec"><h3>Cobros de ${mes} <span class="small">${L.length?n+' de '+L.length+' ya pagaron':'sin contratos'}</span></h3>
+    <div class="cobnav"><button onclick="cobNav(-1)" aria-label="Mes anterior">‹</button><span>${mes} ${mk.slice(0,4)}</span><button onclick="cobNav(1)" aria-label="Mes siguiente"${fin?' disabled':''}>›</button></div>
+    ${L.length?`<div class="cobbar"><i style="width:${Math.round(n/L.length*100)}%"></i></div>${L.slice(0,lim).map(cobRow).join('')}${L.length>4?`<button class="pmore" onclick="cobVer('open')">${COB.open?'Ver menos':'Ver los '+L.length+' inquilinos'}</button>`:''}`:'<p class="dhint">No hay contratos activos que administrés en este mes.</p>'}
+    ${F.length?`<div class="noadmline" onclick="cobVer('off')">Fuera de la lista: <b>${F.length}</b><span>${COB.off?'ocultar':'ver y devolver'}</span></div>${COB.off?F.map(x=>`<div class="cobrow"><div class="cobtop"><div class="cobinf"><b>${ptE(x.m.propiedad||'')}</b><small>${ptE(x.a.tenName||'')}</small></div><button class="ghostbtn" onclick="cobOff(${x.m.id},false)">Devolver</button></div></div>`).join(''):''}`:''}</div>`; }
+const _cobRenderAlq=renderAlquileres;
+renderAlquileres=function(){ _cobRenderAlq.apply(this,arguments); const v=document.getElementById('view'); if(v) v.insertAdjacentHTML('afterbegin',cobHTML()); };
+// El recordatorio de pago del Asistente usa el mismo mensaje (con la cuota ya aumentada)
+const _cobBuildMsg=buildMessage;
+buildMessage=function(type,obj){ return type==='recordatorio_pago'?cobMsg(obj,thisMonth()):_cobBuildMsg(type,obj); };
+(function(){ const css=document.createElement('style'); css.textContent='.cobnav{display:flex;align-items:center;justify-content:center;gap:14px;margin:0 0 10px;font-size:14px;color:var(--lbl2)}.cobnav span{min-width:130px;text-align:center;text-transform:capitalize}.cobnav button{border:none;background:var(--fillg);color:var(--tint);font-size:18px;width:36px;height:32px;border-radius:10px}.cobnav button:disabled{opacity:.35}.cobbar{height:6px;border-radius:3px;background:var(--fillg);overflow:hidden;margin-bottom:4px}.cobbar i{display:block;height:100%;background:#15805A}.cobrow{padding:12px 0;border-top:1px solid var(--sep)}.cobtop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.cobinf{min-width:0;cursor:pointer}.cobinf b{display:block;font-size:14.5px;color:var(--lbl);line-height:1.3}.cobinf small{display:block;font-size:12.5px;color:var(--lbl2);margin-top:2px}.cobinf .cobnota{color:var(--lbl3)}.cobrow.pag .cobinf{opacity:.6}.cobtop .hchip{flex:none;white-space:nowrap}.hchip.g{background:rgba(21,128,90,.14);color:#15805A}'; document.head.appendChild(css); })();
 
 go('resumen');
 try{document.getElementById('passInput').focus();}catch(e){}

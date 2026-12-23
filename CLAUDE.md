@@ -59,6 +59,11 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - El atajo recorre `eventos` y crea cada uno con aviso 1 hora antes. No cambiar los nombres del JSON ni `CAL_ATAJO` sin cambiar el atajo. `CAL_URL` = enlace para instalarlo (vacío = se oculta el botón).
 - Envío de todos los contratos (desde 2026.12.23-c): `calTodos` en Alquileres. `calItems` = vencimientos y aumentos (`rentIncrease().futuros`, 12 meses) sin enviar; `calViejos` = enviados que ya no corresponden. Lo enviado se marca en el contrato: `m.cal={v:{fecha},a:{fecha}}` (`'ya'` = lo tenía de antes); `saveMov` lo conserva. Va en partes de `CAL_MAX` eventos y se marca solo cuando Mario confirma (`SET.calLote`).
 
+## Cobros del mes y WhatsApp (desde 2026.12.23-e)
+- `waNum`/`waOpen`/`waNombre`/`WA_FIRMA`: abren `wa.me` con el texto listo (8 dígitos = +506; sin teléfono, WhatsApp deja elegir el contacto). La app nunca envía sola. Mensajes de «usted», en primera persona.
+- Alquileres → «Cobros del mes» (`cobHTML`, wrapper de `renderAlquileres`): contratos vigentes o en aviso, de su portafolio y que administra (`propAdmin`). Marcas en el contrato: `m.cob={'AAAA-MM':{msg,pag}, off}`; `saveMov` lo conserva. No crea ingresos.
+- `cobCuota` aplica los aumentos de `rentIncrease` según el día de pago. El «Recordatorio de día de pago» del Asistente usa el mismo mensaje (`cobMsg`).
+
 ## Cómo trabajar
 - Partir siempre del `index.html` que está en GitHub (main). No usar copias guardadas en otros chats.
 - Probar en navegador antes de publicar (ninguna consola con errores; la app tiene pantalla de contraseña).
