@@ -54,7 +54,7 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - Marketing: recuadro «Página web» (`webStats`) aparte; el embudo sigue contando solo Redes.
 
 ## Atajo «MH → Calendario» (desde 2026.12.23-a)
-- `addCitaToCalendar` y `addRentToCalendar` están envueltos: con `SET.calModo==='atajo'` abren `shortcuts://run-shortcut` con texto JSON `{v:1,eventos:[{titulo,inicio,fin,lugar,notas}]}` (fechas ISO con zona). Con `'ics'` usan el archivo de siempre; sin definir, preguntan una vez.
+- `addCitaToCalendar` y `addRentToCalendar` están envueltos: con `SET.calModo==='atajo'` abren `shortcuts://run-shortcut` con texto JSON `{v:1,eventos:[{titulo,inicio,fin,lugar,notas}]}` (fechas `AAAA-MM-DD HH:MM`, hora del aparato; con el formato ISO con «T» y zona, Atajos pierde la hora y pone las 12:00). Con `'ics'` usan el archivo de siempre; sin definir, preguntan una vez.
 - `atajo/MH-Calendario.shortcut` es el atajo **sin firmar** (plist). Apple solo deja instalarlo firmado: en la Mac, `shortcuts sign --mode anyone -i entrada -o "MH → Calendario.shortcut"` y abrir el resultado. iCloud lo pasa a los demás aparatos.
 - El atajo recorre `eventos` y crea cada uno con aviso 1 hora antes. No cambiar los nombres del JSON ni `CAL_ATAJO` sin cambiar el atajo. `CAL_URL` = enlace para instalarlo (vacío = se oculta el botón).
 

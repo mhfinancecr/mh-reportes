@@ -5872,7 +5872,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.23-a';
+const APP_VER='2026.12.23-b';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -10008,11 +10008,11 @@ mktFunnelHTML=function(){ const s=webStats(MKT_SCOPE), box=(n,t)=>`<div style="f
   return _webFunnelHTML().replace(/<\/div>\s*$/,`<div style="background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow-sm);margin-top:14px"><div style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:10px">Página web</div><div style="display:flex;gap:8px">${box(s.sol,s.sol===1?'solicitud':'solicitudes')}${box(s.vis,s.vis===1?'visita hecha':'visitas hechas')}${box(s.cie,s.cie===1?'cierre':'cierres')}</div></div></div>`); };
 
 /* ===================== Atajo «MH → Calendario» =====================
-   Abre el atajo de Apple con los eventos en JSON: {v:1,eventos:[{titulo,inicio,fin,lugar,notas}]} (fechas ISO con zona).
+   Abre el atajo de Apple con los eventos en JSON: {v:1,eventos:[{titulo,inicio,fin,lugar,notas}]} (fechas «AAAA-MM-DD HH:MM», hora del aparato).
    El atajo crea cada evento con aviso 1 hora antes. No cambiar los nombres sin cambiar el atajo.
    SET.calModo: 'atajo' | 'ics' | sin definir (pregunta la primera vez). */
 const CAL_ATAJO='MH → Calendario', CAL_URL='';
-function calISO(d){ const z=-d.getTimezoneOffset(), a=Math.abs(z), p=n=>String(n).padStart(2,'0'); return isoLocal(d)+'T'+p(d.getHours())+':'+p(d.getMinutes())+':00'+(z<0?'-':'+')+p(Math.floor(a/60))+':'+p(a%60); }
+function calISO(d){ const p=n=>String(n).padStart(2,'0'); return isoLocal(d)+' '+p(d.getHours())+':'+p(d.getMinutes()); } // «AAAA-MM-DD HH:MM», hora del aparato: con «T» y zona, Atajos pierde la hora y pone las 12:00
 function calEv(titulo,ini,min,lugar,notas){ return {titulo,inicio:calISO(ini),fin:calISO(new Date(ini.getTime()+min*60000)),lugar:lugar||'',notas:notas||''}; }
 function calRun(evs){ const a=document.createElement('a'); a.href='shortcuts://run-shortcut?name='+encodeURIComponent(CAL_ATAJO)+'&input=text&text='+encodeURIComponent(JSON.stringify({v:1,eventos:evs})); document.body.appendChild(a); a.click(); a.remove(); toast('📅 Enviando al Calendario…'); }
 let CAL_PEND=null;
@@ -10025,7 +10025,7 @@ function calSend(evs,ics){ // devuelve true si ya se encargó; false = usar el a
 }
 function calPick(m){ const c=CAL_PEND; CAL_PEND=null; SET.calModo=m; persist(); vaultSheet(); if(c){ if(m==='atajo') calRun(c.evs); else c.ics(); } }
 function calSetModo(m){ SET.calModo=m; persist(); toast('✓ Guardado'); }
-function calTest(){ const d=new Date(); d.setDate(d.getDate()+1); d.setHours(9,0,0,0); calRun([calEv('Prueba de MH Gestión (podés borrarla)',d,30,'','Si ves este evento con aviso 1 hora antes, el atajo funciona.')]); }
+function calTest(){ const d=new Date(); d.setDate(d.getDate()+1); d.setHours(9,0,0,0); calRun([calEv('Prueba de MH Gestión (podés borrarla)',d,30,'','Tiene que decir de 9:00 a 9:30, con aviso 1 hora antes. Si es así, el atajo funciona.')]); }
 const _calCita=addCitaToCalendar;
 addCitaToCalendar=function(){
   if(!citaFec||!citaHor){ toast('Poné fecha y hora de la cita'); return; }
