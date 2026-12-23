@@ -5872,7 +5872,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.23-b';
+const APP_VER='2026.12.23-c';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -6567,7 +6567,7 @@ function saveMov(){
   if(rec.tipo==='ingreso'&&!rec.lid) rec.lid=rec.id;
   const _wasCanc=editId?((DATA.find(x=>x.id===editId)||{}).alquiler||{}).estado==='cancelado':false;
   if(editId){ const old=DATA.find(x=>x.id===editId)||{};
-    ['dd','partes','precioLista','precioListaMon','precioHist','precioCierre','precioCierreMon','citaId'].forEach(k=>{ if(old[k]!=null&&rec[k]==null) rec[k]=old[k]; }); }
+    ['dd','partes','precioLista','precioListaMon','precioHist','precioCierre','precioCierreMon','citaId','cal'].forEach(k=>{ if(old[k]!=null&&rec[k]==null) rec[k]=old[k]; }); }
   if(fTipo==='ingreso'&&isVentaCat(cat)){ const V=ventaRead(); const has=o=>Object.values(o).some(Boolean);
     if(has(V.partes.vend)||has(V.partes.comp)) rec.partes=V.partes; else delete rec.partes;
     if(V.precio>0){ rec.precioCierre=V.precio; rec.precioCierreMon=V.precioMon; } }
@@ -6868,6 +6868,7 @@ function renderManual(){
       <li><b>Botones de cada tarjeta:</b> ⎙ Ficha resumen · 📄 Gestión · 🏆 Desempeño (los de reporte aparecen según haya citas o cierre) · menú <b>⋯</b> con ⌂ Historial y 🧾 Recibo de pago.</li>
       <li><b>Ficha PDF:</b> contrato, cuota, cédulas, IBAN, aumento por IPC, fotos de inspección (6 por página) y checklist. Solo para tu portafolio (no en "De colega").</li>
       <li><b>Vencimientos:</b> semáforo según la ventana legal de aviso de 3 meses + botón para agregar a tu Calendario de Apple.</li>
+      <li><b>📅 Enviar vencimientos y aumentos</b> (arriba en Alquileres): manda de una vez al Calendario las fechas de tus contratos <b>vigentes</b>, con el atajo «MH → Calendario». Por cada <b>vencimiento</b>: 3 meses antes, 1 mes antes y el día. Por cada <b>aumento anual de cuota</b> de los próximos 12 meses (contratos en colones que administrás): 60 días antes, 30 días antes y el día. Antes de enviar ves la lista y elegís <b>Enviar</b>, <b>Ya lo tengo</b> o <b>Ahora no</b>. Si son muchos van por partes: después de cada una confirmás que quedaron, y así no se repiten. Cuando haya fechas nuevas, o eventos por borrar porque un contrato cambió o terminó, aparece en Pendientes. La app no borra eventos del Calendario: te dice cuáles borrar.</li>
       <li>Buscá por propiedad, propietario o inquilino; filtrá por mes/año. El portafolio muestra vigentes, desocupadas y reparto colones/dólares.</li>
     </ul>
 
@@ -10016,14 +10017,14 @@ function calISO(d){ const p=n=>String(n).padStart(2,'0'); return isoLocal(d)+' '
 function calEv(titulo,ini,min,lugar,notas){ return {titulo,inicio:calISO(ini),fin:calISO(new Date(ini.getTime()+min*60000)),lugar:lugar||'',notas:notas||''}; }
 function calRun(evs){ const a=document.createElement('a'); a.href='shortcuts://run-shortcut?name='+encodeURIComponent(CAL_ATAJO)+'&input=text&text='+encodeURIComponent(JSON.stringify({v:1,eventos:evs})); document.body.appendChild(a); a.click(); a.remove(); toast('📅 Enviando al Calendario…'); }
 let CAL_PEND=null;
-function calSend(evs,ics){ // devuelve true si ya se encargó; false = usar el archivo de siempre
-  if(SET.calModo==='ics') return false; if(SET.calModo==='atajo'){ calRun(evs); return true; }
-  CAL_PEND={evs,ics};
+function calSend(evs,ics,done){ // devuelve true si ya se encargó; false = usar el archivo de siempre
+  if(SET.calModo==='ics') return false; if(SET.calModo==='atajo'){ calRun(evs); if(done) done(); return true; }
+  CAL_PEND={evs,ics,done};
   vaultSheet(`<div style="font-size:40px;line-height:1">📅</div><h3 style="margin:10px 0 6px">¿Crear los eventos con el atajo?</h3><p class="dhint" style="margin:0 0 16px">Con el atajo <b>${CAL_ATAJO}</b> instalado, el evento queda directo en tu Calendario. Se pregunta una sola vez; lo cambiás en Ajustes.</p>
     <button class="saveBtn" onclick="calPick('atajo')">Ya lo tengo: usarlo</button>${CAL_URL?`<a class="ghostbtn" style="display:block;text-align:center;margin-top:10px;text-decoration:none" href="${CAL_URL}" target="_blank" rel="noopener">Instalar el atajo</a>`:''}<button class="ghostbtn" style="width:100%;margin-top:10px" onclick="calPick('ics')">Seguir con el archivo de siempre</button>`);
   return true;
 }
-function calPick(m){ const c=CAL_PEND; CAL_PEND=null; SET.calModo=m; persist(); vaultSheet(); if(c){ if(m==='atajo') calRun(c.evs); else c.ics(); } }
+function calPick(m){ const c=CAL_PEND; CAL_PEND=null; SET.calModo=m; persist(); vaultSheet(); if(c){ if(m==='atajo'){ calRun(c.evs); if(c.done) c.done(); } else c.ics(); } }
 function calSetModo(m){ SET.calModo=m; persist(); toast('✓ Guardado'); }
 function calTest(){ const d=new Date(); d.setDate(d.getDate()+1); d.setHours(9,0,0,0); calRun([calEv('Prueba de MH Gestión (podés borrarla)',d,30,'','Tiene que decir de 9:00 a 9:30, con aviso 1 hora antes. Si es así, el atajo funciona.')]); }
 const _calCita=addCitaToCalendar;
@@ -10039,11 +10040,9 @@ addCitaToCalendar=function(){
 const _calRent=addRentToCalendar;
 addRentToCalendar=function(){
   const ven=document.getElementById('fRentVen').value; if(!ven){ toast('Ingresá la fecha de vencimiento del contrato'); return; }
-  const prop=document.getElementById('fProp').value.trim()||'Alquiler', y=ven.split('-').map(Number), nota='Vence el '+fmtFecha(ven)+'. Creado desde MH Gestión', now=new Date();
-  const men=n=>{ const d=new Date(y[0],y[1]-1-n,1,9), u=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); d.setDate(Math.min(y[2],u)); return d; };
-  const evs=[[3,'Faltan 3 meses: vence contrato · '],[1,'Falta 1 mes: vence contrato · '],[0,'Vence contrato de alquiler · ']].map(x=>[men(x[0]),x[1]]).filter(x=>x[0]>now).map(x=>calEv(x[1]+prop,x[0],30,prop,nota));
+  const prop=document.getElementById('fProp').value.trim()||'Alquiler', id=editId, evs=calVencEvs(prop,ven);
   if(!evs.length){ toast('Ese vencimiento ya pasó'); return; }
-  if(!calSend(evs,_calRent)) _calRent();
+  if(!calSend(evs,_calRent,()=>{ if(id){ calMarca({id,t:'v',f:ven}); persist(); } })) _calRent();
 };
 const _calRenderAjustes=renderAjustes;
 renderAjustes=function(){
@@ -10062,6 +10061,83 @@ renderAjustes=function(){
   .webprop b{display:block;font-size:15px;color:var(--paper);line-height:1.3}.webprop small{font-size:12.5px;color:var(--muted)}
   .cita-perfil{font-size:12px;color:var(--muted);line-height:1.45;margin-top:3px}`;
   document.head.appendChild(css); })();
+
+/* ===================== Todos los vencimientos y aumentos al Calendario =====================
+   Contratos vigentes que seguís: vencimiento (3 meses antes, 1 mes antes, el día) y aumento anual de cuota de los próximos 12 meses (60 y 30 días antes, el día).
+   Lo ya enviado queda en el contrato: m.cal = {v:{fecha:cuándo}, a:{fecha:cuándo}}; viaja en el respaldo, así no se repite desde otro aparato.
+   El atajo no puede avisarle a la app si terminó: por eso se envía por partes y cada parte se marca solo cuando confirmás. SET.calLote = parte enviada sin confirmar. */
+const CAL_MAX=20;
+function calDia(f,men,dias){ const y=f.split('-').map(Number); if(dias) return new Date(y[0],y[1]-1,y[2]-dias,9); const d=new Date(y[0],y[1]-1-men,1,9), u=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); d.setDate(Math.min(y[2],u)); return d; }
+function calArma(L,prop,nota){ const now=new Date(); return L.filter(x=>x[0]>now).map(x=>calEv(x[1]+prop,x[0],30,prop,nota)); }
+function calVencEvs(prop,f){ return calArma([[calDia(f,3),'Faltan 3 meses: vence contrato · '],[calDia(f,1),'Falta 1 mes: vence contrato · '],[calDia(f,0),'Vence contrato de alquiler · ']],prop,'Vence el '+fmtFecha(f)+'. Creado desde MH Gestión'); }
+function calAumEvs(m,x){ const a=m.alquiler, prop=m.propiedad||'Alquiler';
+  const nota='Aumento anual el '+fmtFecha(x.date)+'. Cuota antes del aumento: '+fmtCuotaVal(a,x.from)+'. '+(x.pct!=null?'Estimado con el último IPC cargado ('+String(x.pct).replace('.',',')+' %): '+fmtCuotaVal(a,x.to)+'. Confirmalo ese mes en MH Gestión.':'El monto nuevo lo calcula MH Gestión cuando esté el IPC de ese mes.')+' Creado desde MH Gestión';
+  return calArma([[calDia(x.date,0,60),'Faltan 60 días: aumento de cuota · '],[calDia(x.date,0,30),'Faltan 30 días: aumento de cuota · '],[calDia(x.date,0),'Hoy aumenta la cuota · ']],prop,nota); }
+function calMarcado(m,t,f){ return !!(m.cal&&m.cal[t]&&m.cal[t][f]); }
+function calItems(){ // lo que falta enviar, por fecha
+  const out=[], hoy=todayISO(), lim=isoLocal(new Date(new Date().getFullYear()+1,new Date().getMonth(),new Date().getDate()));
+  DATA.forEach(m=>{ const a=m.alquiler; if(!(m.tipo==='ingreso'&&a&&a.estado==='vigente'&&vencVisible(m))) return; const prop=m.propiedad||'Alquiler';
+    if(a.vencimiento&&a.vencimiento>=hoy&&!calMarcado(m,'v',a.vencimiento)){ const evs=calVencEvs(prop,a.vencimiento); if(evs.length) out.push({id:m.id,t:'v',f:a.vencimiento,prop,evs}); }
+    if(propAdmin(m.propiedad)){ const inc=rentIncrease(m); (inc.futuros||[]).filter(x=>x.date>=hoy&&x.date<=lim&&!calMarcado(m,'a',x.date)).forEach(x=>{ const evs=calAumEvs(m,x); if(evs.length) out.push({id:m.id,t:'a',f:x.date,prop,evs}); }); }
+  });
+  return out.sort((x,y)=>x.f.localeCompare(y.f));
+}
+function calViejos(){ // enviados que ya no corresponden: cambió la fecha o el contrato dejó de estar vigente
+  const out=[], hoy=todayISO();
+  DATA.forEach(m=>{ if(!m.cal) return; const a=m.alquiler||{}, vig=a.estado==='vigente'&&vencVisible(m), ok={v:vig&&a.vencimiento?[a.vencimiento]:[],a:vig&&propAdmin(m.propiedad)?(rentIncrease(m).futuros||[]).map(x=>x.date):[]};
+    ['v','a'].forEach(t=>Object.keys(m.cal[t]||{}).forEach(f=>{ if(f>=hoy&&m.cal[t][f]!=='ya'&&ok[t].indexOf(f)<0) out.push({id:m.id,t,f,prop:m.propiedad||'Alquiler'}); })); });
+  return out;
+}
+function calMarca(k,val){ const m=DATA.find(x=>x.id===k.id); if(!m) return; m.cal=m.cal||{}; m.cal[k.t]=m.cal[k.t]||{}; m.cal[k.t][k.f]=val||isoLocal(); }
+function calTxt(x){ return (x.t==='v'?'Vence el ':'Aumenta el ')+fmtFecha(x.f); }
+let CALQ=[];
+function calTodos(){
+  if(SET.calLote&&SET.calLote.length){ calLoteView(); return; }
+  const L=calItems(), V=calViejos();
+  if(!L.length&&!V.length){ toast('✓ Todo está en tu Calendario'); return; }
+  const n=L.reduce((s,x)=>s+x.evs.length,0), nv=L.filter(x=>x.t==='v').length, na=L.length-nv;
+  webSheet(`<h2>Vencimientos y aumentos</h2>
+    ${L.length?`<p class="webp">${nv} ${nv===1?'vencimiento':'vencimientos'} y ${na} ${na===1?'aumento':'aumentos'} de cuota (aumentos: solo los próximos 12 meses). Si alguno ya lo tenés en el Calendario, elegí <b>Ya lo tengo</b> para no repetirlo.</p>
+    <div class="callist">${L.map((x,i)=>`<div class="calrow"><div><b>${ptE(x.prop)}</b><small>${calTxt(x)} · ${x.evs.length} ${x.evs.length===1?'evento':'eventos'}</small></div><select data-cal="${i}" onchange="calCuenta()"><option value="si">Enviar</option><option value="ya">Ya lo tengo</option><option value="no">Ahora no</option></select></div>`).join('')}</div>`:''}
+    ${V.length?`<div class="webwarn"><b>Borrá estos del Calendario</b>: cambió la fecha o el contrato ya no sigue.<br>${V.map(x=>ptE(x.prop)+' · '+(x.t==='v'?'vencimiento':'aumento')+' del '+fmtFecha(x.f)).join('<br>')}<br><button class="ghostbtn" style="margin-top:10px" onclick="calViejosOk()">Listo, ya los borré</button></div>`:''}
+    ${L.length?`<button class="saveBtn" id="calGo" onclick="calEnviar()">Enviar ${n} eventos</button>`:''}
+    <button class="delBtn" style="color:var(--muted);border-color:var(--line)" onclick="webClose()">Cerrar</button>`);
+  CALQ=L; if(L.length) calCuenta();
+}
+function calSel(){ return [...document.querySelectorAll('select[data-cal]')].map(s=>({x:CALQ[+s.dataset.cal],v:s.value})); }
+function calCuenta(){ const S=calSel(), n=S.filter(s=>s.v==='si').reduce((a,s)=>a+s.x.evs.length,0), b=document.getElementById('calGo'); if(b) b.textContent=n?'Enviar '+n+(n===1?' evento':' eventos')+(n>CAL_MAX?' (por partes)':''):'Guardar'; }
+function calViejosOk(){ calViejos().forEach(k=>{ const m=DATA.find(x=>x.id===k.id); if(m&&m.cal&&m.cal[k.t]) delete m.cal[k.t][k.f]; }); persist(); toast('✓ Listo'); if(calItems().length) calTodos(); else { webClose(); render(); } }
+function calEnviar(){
+  const S=calSel(), env=S.filter(s=>s.v==='si').map(s=>s.x);
+  if(env.length&&SET.calModo!=='atajo'){ if(!confirm('Para esto se usa el atajo «'+CAL_ATAJO+'». ¿Ya lo tenés instalado en este aparato?')) return; SET.calModo='atajo'; }
+  S.filter(s=>s.v==='ya').forEach(s=>calMarca(s.x,'ya')); SET.calTodo=true; persist();
+  if(!env.length){ webClose(); render(); toast('✓ Guardado'); return; }
+  CALQ=env; calLote();
+}
+function calLote(){ // manda la siguiente parte
+  const p=[]; let n=0; while(CALQ.length&&(!p.length||n+CALQ[0].evs.length<=CAL_MAX)){ const x=CALQ.shift(); p.push(x); n+=x.evs.length; }
+  SET.calLote=p.map(x=>({id:x.id,t:x.t,f:x.f,prop:x.prop,n:x.evs.length})); persist(); calRun([].concat(...p.map(x=>x.evs))); calLoteView();
+}
+function calLoteView(){
+  const L=SET.calLote||[], n=L.reduce((s,x)=>s+x.n,0), r=CALQ.reduce((s,x)=>s+x.evs.length,0);
+  webSheet(`<h2>¿Quedaron en el Calendario?</h2><p class="webp">Se ${n===1?'envió 1 evento':'enviaron '+n+' eventos'}. Esperá el aviso «Listo: ya está en tu Calendario» y revisá uno.${r?' Después ':''}${r?(r===1?'falta 1.':'faltan '+r+'.'):''}</p>
+    <div class="callist">${L.map(x=>`<div class="calrow"><div><b>${ptE(x.prop)}</b><small>${calTxt(x)}</small></div></div>`).join('')}</div>
+    <button class="saveBtn" onclick="calLoteOk()">${r?'Sí, enviar los que siguen':'Sí, quedaron'}</button>
+    <button class="delBtn" style="color:var(--muted);border-color:var(--line)" onclick="calLoteNo()">No aparecieron</button>`);
+}
+function calLoteOk(){ (SET.calLote||[]).forEach(x=>calMarca(x)); delete SET.calLote; persist(); if(CALQ.length){ calLote(); return; } webClose(); render(); const f=calItems().length; toast(f?'✓ Guardado · quedan '+f+' por enviar':'✓ Todo quedó en tu Calendario'); }
+function calLoteNo(){ delete SET.calLote; CALQ=[]; persist(); webClose(); render(); toast('No se marcaron: podés enviarlos de nuevo'); }
+const _calRenderAlq=renderAlquileres;
+renderAlquileres=function(){
+  _calRenderAlq.apply(this,arguments); const v=document.getElementById('view'), ref=v&&v.querySelector(':scope > .statstrip'); if(!ref) return;
+  const n=calItems().length, w=calViejos().length, c=(SET.calLote||[]).length; if(!n&&!w&&!c&&!SET.calTodo) return;
+  const t=c?'Hay un envío sin confirmar':n||w?[n?n+(n===1?' fecha':' fechas')+' sin enviar':'',w?w+' por borrar':''].filter(Boolean).join(' · '):'✓ Todo enviado';
+  ref.insertAdjacentHTML('beforebegin',`<div class="section" id="calTodosSec"><h3>Calendario <span class="small">${t}</span></h3><p style="font-size:12.5px;color:var(--muted);margin:-4px 0 12px;line-height:1.5">Vencimientos y aumentos de cuota de tus contratos vigentes, con avisos en tu Calendario de Apple.</p>${n||w||c?'<button class="saveBtn" style="margin:0" onclick="calTodos()">📅 Enviar vencimientos y aumentos</button>':''}</div>`);
+};
+const _calPend=pendItems;
+pendItems=function(){ const L=_calPend(); if(!SET.calTodo) return L; const n=calItems().length, w=calViejos().length, c=(SET.calLote||[]).length, k='calt:'+n+':'+w+':'+c, P=pendCfg();
+  if((n||w||c)&&!P.ign[k]&&!(P.snooze[k]&&P.snooze[k]>todayISO())) L.push({key:k,pr:2,ico:'📅',tit:c?'Confirmá el envío al Calendario':n?'Fechas de contratos sin enviar al Calendario':'Eventos por borrar del Calendario',sub:c?'¿Quedaron los eventos?':[n?n+(n===1?' nueva':' nuevas'):'',w?w+' por borrar':''].filter(Boolean).join(' · '),btn:'Abrir',act:"go('alquileres');calTodos()"}); return L; };
+(function(){ const css=document.createElement('style'); css.textContent='.callist{margin:0 0 16px}.calrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}.calrow>div{min-width:0}.calrow b{display:block;font-size:14px;color:var(--paper);line-height:1.3}.calrow small{font-size:12px;color:var(--muted)}.calrow select{width:auto;flex:none;font-size:14px;padding:8px;border-radius:9px;border:none;background:var(--fillg);color:var(--lbl)}'; document.head.appendChild(css); })();
 
 go('resumen');
 try{document.getElementById('passInput').focus();}catch(e){}

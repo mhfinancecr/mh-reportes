@@ -57,6 +57,7 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - `addCitaToCalendar` y `addRentToCalendar` están envueltos: con `SET.calModo==='atajo'` abren `shortcuts://run-shortcut` con texto JSON `{v:1,eventos:[{titulo,inicio,fin,lugar,notas}]}` (fechas `AAAA-MM-DD HH:MM`, hora del aparato; con el formato ISO con «T» y zona, Atajos pierde la hora y pone las 12:00). Con `'ics'` usan el archivo de siempre; sin definir, preguntan una vez.
 - `atajo/MH-Calendario.shortcut` es el atajo **sin firmar** (plist). Apple solo deja instalarlo firmado: en la Mac, `shortcuts sign --mode anyone -i entrada -o "MH → Calendario.shortcut"` y abrir el resultado. iCloud lo pasa a los demás aparatos.
 - El atajo recorre `eventos` y crea cada uno con aviso 1 hora antes. No cambiar los nombres del JSON ni `CAL_ATAJO` sin cambiar el atajo. `CAL_URL` = enlace para instalarlo (vacío = se oculta el botón).
+- Envío de todos los contratos (desde 2026.12.23-c): `calTodos` en Alquileres. `calItems` = vencimientos y aumentos (`rentIncrease().futuros`, 12 meses) sin enviar; `calViejos` = enviados que ya no corresponden. Lo enviado se marca en el contrato: `m.cal={v:{fecha},a:{fecha}}` (`'ya'` = lo tenía de antes); `saveMov` lo conserva. Va en partes de `CAL_MAX` eventos y se marca solo cuando Mario confirma (`SET.calLote`).
 
 ## Cómo trabajar
 - Partir siempre del `index.html` que está en GitHub (main). No usar copias guardadas en otros chats.
