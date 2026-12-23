@@ -5872,7 +5872,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.23-i';
+const APP_VER='2026.12.23-j';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -6885,6 +6885,7 @@ function renderManual(){
       <li>Cada negocio en proceso con su comisión y plazo (1/2/3 meses). Suma solo en su casilla de plazo.</li>
       <li><b>Etapa del negocio</b> (en vez de un % libre): <b>Captada 10%</b> · <b>Con visitas 25%</b> · <b>Oferta 50%</b> · <b>Negociando 75%</b> · <b>Firmado 95%</b>. La etapa define la probabilidad que usan el pipeline ponderado, Hoy y el Forecast. Cada tarjeta muestra su etapa. Los negocios viejos sin etapa toman la más cercana a su % cuando los editás.</li>
       <li><b>📲 Enviar al propietario</b> (en la ficha del pipeline, en la tarjeta del alquiler y en el historial de la propiedad): arma el <b>PDF</b> del reporte de gestión o de desempeño y te deja el mensaje escrito para el dueño. Revisás nombre, teléfono y texto. En la <b>Mac</b>, un solo botón guarda el PDF en Descargas y abre el chat: arrastrás el PDF y enviás. En el <b>iPhone</b> son dos toques: <b>1</b> abre WhatsApp con el mensaje; volvés a la app y con el <b>2</b> enviás el PDF al mismo chat. WhatsApp no permite que otra app adjunte el archivo sola. Si anotás o corregís el nombre o el teléfono, queda guardado en la ficha. El reporte necesita al menos una cita registrada.</li>
+      <li><b>Visitas de la página web en el reporte:</b> los reportes de gestión y de desempeño muestran cuántas personas vieron la ficha en www.mhfinancecr.com, los contactos (toques en WhatsApp, correo o llamada) y, en alquileres, las solicitudes de visita. El mensaje de WhatsApp al propietario también lo menciona. Se activa una vez por aparato en <b>Ajustes → Visitas de la página web</b>, con una llave de GitHub de solo lectura; ahí mismo podés dejar de mostrarlo. Los números se actualizan una vez al día, cuentan desde el 17 de diciembre de 2026 e incluyen tus propias visitas. Solo salen en propiedades vinculadas con MH Portadas y con al menos una visita.</li>
       <li><b>Fecha de ingreso editable</b> · <b>⏱ días en gestión</b> en cada ficha · a los 3 meses pasa a <b>Vencido</b>.</li>
       <li><b>Antigüedad (aging):</b> tramos <b>0-30 / 31-60 / 61-90 / +90 días</b> con semáforo verde→rojo, con cantidad y monto — para ver de un vistazo qué reactivar o soltar.</li>
       <li><b>Radar de riesgo:</b> cruza días sin cerrar, visitas registradas y probabilidad de cada negocio activo. Si acumula señales suficientes, aparece con etiqueta <b style="color:#B98A2F">Atención</b> o <b style="color:#C75A3C">Alto riesgo</b> y el motivo puntual (ej. "62 días sin cerrar · sin visitas registradas"). Sin negocios en riesgo, muestra un check. Solo lectura — no cambia cifras.</li>
@@ -7492,7 +7493,7 @@ function confirmClose(){
   if(_cid0){ const _cWin=CITAS.find(c=>c.id===_cid0); if(_cWin&&_cWin.corredor&&!p.corredor){ p.corredor=_cWin.corredor; if(p.coloc==='propia')p.coloc='comp'; } }
   const cat=PIPE_TO_CAT[p.concepto]||'Otro ingreso';
   const newId=Date.now();
-  const rec={id:newId,tipo:'ingreso',categoria:cat,fecha:d,propiedad:p.propiedad||'',detalle:p.detalle||'',moneda:p.moneda,monto:p.monto,tc:p.tc,coloc:p.coloc||'propia',corredor:p.corredor||'',foto:p.foto||'',origenPipe:{concepto:p.concepto,prob:p.prob,etapa:p.etapa,meses:p.meses,creado:pipeCreado(p),precioLista:p.precioLista||0,precioListaMon:p.precioListaMon||p.moneda||'CRC',precioHist:p.precioHist||[]}};
+  const rec={id:newId,tipo:'ingreso',categoria:cat,fecha:d,propiedad:p.propiedad||'',detalle:p.detalle||'',moneda:p.moneda,monto:p.monto,tc:p.tc,coloc:p.coloc||'propia',corredor:p.corredor||'',foto:p.foto||'',origenPipe:{ptId:(p.pt&&p.pt.id)||undefined,concepto:p.concepto,prob:p.prob,etapa:p.etapa,meses:p.meses,creado:pipeCreado(p),precioLista:p.precioLista||0,precioListaMon:p.precioListaMon||p.moneda||'CRC',precioHist:p.precioHist||[]}};
   var _precioCierre=parseFloat((document.getElementById('closePrecio')||{}).value)||0;
   if(p.precioLista>0){ rec.precioLista=p.precioLista; rec.precioListaMon=p.precioListaMon||p.moneda||'CRC'; }
   if((p.precioHist||[]).length) rec.precioHist=p.precioHist;
@@ -8133,6 +8134,7 @@ function reporteGestion(prop){
     +'</div>'
     +segHTML('Detalle de visitas realizadas',segReal)
     +segHTML('Detalle de no realizadas',segNo)
+    +vwHTML(prop,cs[0].tipo==='alquiler')
     +'<div style="break-before:page;page-break-before:always"></div><h4 style="margin-top:0">Bitácora de citas y visitas</h4>'
     +'<table class="ftbl"><thead><tr><th>Ingreso del prospecto</th><th>Fecha de cita</th><th>Hora</th><th>Cliente</th><th class="r">Resultado</th></tr></thead><tbody>'+rows+'</tbody></table>'
     +'<div class="gstate">Estado comercial: <b>'+estadoTxt+'</b></div>'
@@ -8157,7 +8159,7 @@ function reporteDesempeno(prop){
   const listP=tx.precioLista||(tx.origenPipe&&tx.origenPipe.precioLista)||0;
   const closeP=tx.precioCierre||0;
   const _dpj=priceJourney(tx,null,isAlq);
-  const pr=_dpj.pct;
+  const pr=_dpj.pct==null?null:_dpj.pct;
   const owner=tx.alquiler&&tx.alquiler.ownName?tx.alquiler.ownName:'';
   const totalCitas=cs.length;
   // Exposición desde el embudo de marketing (suma todos los meses de esta propiedad)
@@ -8196,7 +8198,7 @@ function reporteDesempeno(prop){
         +(_dpj.pct!==null?'<div style="text-align:right"><div class="lab">Del precio vigente</div><div class="ratio">'+_dpj.pct+'%</div></div>':''):'')
       +'</div>'+ajustes;
   }
-  const DESEMP_CSS=".dk{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:14px 0 6px;break-inside:avoid}.dkc{border:1px solid #E2E6EE;border-radius:11px;padding:13px 8px;text-align:center}.dkc .v{font-family:'Newsreader',serif;font-size:25px;font-weight:600;color:#1C3D60;line-height:1}.dkc .k{font-size:9px;letter-spacing:.05em;text-transform:uppercase;color:#6E7886;font-weight:700;margin-top:6px}.dkc.g{background:#E4F3EC;border-color:#BFE0CC}.dkc.g .v{color:#15805A}.dexpo{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #E2E6EE;border-radius:12px;overflow:hidden;margin:6px 0;break-inside:avoid}.dec{padding:15px 10px;text-align:center;border-right:1px solid #E2E6EE}.dec:last-child{border-right:none}.dec .n{font-family:'Newsreader',serif;font-size:27px;font-weight:600;color:#1C3D60;line-height:1}.dec .l{font-size:10.5px;color:#6E7886;font-weight:600;margin-top:6px}.dprice{display:flex;align-items:center;justify-content:space-between;gap:14px;background:#EAF0F6;border:1px solid #D6E2EE;border-radius:12px;padding:15px 18px;break-inside:avoid}.dprice .lab{font-size:11px;color:#6E7886;font-weight:600}.dprice .big{font-family:'Newsreader',serif;font-size:20px;font-weight:600;color:#1C3D60}.dprice .ratio{font-family:'Newsreader',serif;font-size:28px;font-weight:700;color:#15805A}.dtl{margin-top:8px}.dev{display:flex;gap:12px;padding:7px 0;border-bottom:1px solid #EEF1F6;break-inside:avoid}.dd{font-size:11px;color:#6E7886;font-weight:700;white-space:nowrap;min-width:74px}.dt{font-size:12.5px;color:#1E2A38}.dst{font-size:9px;font-weight:800;padding:2px 7px;border-radius:999px;white-space:nowrap}.dres{font-size:10px;color:#3A4656;margin-top:2px;line-height:1.4}.gsince{display:inline-block;background:#EAF0F6;color:#1C3D60;border-radius:999px;padding:5px 14px;font-size:12.5px;font-weight:700;margin:2px 0 6px}.gstate{margin:18px 0 4px;padding:12px 14px;border-radius:11px;background:#F4F8F4;border:1px solid #CFE5D8;font-size:13px;color:#1E2A38;break-inside:avoid}.ficha h4{break-after:avoid}";
+  const DESEMP_CSS=".gcards{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:14px 0 6px;break-inside:avoid;page-break-inside:avoid}.gcard{border:1px solid #E2E6EE;border-radius:11px;padding:11px 12px;text-align:center;break-inside:avoid}.gcard .v{font-family:'Newsreader',serif;font-size:24px;font-weight:600;color:#1C3D60}.gcard .k{font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:#6E7886;font-weight:700;margin-top:3px}.dk{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:14px 0 6px;break-inside:avoid}.dkc{border:1px solid #E2E6EE;border-radius:11px;padding:13px 8px;text-align:center}.dkc .v{font-family:'Newsreader',serif;font-size:25px;font-weight:600;color:#1C3D60;line-height:1}.dkc .k{font-size:9px;letter-spacing:.05em;text-transform:uppercase;color:#6E7886;font-weight:700;margin-top:6px}.dkc.g{background:#E4F3EC;border-color:#BFE0CC}.dkc.g .v{color:#15805A}.dexpo{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #E2E6EE;border-radius:12px;overflow:hidden;margin:6px 0;break-inside:avoid}.dec{padding:15px 10px;text-align:center;border-right:1px solid #E2E6EE}.dec:last-child{border-right:none}.dec .n{font-family:'Newsreader',serif;font-size:27px;font-weight:600;color:#1C3D60;line-height:1}.dec .l{font-size:10.5px;color:#6E7886;font-weight:600;margin-top:6px}.dprice{display:flex;align-items:center;justify-content:space-between;gap:14px;background:#EAF0F6;border:1px solid #D6E2EE;border-radius:12px;padding:15px 18px;break-inside:avoid}.dprice .lab{font-size:11px;color:#6E7886;font-weight:600}.dprice .big{font-family:'Newsreader',serif;font-size:20px;font-weight:600;color:#1C3D60}.dprice .ratio{font-family:'Newsreader',serif;font-size:28px;font-weight:700;color:#15805A}.dtl{margin-top:8px}.dev{display:flex;gap:12px;padding:7px 0;border-bottom:1px solid #EEF1F6;break-inside:avoid}.dd{font-size:11px;color:#6E7886;font-weight:700;white-space:nowrap;min-width:74px}.dt{font-size:12.5px;color:#1E2A38}.dst{font-size:9px;font-weight:800;padding:2px 7px;border-radius:999px;white-space:nowrap}.dres{font-size:10px;color:#3A4656;margin-top:2px;line-height:1.4}.gsince{display:inline-block;background:#EAF0F6;color:#1C3D60;border-radius:999px;padding:5px 14px;font-size:12.5px;font-weight:700;margin:2px 0 6px}.gstate{margin:18px 0 4px;padding:12px 14px;border-radius:11px;background:#F4F8F4;border:1px solid #CFE5D8;font-size:13px;color:#1E2A38;break-inside:avoid}.ficha h4{break-after:avoid}";
   const estadoTxt='Negocio cerrado'+(cierre?' el '+fmtFecha(cierre):'')+(dom!==null?' tras '+dom+' días de gestión':'')+(realizadas>0?' y '+realizadas+' visita'+(realizadas===1?'':'s'):'')+(pr!==null?', al '+pr+'% del precio vigente':'')+'.';
   const INNER='<div class="rep biz ficha">'
     +bizHead('Reporte al propietario','Reporte de desempeño de la propiedad',prop)
@@ -8209,6 +8211,7 @@ function reporteDesempeno(prop){
     +(cierre?'<tr><td class="fl">Cierre del negocio</td><td class="fv">'+fmtFecha(cierre)+'</td></tr>':'')
     +'</tbody></table>'
     +expoBlock
+    +vwHTML(prop,isAlq)
     +'<h4>Desempeño comercial</h4>'+kpis
     +priceBlock
     +(tlRows?'<div style="break-before:page;page-break-before:always"></div><h4 style="margin-top:0">Bitácora de la gestión</h4><div class="dtl">'+tlRows+'</div>':'')
@@ -10448,6 +10451,47 @@ pipeRow=function(p,venc){ const h=_propPipeRow(p,venc); return !p.propWeb?h:(pro
 const _propFrioMsg=frioMsg;
 frioMsg=function(p){ if(!propEval(p)||frioContacto(p).t!=='propietario') return _propFrioMsg(p); const n=waNombre((p.own||{}).nombre);
   return [`Hola${n?' '+n:''}, espero que esté muy bien.`,`Le escribo por la solicitud que me envió desde mi página web sobre *${p.propiedad||'su propiedad'}*. Le agradezco el contacto.`,`¿Todavía le interesa ${/alquiler/i.test(p.concepto||'')?'alquilarla':'venderla'}? Si le parece, coordinamos para conocer la propiedad y conversar los detalles.`,'Quedo atento. Muchas gracias.',WA_FIRMA].join('\n\n'); };
+
+/* ===================== Visitas de la página web en los reportes al propietario =====================
+   Lee `visitas.json` del repositorio PRIVADO mhfinancecr/mh-resumen (lo arma cada día visitas.py con Google Analytics) con una llave de GitHub de solo lectura.
+   La llave vive en la bóveda (IDB 'tok_vw', cifrada): nunca en SET, en el respaldo ni en el repositorio. SET.vw = copia de los números {at,desde,hasta,f:{slug:{personas,vistas,contactos,solicitudes}}}.
+   Ficha y negocio se unen por los últimos 4 números del enlace = últimos 4 del id de MH Portadas. */
+const VW_API='https://api.github.com/repos/mhfinancecr/mh-resumen/contents/visitas.json';
+let _vwTok=null, _vwT=0; try{ const s=load('tok_vw'); if(s) _vwTok=JSON.parse(s).token||null; }catch(e){}
+function vwLee(tok){ const t=tok||_vwTok; if(!t) return Promise.resolve(null);
+  return fetch(VW_API,{cache:'no-store',headers:{Accept:'application/vnd.github.raw+json',Authorization:'Bearer '+t}}).then(r=>{ if(r.status===401){ if(!tok) tokFlag('visitas',true); throw new Error('La llave no funciona: venció, se borró o quedó mal copiada.'); }
+      if(r.status===404||r.status===403) throw new Error('La llave no tiene permiso para leer mh-resumen. Revisá que tenga ese repositorio y «Contents: Read-only».'); if(!r.ok) throw new Error('GitHub respondió '+r.status+'. Probá más tarde.'); return r.json(); },()=>{ throw new Error('No hay conexión.'); })
+    .then(d=>{ if(!d||d.v!==1||!d.fichas) throw new Error('El archivo de visitas no se pudo leer.'); const f={}, n=x=>Math.max(0,Math.round(+x)||0), dd=x=>/^\d{4}-\d{2}-\d{2}$/.test(x)?x:'';
+      Object.keys(d.fichas).forEach(s=>{ const x=d.fichas[s]||{}; if(/^[a-z0-9-]+-\d{4}$/.test(s)) f[s]={personas:n(x.personas),vistas:n(x.vistas),contactos:n(x.contactos),solicitudes:n(x.solicitudes)}; });
+      SET.vw=Object.assign({},SET.vw,{at:todayISO(),desde:dd(d.desde),hasta:dd(d.hasta),f}); persist(); tokFlag('visitas',false); return SET.vw; }); }
+function vwAuto(){ if(!_vwTok||document.visibilityState!=='visible'||Date.now()-_vwT<30*60000) return; if(SET.vw&&SET.vw.at===todayISO()&&SET.vw.hasta>=isoLocal(new Date(Date.now()-864e5))) return; _vwT=Date.now(); vwLee().catch(()=>{}); }
+setTimeout(vwAuto,4500); document.addEventListener('visibilitychange',()=>setTimeout(vwAuto,3000));
+// Números de UNA propiedad. Con dos fichas de iguales 4 números, usa la que comparte más palabras con el nombre; si no hay cómo saber, no muestra nada
+function vwDatos(prop){ const F=(SET.vw&&SET.vw.f)||{}, k=propKey(prop), p=PIPE.concat(LOST).find(x=>x.pt&&propKey(x.propiedad)===k), m=p?null:DATA.find(x=>x.origenPipe&&x.origenPipe.ptId&&propKey(x.propiedad)===k), id=p?p.pt.id:m?m.origenPipe.ptId:''; if(!id) return null;
+  let S=Object.keys(F).filter(s=>s.slice(-4)===String(id).slice(-4)); if(!S.length) return null;
+  const otros=PIPE.concat(LOST).some(x=>x.pt&&x.pt.id!==id&&String(x.pt.id).slice(-4)===String(id).slice(-4)); if(otros){ const w=ptWords(prop), n=s=>w.filter(x=>s.split('-').indexOf(x)>=0).length, mx=Math.max(...S.map(n)); S=mx?S.filter(s=>n(s)===mx):[]; if(S.length!==1) return null; }
+  const o={personas:0,vistas:0,contactos:0,solicitudes:0}; S.forEach(s=>Object.keys(o).forEach(q=>o[q]+=F[s][q]||0)); return o.vistas||o.personas?o:null; }
+function vwRep(prop){ return SET.vw&&SET.vw.off?null:vwDatos(prop); }
+function vwHTML(prop,alq){ const o=vwRep(prop); if(!o) return ''; const c=(v,k)=>'<div class="gcard"><div class="v">'+v.toLocaleString('es-CR')+'</div><div class="k">'+k+'</div></div>';
+  return '<h4>Página web</h4><div class="gcards">'+c(o.personas,o.personas===1?'Persona la vio':'Personas la vieron')+(alq?c(o.contactos,'Contactos')+c(o.solicitudes,'Solicitudes de visita'):c(o.vistas,'Veces vista')+c(o.contactos,'Contactos'))+'</div>'
+    +'<div style="font-size:10px;color:#6E7886;line-height:1.5;margin:2px 0 8px">Datos de www.mhfinancecr.com'+(SET.vw.desde&&SET.vw.hasta?' del '+fmtFecha(SET.vw.desde)+' al '+fmtFecha(SET.vw.hasta):'')+'. Contactos: veces que tocaron WhatsApp, correo o llamada desde la ficha.</div>'; }
+const _vwRepMsg=repMsg;
+repMsg=function(tipo,prop,n){ const t=_vwRepMsg(tipo,prop,n), o=tipo==='gestion'?vwRep(prop):null; return o?t.replace('\n\nSi tiene alguna consulta',()=>'\n\nEn mi página web, '+(o.personas===1?'1 persona ha visto':o.personas+' personas han visto')+' la ficha de la propiedad.\n\nSi tiene alguna consulta'):t; };
+const _vwAlerts=ccAlerts;
+ccAlerts=function(){ const L=_vwAlerts(); if(!_vwTok) return L; const a=ccVenceTxt('visitas','visitas de la web'); if(a) L.push(a); const h=SET.vw&&SET.vw.at===todayISO()&&SET.vw.hasta; if(h&&Math.round((new Date(todayISO()+'T12:00:00')-new Date(h+'T12:00:00'))/864e5)>4) L.push({lvl:1,t:'Las visitas de la página web no se actualizan desde el '+fmtFecha(h)+'. Avisale a Claude para revisar el repositorio mh-resumen.'}); return L; };
+function vwGuarda(){ const i=document.getElementById('vwTok'), t=((i&&i.value)||'').trim()||_vwTok; if(!t){ toast('Pegá primero la llave'); return; } const e=document.getElementById('vwEst'); if(e) e.textContent='Probando…';
+  vwLee(t).then(()=>{ _vwTok=t; store('tok_vw',JSON.stringify({token:t})); render(); toast('✓ Visitas conectadas'); }).catch(x=>{ const e=document.getElementById('vwEst'); if(e) e.innerHTML='<b style="color:var(--gasto)">'+ptE(x.message)+'</b>'; }); }
+function vwQuita(){ if(!confirm('¿Quitar la llave de las visitas de este aparato?')) return; _vwTok=null; store('tok_vw',''); render(); toast('Llave quitada'); }
+function vwMuestra(on){ SET.vw=SET.vw||{}; if(on) delete SET.vw.off; else SET.vw.off=true; persist(); render(); }
+const _vwAjustes=renderAjustes;
+renderAjustes=function(){ _vwAjustes(); const v=document.getElementById('view'); if(!v) return; const W=SET.vw||{}, n=Object.keys(W.f||{}).length;
+  const sec=`<div class="section" id="vwSec"><h3>Visitas de la página web <span class="small">${_vwTok?'activo':'sin activar'}</span></h3>
+    <p style="font-size:12.5px;color:var(--muted);margin:-4px 0 12px;line-height:1.5">Agrega al reporte del propietario cuántas personas vieron la ficha en www.mhfinancecr.com. Los números se actualizan una vez al día.</p>
+    <div class="setrow"><div class="l">Llave de visitas<small>${_vwTok?'Guardada en este aparato · pegá otra para cambiarla':'La llave «MH visitas» de GitHub, de solo lectura (github_pat_…)'}</small></div><input id="vwTok" class="miniInput" type="password" autocomplete="off" style="width:170px" placeholder="${_vwTok?'••••••••••':'github_pat_…'}"></div>
+    ${_vwTok?`<div class="setrow"><div class="l">La llave vence el<small>${tokVence().visitas?'Te aviso en Hoy 30 días antes':'Anotala y te aviso 30 días antes'}</small></div><input type="date" class="miniInput" style="width:auto" value="${ptE(tokVence().visitas||'')}" onchange="tokSetVence('visitas',this.value)"></div>
+    <div class="setrow"><div class="l">Mostrar en los reportes<small>También en el mensaje de WhatsApp</small></div><select class="miniInput" style="width:auto" onchange="vwMuestra(this.value==='1')"><option value="1"${W.off?'':' selected'}>Sí</option><option value="0"${W.off?' selected':''}>No</option></select></div>`:''}
+    <div class="setrow"><div class="l">Estado<small id="vwEst">${W.hasta?n+(n===1?' ficha':' fichas')+' · datos hasta el '+fmtFecha(W.hasta):'Todavía no hay datos'}</small></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghostbtn" onclick="vwGuarda()">${_vwTok?'Guardar o actualizar':'Guardar y probar'}</button>${_vwTok?'<button class="ghostbtn" onclick="vwQuita()">Quitar</button>':''}</div></div></div>`;
+  const r=document.getElementById('gbTok'), s=r&&r.closest('.section'); if(s) s.insertAdjacentHTML('afterend',sec); else v.insertAdjacentHTML('beforeend',sec); };
 
 go('resumen');
 try{document.getElementById('passInput').focus();}catch(e){}

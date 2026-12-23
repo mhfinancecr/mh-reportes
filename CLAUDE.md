@@ -82,6 +82,10 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - «Pegar solicitud de la web» también lee el formulario de propietarios del inicio (`webParseProp`, se prueba antes que `webParse`): formato de WhatsApp y del correo, descrito en el CLAUDE.md de mh-fichas; no cambiarlo en un solo lado. Tarjeta `propCard` → `propSave`.
 - Crea un negocio con monto 0, `own`, `fuente:'web'` y `propWeb={op,tipo,disp,f}` (`savePipe` lo conserva). `propEval(p)` = por evaluar: sin comisión y sin `pt`. No crea cita.
 
+## Visitas de la página web en los reportes (desde 2026.12.23-j)
+- `vwLee` lee `visitas.json` del repositorio PRIVADO `mhfinancecr/mh-resumen` (lo escribe cada día su `visitas.py`; formato en el CLAUDE.md de allá) y guarda los números en `SET.vw`. Llave de GitHub de solo lectura en la bóveda (IDB `tok_vw`), nunca en SET. Vencimiento: `mh_tok_vence.visitas`.
+- `vwHTML(prop,alquiler)` va dentro de `reporteGestion` y `reporteDesempeno`; `vwDatos` une por los últimos 4 del id de Portadas (`pt.id`; al cerrar queda en `origenPipe.ptId`). Sin datos o con duda, no muestra nada.
+
 ## Cómo trabajar
 - Partir siempre del `index.html` que está en GitHub (main). No usar copias guardadas en otros chats.
 - Probar en navegador antes de publicar (ninguna consola con errores; la app tiene pantalla de contraseña).
