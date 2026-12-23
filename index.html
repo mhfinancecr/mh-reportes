@@ -5872,7 +5872,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.23-f';
+const APP_VER='2026.12.23-g';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -6882,6 +6882,7 @@ function renderManual(){
       <li><b>Salud del pipeline (0-100):</b> aviso arriba de la pantalla, combina 3 señales — % de propiedades con más de 60 días sin cerrar, % del pipeline total ya vencido (+3 meses sin visitas registradas), y cuántas activas llevan 45+ días sin ninguna cita agendada. Semáforo: verde ≥80 (Saludable), oro 55-79 (Atención), rojo &lt;55 (Crítico). Fórmula: <code>100 − %con60días×0.4 − %vencido×0.4 − %sinVisitas45d×0.2</code>.</li>
       <li>Cada negocio en proceso con su comisión y plazo (1/2/3 meses). Suma solo en su casilla de plazo.</li>
       <li><b>Etapa del negocio</b> (en vez de un % libre): <b>Captada 10%</b> · <b>Con visitas 25%</b> · <b>Oferta 50%</b> · <b>Negociando 75%</b> · <b>Firmado 95%</b>. La etapa define la probabilidad que usan el pipeline ponderado, Hoy y el Forecast. Cada tarjeta muestra su etapa. Los negocios viejos sin etapa toman la más cercana a su % cuando los editás.</li>
+      <li><b>📲 Enviar al propietario</b> (en la ficha del pipeline, en la tarjeta del alquiler y en el historial de la propiedad): arma el <b>PDF</b> del reporte de gestión o de desempeño y te deja el mensaje escrito para el dueño. Revisás nombre, teléfono y texto. En la <b>Mac</b>, un solo botón guarda el PDF en Descargas y abre el chat: arrastrás el PDF y enviás. En el <b>iPhone</b> son dos toques: <b>1</b> abre WhatsApp con el mensaje; volvés a la app y con el <b>2</b> enviás el PDF al mismo chat. WhatsApp no permite que otra app adjunte el archivo sola. Si anotás o corregís el nombre o el teléfono, queda guardado en la ficha. El reporte necesita al menos una cita registrada.</li>
       <li><b>Fecha de ingreso editable</b> · <b>⏱ días en gestión</b> en cada ficha · a los 3 meses pasa a <b>Vencido</b>.</li>
       <li><b>Antigüedad (aging):</b> tramos <b>0-30 / 31-60 / 61-90 / +90 días</b> con semáforo verde→rojo, con cantidad y monto — para ver de un vistazo qué reactivar o soltar.</li>
       <li><b>Radar de riesgo:</b> cruza días sin cerrar, visitas registradas y probabilidad de cada negocio activo. Si acumula señales suficientes, aparece con etiqueta <b style="color:#B98A2F">Atención</b> o <b style="color:#C75A3C">Alto riesgo</b> y el motivo puntual (ej. "62 días sin cerrar · sin visitas registradas"). Sin negocios en riesgo, muestra un check. Solo lectura — no cambia cifras.</li>
@@ -10262,6 +10263,118 @@ restoreLost=function(id){ _frioRestore(id); const p=PIPE.find(x=>x.id===id); if(
 const _frioUndo=undoToPipe;
 undoToPipe=function(){ const antes=new Set(PIPE); _frioUndo(); const p=PIPE.find(x=>!antes.has(x)); if(p){ pipeMov(p); persist(); } };
 (function(){ const css=document.createElement('style'); css.textContent='.friomsg{margin-top:7px;font-size:13px;color:var(--lbl2)}.friomsg summary{cursor:pointer;color:var(--tint);font-weight:600;font-size:12.5px}.friomsg p{margin:8px 0 2px;padding:10px 12px;border-radius:10px;background:var(--fillg);line-height:1.45}'; document.head.appendChild(css); })();
+
+/* ===================== Reporte al propietario: PDF y WhatsApp =====================
+   repHTML corre el reporte de siempre (gestión o desempeño) y captura su contenido en vez de imprimirlo; repPDF lo dibuja en un PDF real con jsPDF
+   (jspdf.umd.min.js y pdf-letras.js, archivos de esta misma app: se bajan la primera vez y después sirven sin internet).
+   Así el PDF enviado siempre dice lo mismo que el reporte impreso. Si un reporte usa un bloque nuevo, agregarlo en repPDF.
+   WhatsApp no deja que una página adjunte archivos en un chat: Mario adjunta o comparte el PDF. */
+let _capPrint=null;
+const _repPrintDoc=printDoc;
+printDoc=function(doc,inner,css){ if(_capPrint){ _capPrint(inner); return; } _repPrintDoc(doc,inner,css); };
+function repHTML(tipo,prop){ let h=''; _capPrint=x=>{ h=x; }; try{ (tipo==='desempeno'?reporteDesempeno:reporteGestion)(prop); } finally{ _capPrint=null; } return h; }
+function repTipos(prop){ const k=propKey(prop); return [CITAS.some(c=>propKey(c.propiedad)===k)?'gestion':'',DATA.some(m=>m.origenPipe&&propKey(m.propiedad)===k)?'desempeno':''].filter(Boolean); }
+const _repJs={};
+function repScript(src,ok){ if(ok()) return Promise.resolve(); return _repJs[src]||(_repJs[src]=new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=()=>ok()?res():rej(new Error('carga')); s.onerror=()=>{ s.remove(); rej(new Error('carga')); }; document.head.appendChild(s); }).catch(e=>{ delete _repJs[src]; throw e; })); }
+function repTxt(t){ return String(t||'').normalize('NFC').replace(/[\u00a0\u2009\u202f]/g,' ').replace(/[\u2212\u2011]/g,'-').replace(/→/g,'-').replace(/Ł/g,'L').replace(/ł/g,'l').replace(/[^\n\x20-\x7e\u00a1-\u00ff₡–—‘’“”•…]/g,c=>{ const b=c.normalize('NFD')[0]; return /[A-Za-z]/.test(b)?b:''; }).replace(/[ \t]+/g,' '); }
+function repLogo(){ return new Promise(res=>{ const im=new Image(); im.onload=()=>{ try{ const c=document.createElement('canvas'); c.width=542; c.height=582; c.getContext('2d').drawImage(im,0,0,542,582); res(c.toDataURL('image/png')); }catch(e){ res(null); } }; im.onerror=()=>res(null);
+  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(logoSVG('#1C3D60',582).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ')); }); }
+async function repPDF(html,titulo){
+  await repScript('jspdf.umd.min.js',()=>!!(window.jspdf&&window.jspdf.jsPDF)); await repScript('pdf-letras.js',()=>!!window.MHPDF_LETRAS);
+  const logo=await repLogo(), D=new window.jspdf.jsPDF({unit:'mm',format:'letter',compress:true}), F=window.MHPDF_LETRAS;
+  Object.keys(F).forEach(k=>{ D.addFileToVFS(k+'.ttf',F[k]); D.addFont(k+'.ttf',k,'normal'); });
+  D.setProperties({title:repTxt(titulo),author:'MH Finance Costa Rica'}); D.setLanguage&&D.setLanguage('es-CR');
+  const W=D.internal.pageSize.getWidth(), H=D.internal.pageSize.getHeight(), M=15, CW=W-2*M, BOT=H-19, PT=0.3528; let y=M;
+  const root=new DOMParser().parseFromString(html,'text/html').body.firstElementChild, tx=e=>repTxt(e?e.textContent:'').replace(/\s+/g,' ').trim(), q=(e,s)=>e.querySelector(s);
+  const col=c=>{ D.setTextColor(c); }, nueva=()=>{ D.addPage(); y=M; }, cabe=h=>{ if(y+h>BOT){ nueva(); return true; } return false; };
+  // Texto con tramos en negrita y ajuste de línea. runs=[{t,b,c}]; devuelve líneas ya medidas
+  function lineas(runs,w,size){ D.setFontSize(size); const L=[[]]; let x=0;
+    runs.forEach(r=>{ const f=r.f||(r.b?'J7':'J5'); D.setFont(f,'normal'); repTxt(r.t).split(/(\s+)/).forEach(p=>{ if(!p) return; if(/^\s+$/.test(p)) p=' '; if(p===' '&&!x) return;
+        let pw=D.getTextWidth(p); if(p!==' '&&x+pw>w&&x){ L.push([]); x=0; }
+        while(p.length>1&&pw>w){ let n=p.length-1; while(n>1&&D.getTextWidth(p.slice(0,n))>w) n--; L[L.length-1].push({t:p.slice(0,n),f,c:r.c,x}); L.push([]); x=0; p=p.slice(n); pw=D.getTextWidth(p); }
+        L[L.length-1].push({t:p,f,c:r.c,x}); x+=pw; }); });
+    return L.filter((l,i)=>l.length||!i); }
+  const lh=s=>s*PT*1.38;
+  function pinta(L,x,yy,size,color,al,w){ D.setFontSize(size); L.forEach((l,i)=>{ let dx=0; if(al&&l.length){ const u=l[l.length-1]; D.setFont(u.f,'normal'); const tw=u.x+D.getTextWidth(u.t.replace(/ $/,'')); dx=al==='r'?w-tw:(w-tw)/2; } l.forEach(s=>{ D.setFont(s.f,'normal'); col(s.c||color); D.text(s.t,x+dx+s.x,yy+size*PT*1.02+i*lh(size)); }); }); return L.length*lh(size); }
+  const runsDe=(e,b)=>{ const o=[]; e.childNodes.forEach(n=>{ if(n.nodeType===3) o.push({t:n.nodeValue,b}); else if(n.nodeType===1) o.push(...runsDe(n,b||/^(B|STRONG|TH)$/.test(n.tagName))); }); return o; };
+  const COL={g:['#15805A','#E4F3EC'],y:['#9A6B1E','#FBF1DD'],r:['#BE3A22','#FBE7E1']}, pillC=e=>{ const s=(e.getAttribute('style')||''), m=s.match(/color:(#[0-9A-Fa-f]{6})\s*$/)||s.match(/;color:(#[0-9A-Fa-f]{6})/); const k=Object.keys(COL).find(k=>(m&&COL[k][0]===m[1])||e.classList.contains(k)); return COL[k||'y']; };
+  function pill(runs,x,yy,size,c,maxW){ const L=lineas(runs,(maxW||CW)-5,size), last=l=>{ const u=l[l.length-1]; D.setFont(u.f,'normal'); D.setFontSize(size); return u.x+D.getTextWidth(u.t); }, w=Math.max(...L.map(l=>l.length?last(l):0))+5, h=L.length*lh(size)+1.6; D.setFillColor(c[1]); D.roundedRect(x,yy,w,h,Math.min(h/2,2.3),Math.min(h/2,2.3),'F'); pinta(L,x+2.5,yy+.8,size,c[0]); return {w,h}; }
+  // Celda: bloques de texto uno debajo del otro (texto suelto, <div> y etiquetas de estado)
+  function celda(td,w,size,b,al){ const B=[]; let inl=[]; const corta=()=>{ if(inl.some(r=>r.t.trim())) B.push({L:lineas(inl,w,size),s:size,c:'#1a1a1a',al}); inl=[]; };
+    td.childNodes.forEach(n=>{ if(n.nodeType===3) inl.push({t:n.nodeValue,b}); else if(n.classList.contains('gst')){ corta(); B.push({pill:[{t:n.textContent,b:true}],c:pillC(n),w}); }
+      else if(n.tagName==='DIV'){ corta(); const s=n.getAttribute('style')||'', z=/font-size:9px/.test(s)?size-1.5:size; B.push({L:lineas(runsDe(n,/font-weight:600/.test(s)),w,z),s:z,c:/color:#1C3D60"?$/.test(s)?'#1C3D60':'#3A4656',al}); }
+      else inl.push(...runsDe(n,b||n.tagName==='B')); }); corta();
+    B.forEach(k=>{ k.h=k.pill?lineas(k.pill,w-5,7).length*lh(7)+2.4:k.L.length*lh(k.s)+.4; }); return {B,h:B.reduce((a,k)=>a+k.h,0)}; }
+  function tabla(t){ const ths=[...t.querySelectorAll('thead th')], n=ths.length, big=t.classList.contains('big'), S=big?9.5:8.5, ws=n===5?[.15,.13,.1,.36,.26].map(f=>f*CW):n?ths.map(()=>CW/n):[CW*.4,CW*.6], pad=1.8;
+    const cab=()=>{ if(!n) return; const C=ths.map((h,i)=>lineas([{t:h.textContent.toUpperCase(),b:true}],ws[i]-2*pad,6.8)), h=Math.max(...C.map(c=>c.length))*lh(6.8)+3; D.setFillColor('#F3F5F8'); D.rect(M,y,CW,h,'F'); let x=M; C.forEach((c,i)=>{ pinta(c,x+pad,y+1.5,6.8,'#1C3D60'); x+=ws[i]; }); y+=h; };
+    if(n) cabe(24); cab();
+    t.querySelectorAll('tbody tr').forEach((tr,ri)=>{ const C=[...tr.children].map((td,i)=>celda(td,ws[i]-2*pad,S,td.classList.contains('fl')?false:td.classList.contains('fv'))), h=Math.max(...C.map(c=>c.h))+2*pad*.8;
+      if(h<BOT-M-12){ if(cabe(h)) cab(); if(ri%2){ D.setFillColor('#FAFBFC'); D.rect(M,y,CW,h,'F'); } let x=M; C.forEach((c,i)=>{ let yy=y+pad*.8; c.B.forEach(k=>{ if(k.pill) pill(k.pill,x+pad,yy+.2,7,k.c,k.w); else pinta(k.L,x+pad,yy,k.s,k.c); yy+=k.h; }); x+=ws[i]; }); y+=h; }
+      else { // una fila más alta que la hoja: se reparte por líneas para no perder texto
+        const F=C.map(c=>c.B.flatMap(k=>k.pill?[{k,h:k.h}]:k.L.map(l=>({k:{L:[l],s:k.s,c:k.c},h:lh(k.s)})))); while(F.some(f=>f.length)){ if(y+12>BOT){ nueva(); cab(); } let x=M, mx=y; F.forEach((f,i)=>{ let yy=y+pad*.8; while(f.length&&yy+f[0].h<=BOT){ const {k,h:kh}=f.shift(); if(k.pill) pill(k.pill,x+pad,yy+.2,7,k.c,k.w); else pinta(k.L,x+pad,yy,k.s,k.c); yy+=kh; } mx=Math.max(mx,yy); x+=ws[i]; }); y=mx+1; if(F.some(f=>f.length)){ nueva(); cab(); } } }
+      D.setDrawColor('#E9ECF0'); D.setLineWidth(.2); D.line(M,y,M+CW,y); }); y+=3; }
+  function tarjetas(L,cols,v,k){ const g=3, w=(CW-g*(cols-1))/cols, h=19; L.forEach((c,i)=>{ if(i%cols===0){ if(i) y+=h+g; cabe(h); } const x=M+(i%cols)*(w+g), ok=c.classList.contains('g'); D.setDrawColor('#E3E6EA'); D.setLineWidth(.25); D.setFillColor(ok?'#F3FAF6':'#FFFFFF'); D.roundedRect(x,y,w,h,1.5,1.5,'FD'); D.setFillColor(ok?'#15805A':'#1C3D60'); D.rect(x+.6,y,w-1.2,.8,'F');
+      pinta(lineas([{t:tx(q(c,v)),f:'N6'}],w-4,18),x+2,y+3,18,ok?'#15805A':'#1C3D60','c',w-4); pinta(lineas([{t:tx(q(c,k)).toUpperCase(),b:true}],w-4,6.3),x+2,y+12.3,6.3,'#7A828D','c',w-4); }); y+=h+4; }
+  let pie=['MH Finance Costa Rica',''];
+  [...root.children].forEach(e=>{ const c=e.classList, st=e.getAttribute('style')||'';
+    if(c.contains('bz-head')){ if(logo) D.addImage(logo,'PNG',M,y,14,15); const x=M+18; D.setFontSize(7); D.setFont('J7','normal'); col('#B98A2F'); D.text(tx(q(e,'.bz-eyebrow')).toUpperCase(),x,y+3,{charSpace:.35});
+      let yy=y+4.2; yy+=pinta(lineas([{t:tx(q(e,'.bz-title')),f:'N6'}],CW-62,16),x,yy,16,'#1C3D60'); if(q(e,'.bz-sub')) yy+=pinta(lineas([{t:tx(q(e,'.bz-sub'))}],CW-62,9),x,yy+.4,9,'#666666');
+      const mt=q(e,'.bz-meta'); pinta(lineas([{t:tx(q(mt,'b')),b:true}],44,8),W-M-44,y+1,8,'#1C3D60','r',44); pinta(lineas([{t:tx(mt).replace(tx(q(mt,'b')),'').trim()}],44,7.5),W-M-44,y+5.4,7.5,'#888888','r',44);
+      y=Math.max(yy,y+15)+3; D.setDrawColor('#1C3D60'); D.setLineWidth(.6); D.line(M,y,W-M,y); D.setDrawColor('#B98A2F'); D.line(M,y+1.3,M+17,y+1.3); y+=6.5; }
+    else if(c.contains('rep-foot')) pie=[...e.children].map(tx);
+    else if(c.contains('gsince')){ const p=pill([{t:tx(e),b:true}],M,y,8.5,['#1C3D60','#F3F5F8']); y+=p.h+2; }
+    else if(e.tagName==='H4'){ cabe(24); y+=2.5; y+=pinta(lineas([{t:tx(e),f:'N6'}],CW,12.5),M,y,12.5,'#1C3D60')+1; D.setDrawColor('#E3E6EA'); D.setLineWidth(.25); D.line(M,y,W-M,y); y+=1.8; }
+    else if(e.tagName==='TABLE') tabla(e);
+    else if(c.contains('gcards')) { y+=2; tarjetas([...e.children],3,'.v','.k'); }
+    else if(c.contains('dk')) tarjetas([...e.children],e.children.length,'.v','.k');
+    else if(c.contains('dexpo')) tarjetas([...e.children],e.children.length,'.n','.l');
+    else if(c.contains('dprice')){ const K=[...e.children], w=CW/K.length; cabe(18); D.setFillColor('#F3F5F8'); D.roundedRect(M,y,CW,16,1.5,1.5,'F'); K.forEach((d,i)=>{ pinta(lineas([{t:tx(d.children[0])}],w-6,8),M+i*w+3,y+2.5,8,'#6E7886'); pinta(lineas([{t:tx(d.children[1]),f:'N6'}],w-6,14),M+i*w+3,y+7,14,d.children[1].classList.contains('ratio')?'#15805A':'#1C3D60'); }); y+=19; }
+    else if(c.contains('gsegwrap')){ cabe(14); y+=1; y+=pinta(lineas([{t:tx(q(e,'.gsegt')).toUpperCase(),b:true}],CW,6.8),M,y,6.8,'#7A828D')+1; let x=M; e.querySelectorAll('.gsg').forEach(s=>{ const r=runsDe(s,false).map((a,i)=>i?a:{t:repTxt(a.t).trimStart(),b:a.b}); const L=lineas(r,CW-5,8), u=L[0][L[0].length-1]; D.setFont(u.f,'normal'); const pw=u.x+D.getTextWidth(u.t)+5; if(x+pw>W-M){ x=M; y+=6.6; } pill(r,x,y,8,pillC(s)); x+=pw+2; }); y+=8; }
+    else if(c.contains('dtl')) [...e.children].forEach(v=>{ const dt=q(v,'.dt'), ps=q(dt,'.dst'), rs=q(dt,'.dres'), b=q(dt,':scope > b'); const R=lineas([{t:(b?tx(b):''),b:true}],CW-28,9), P=rs?lineas([{t:tx(rs)}],CW-28,8):[]; const h0=(b?R.length*lh(9):0)+(ps?6:0);
+        cabe(h0+Math.min(P.length,3)*lh(8)+3); pinta(lineas([{t:tx(q(v,'.dd')),b:true}],26,8),M,y+1.2,8,'#6E7886'); let yy=y+1; if(b) yy+=pinta(R,M+28,yy,9,'#1a1a1a'); if(ps){ pill([{t:tx(ps),b:true}],M+28,yy+.6,7,pillC(ps),CW-28); yy+=6; }
+        P.forEach(l=>{ if(yy+lh(8)>BOT){ nueva(); yy=y; } yy+=pinta([l],M+28,yy,8,'#3A4656'); }); y=yy+1.6; D.setDrawColor('#EEF1F6'); D.setLineWidth(.2); D.line(M,y,W-M,y); y+=.6; });
+    else if(/page-break-before/.test(st)&&!e.textContent.trim()){ if(y>H*.55) nueva(); else y+=2; }
+    else if(e.textContent.trim()){ const caja=c.contains('gstate'), L=lineas(runsDe(e,false),CW-(caja?9:0),caja?10:9), h=L.length*lh(caja?10:9)+(caja?6:2); cabe(h+3); if(caja){ y+=2; D.setFillColor('#F7F5EF'); D.rect(M,y,CW,h,'F'); D.setFillColor('#B98A2F'); D.rect(M,y,1,h,'F'); } pinta(L,M+(caja?5:0),y+(caja?3:0),caja?10:9,'#1E2A38'); y+=h+2; }
+  });
+  const N=D.getNumberOfPages(); for(let i=1;i<=N;i++){ D.setPage(i); D.setDrawColor('#DDDDDD'); D.setLineWidth(.2); D.line(M,H-14,W-M,H-14); pinta(lineas([{t:pie[0]||''}],CW*.45,7.5),M,H-12.6,7.5,'#999999'); pinta(lineas([{t:(pie[1]||'')+(N>1?' · Página '+i+' de '+N:'')}],CW*.54,7.5),W-M-CW*.54,H-12.6,7.5,'#999999','r',CW*.54); }
+  return D.output('blob');
+}
+// Propietario: del negocio en pipeline, del contrato o de la venta. Lo que se corrija aquí se guarda donde estaba (o en el negocio más reciente)
+function repDueno(prop){ const k=propKey(prop), P=PIPE.filter(p=>propKey(p.propiedad)===k&&p.coloc!=='colega'), T=DATA.filter(m=>m.tipo==='ingreso'&&propKey(m.propiedad)===k).sort((a,b)=>b.fecha.localeCompare(a.fecha)), L=[];
+  P.concat(LOST.filter(p=>propKey(p.propiedad)===k)).forEach(p=>L.push([p.own||{},'nombre','tel',()=>p.own||(p.own={})])); T.forEach(m=>{ if(m.alquiler) L.push([m.alquiler,'ownName','ownTel',()=>m.alquiler]); else if(isVentaCat(m.categoria)) L.push([(m.partes||{}).vend||{},'nombre','tel',()=>{ m.partes=m.partes||{}; return m.partes.vend||(m.partes.vend={}); }]); });
+  const r=L.find(x=>x[0][x[2]])||L.find(x=>x[0][x[1]])||L[0]; return r?{n:r[0][r[1]]||'',tel:r[0][r[2]]||'',set:(n,t)=>{ const o=r[3](); if(n) o[r[1]]=n; if(t) o[r[2]]=t; }}:{n:'',tel:'',set:()=>{}}; }
+function repMsg(tipo,prop,n){ const cs=CITAS.filter(c=>propKey(c.propiedad)===propKey(prop)), v=cs.filter(c=>CITA_EFECTUADAS.indexOf(c.estado)>=0).length, nom=waNombre(n), L=[`Hola${nom?' '+nom:''}, espero que esté muy bien.`];
+  if(tipo==='desempeno') L.push(`Le comparto el reporte de desempeño de *${prop}*, con el resumen de la gestión hasta el cierre del negocio.`);
+  else L.push(`Le comparto el reporte de gestión de *${prop}*, con el seguimiento de las citas y visitas hasta hoy.`,`En resumen: ${cs.length} ${cs.length===1?'prospecto atendido':'prospectos atendidos'} y ${v} ${v===1?'visita realizada':'visitas realizadas'}.`);
+  L.push('Si tiene alguna consulta, con gusto la conversamos.','Muchas gracias por la confianza.',WA_FIRMA); return L.join('\n\n'); }
+let REP=null;
+function repEnviar(propEnc,tipo){ const prop=decodeURIComponent(propEnc), T=repTipos(prop); if(!T.length){ toast('Todavía no hay citas para armar el reporte'); return; } tipo=T.indexOf(tipo)>=0?tipo:T[T.length-1]; const o=repDueno(prop);
+  const nom=tipo==='desempeno'?'Reporte de desempeño':'Reporte de gestión', R=REP={prop,tipo,o,file:null,err:'',comp:false,msg:repMsg(tipo,prop,o.n)};
+  webSheet(`<h2>Enviar reporte al propietario</h2><p class="webp"><b>${ptE(prop)}</b></p>
+    ${T.length>1?`<div class="formrow"><label>Reporte</label><div class="seg">${T.map(t=>`<button type="button" class="${t===tipo?'on':''}" onclick="repEnviar('${encodeURIComponent(prop).replace(/'/g,'%27')}','${t}')">${t==='gestion'?'Gestión':'Desempeño'}</button>`).join('')}</div></div>`:''}
+    <div class="twocol"><div class="formrow"><label>Propietario</label><input type="text" id="repNom" value="${ptE(o.n)}" placeholder="Nombre" onchange="repNomCambia()"></div><div class="formrow"><label>Teléfono</label><input type="tel" id="repTel" value="${ptE(o.tel)}" placeholder="0000-0000"></div></div>
+    <div class="formrow"><label>Mensaje</label><textarea id="repTxt" style="min-height:190px">${ptE(R.msg)}</textarea></div>
+    <div id="repBtns"></div><button class="delBtn" style="color:var(--muted);border-color:var(--line)" onclick="REP=null;webClose()">Cerrar</button>`);
+  repBtns(); const html=repHTML(tipo,prop);
+  repPDF(html,nom+' · '+prop).then(b=>{ if(REP!==R) return; R.file=new File([b],(nom+' - '+prop+' - '+todayISO()).replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ')+'.pdf',{type:'application/pdf'}); try{ R.comp=(isIOS()||/Android/i.test(navigator.userAgent))&&!!(navigator.canShare&&navigator.canShare({files:[R.file]})); }catch(e){} repBtns(); })
+    .catch(e=>{ if(REP!==R) return; R.err=e&&e.message==='carga'?'No se pudo preparar el PDF: la primera vez necesita internet. Revisá la conexión y probá de nuevo.':'No se pudo armar el PDF. Podés usar el botón del reporte e imprimirlo en PDF.'; repBtns(); }); }
+function repBtns(){ const e=document.getElementById('repBtns'), R=REP; if(!e||!R) return;
+  e.innerHTML=R.err?`<div class="webwarn">${R.err}</div><button class="ghostbtn" style="width:100%" onclick="repWa()">Abrir solo WhatsApp</button>`
+    :!R.file?'<button class="saveBtn" disabled style="opacity:.55">Preparando el PDF…</button>'
+    :R.comp?'<button class="saveBtn" onclick="repWa()">1 · Abrir WhatsApp con el mensaje</button><button class="saveBtn" style="margin-top:10px" onclick="repComparte()">2 · Enviar el PDF</button><p class="fotonote" style="margin:10px 0 0">Primero enviás el mensaje. Después volvés aquí, tocás el 2, elegís WhatsApp y el mismo chat.</p>'
+    :'<button class="saveBtn" onclick="repGuarda();repWa()">Guardar el PDF y abrir WhatsApp</button><button class="ghostbtn" style="width:100%;margin-top:10px" onclick="repGuarda()">Solo guardar el PDF</button><p class="fotonote" style="margin:10px 0 0">El PDF queda en Descargas: arrastralo al chat y enviá las dos cosas.</p>'; }
+function repGuardaDueno(){ const n=document.getElementById('repNom').value.trim(), t=document.getElementById('repTel').value.trim(); if((n&&n!==REP.o.n)||(t&&t!==REP.o.tel)){ REP.o.set(n,t); REP.o.n=n; REP.o.tel=t; persist(); } return t; }
+function repNomCambia(){ const n=document.getElementById('repNom').value.trim(), ta=document.getElementById('repTxt'); if(ta&&ta.value===REP.msg){ REP.msg=repMsg(REP.tipo,REP.prop,n); ta.value=REP.msg; } }
+function repWa(){ if(!REP) return; let t=document.getElementById('repTel').value.trim(); if(t&&!waNum(t)){ toast('Revisá el teléfono del propietario'); return; } t=repGuardaDueno(); waOpen(t,document.getElementById('repTxt').value); }
+function repGuarda(){ if(!REP||!REP.file) return; const u=URL.createObjectURL(REP.file), a=document.createElement('a'); a.href=u; a.download=REP.file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),60000); toast('✓ PDF guardado en Descargas'); }
+function repComparte(){ if(!REP||!REP.file) return; navigator.share({files:[REP.file]}).catch(e=>{ if(e&&e.name==='AbortError') return; toast('No se pudo compartir: se guarda el PDF'); repGuarda(); }); }
+function repBtnHTML(prop,cls,st){ return `<button class="${cls}"${st?` style="${st}"`:''} onclick="event.stopPropagation();closePropFicha();repEnviar('${encodeURIComponent(prop).replace(/'/g,'%27')}')">📲 Enviar al propietario</button>`; }
+const _repPipeRow=pipeRow;
+pipeRow=function(p,venc){ const h=_repPipeRow(p,venc), prop=(p.propiedad||'').trim(); if(p.coloc==='colega'||!prop||!CITAS.some(c=>propKey(c.propiedad)===propKey(prop))) return h; const i=h.lastIndexOf('</div>'); return h.slice(0,i)+repBtnHTML(prop,'citabtn','border-color:var(--gold);color:var(--gold)').replace("')\">","','gestion')\">")+h.slice(i); };
+const _repAlqBtns=alqCardBtns;
+alqCardBtns=function(m){ const h=_repAlqBtns(m), prop=(m.propiedad||'').trim(); return prop&&repTipos(prop).length?h.replace('<div class="cardmenu"',()=>repBtnHTML(prop,'fichabtn').replace(' al propietario','')+'<div class="cardmenu"'):h; };
+const _repPropFicha=propFicha;
+propFicha=function(name){ _repPropFicha(name); name=(name||'').trim(); const s=document.getElementById('propSheet'); if(!name||!s||!repTipos(name).length) return; const L=s.querySelectorAll('button.ghostbtn'), u=L[L.length-1]; if(u) u.insertAdjacentHTML('beforebegin',repBtnHTML(name,'ghostbtn','width:100%;margin-top:10px')); };
 
 go('resumen');
 try{document.getElementById('passInput').focus();}catch(e){}

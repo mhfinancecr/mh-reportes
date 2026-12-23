@@ -68,6 +68,12 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - Hoy → «Se están enfriando» (`frioHTML`, wrapper de `renderHoy`): negocios activos con `FRIO_DIAS` (5) o más sin movimiento. `p.mov='AAAA-MM-DD'` en el negocio lo ponen los wrappers de `savePipe`, `saveCita`, `restoreLost`, `undoToPipe` y el botón «Ya le di seguimiento». Si se agrega otra acción que mueva un negocio, llamar `pipeMov(p)`.
 - `frioContacto`: cliente vivo más reciente → colega (si `coloc==='colega'`) → propietario. `frioMsg` arma el texto.
 
+## Reporte al propietario en PDF y por WhatsApp (desde 2026.12.23-g)
+- «📲 Enviar al propietario» (`repEnviar`): `repHTML` corre `reporteGestion`/`reporteDesempeno` y captura el HTML en vez de imprimirlo (wrapper de `printDoc`); `repPDF` lo dibuja con jsPDF. Un solo contenido para imprimir y para enviar: si un reporte usa un bloque nuevo (otra clase), agregarlo en `repPDF`.
+- Archivos propios de la app: `jspdf.umd.min.js` (jsPDF 4.2.1, MIT, sin cambios) y `pdf-letras.js` (Plus Jakarta Sans y Newsreader recortadas a español + ₡). Se cargan solo al usarlos; `sw.js` los guarda. Los caracteres fuera de esas letras (emojis) se quitan en `repTxt`.
+- WhatsApp no deja adjuntar desde una página: en Mac se guarda el PDF y se abre el chat; en iPhone/iPad son dos botones (mensaje y compartir el PDF).
+- `repDueno` busca al propietario en el negocio (`own`), el contrato (`ownName/ownTel`) o la venta (`partes.vend`), y guarda ahí lo que se corrija.
+
 ## Cómo trabajar
 - Partir siempre del `index.html` que está en GitHub (main). No usar copias guardadas en otros chats.
 - Probar en navegador antes de publicar (ninguna consola con errores; la app tiene pantalla de contraseña).
