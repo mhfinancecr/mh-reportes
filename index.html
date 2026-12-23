@@ -5872,7 +5872,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.23-c';
+const APP_VER='2026.12.23-d';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -6826,6 +6826,8 @@ function renderManual(){
       <li><b>Meta del año a la fecha (YTD):</b> barra con lo cobrado vs. la meta proporcional a los meses transcurridos, comisiones <b>por cobrar</b>, <b>qué te falta este mes</b> (monto y cuántos cierres más a tu ticket promedio) y tu <b>racha</b> de meses seguidos cumpliendo la meta mensual.</li>
       <li><b>Citas de hoy</b> · <b>Seguimientos pendientes</b> · <b>Contratos en ventana de aviso</b> (3 meses legales) · <b>Aniversario de contrato</b> (alquileres en colones que cumplen año este mes, con la cuota nueva ya calculada por IPC) · <b>Probable cierre este mes</b> (prob ≥75%).</li>
       <li><b>Pendientes:</b> una bandeja que junta lo que hay que resolver y que vive en otras pantallas: respaldo atrasado, entregas de apartamento de esta semana, comisiones por cobrar, citas que ya pasaron sin anotar el resultado, avisos de «Revisar portafolio», repartos sin registrar en tus saldos (si ya usás Saldos) y expedientes de cumplimiento incompletos. Se ordena en <b>Urgente</b>, <b>Esta semana</b> y <b>Cuando puedas</b>; cada uno trae su botón para resolverlo, <b>Posponer</b> (una semana) u <b>Ocultar</b>. La pestaña Hoy muestra un globito con los urgentes y los de esta semana. Si no queda nada, dice «Todo al día».</li>
+      <li><b>Avisos arriba de Hoy:</b> si la llave de GitHub vence en 30 días o menos o ya no sirve, o si el respaldo en la nube falló o lleva más de 3 días sin hacerse, aparece un aviso amarillo (⚠️) o rojo (⛔) arriba de todo, con qué hacer (12.1).</li>
+      <li><b>Cambios de otro aparato:</b> al abrir la app, si otro aparato (por ejemplo la Mac) tiene cambios más nuevos, te ofrece traerlos (12.1).</li>
       <li><b>Tus 3 prioridades:</b> las tres acciones más urgentes, armadas solas.</li>
       <li><b>Scorecard balanceado</b> (al final): <b>Financiero</b> (% de meta YTD), <b>Cliente</b> (efectividad de citas), <b>Operación</b> (días promedio hasta cerrar) y <b>Crecimiento</b> (alcance en redes vs. promedio de los 2 meses previos), cada uno con su semáforo.</li>
     </ul>
@@ -6874,6 +6876,7 @@ function renderManual(){
 
     <div class="mh2"><span>6.</span> Pipeline (proyección)</div>
     <ul class="mul">
+      <li><b>🌐 Pegar solicitud de la web:</b> el mismo botón de Citas está también arriba del pipeline. Si la propiedad ya es un negocio tuyo, la cita queda ligada a ese negocio; si no, se crea el negocio (vinculado a MH Portadas) con la cita. Detalle en la sección 7.</li>
       <li><b>Salud del pipeline (0-100):</b> aviso arriba de la pantalla, combina 3 señales — % de propiedades con más de 60 días sin cerrar, % del pipeline total ya vencido (+3 meses sin visitas registradas), y cuántas activas llevan 45+ días sin ninguna cita agendada. Semáforo: verde ≥80 (Saludable), oro 55-79 (Atención), rojo &lt;55 (Crítico). Fórmula: <code>100 − %con60días×0.4 − %vencido×0.4 − %sinVisitas45d×0.2</code>.</li>
       <li>Cada negocio en proceso con su comisión y plazo (1/2/3 meses). Suma solo en su casilla de plazo.</li>
       <li><b>Etapa del negocio</b> (en vez de un % libre): <b>Captada 10%</b> · <b>Con visitas 25%</b> · <b>Oferta 50%</b> · <b>Negociando 75%</b> · <b>Firmado 95%</b>. La etapa define la probabilidad que usan el pipeline ponderado, Hoy y el Forecast. Cada tarjeta muestra su etapa. Los negocios viejos sin etapa toman la más cercana a su % cuando los editás.</li>
@@ -6921,6 +6924,16 @@ function renderManual(){
     </ul>
     <div class="mf"><code>Efectividad de citas</code> = cierres ÷ (cierres + visitas efectuadas sin cierre)</div>
     <p style="font-size:12px;color:var(--muted)">No cuentan canceladas, no-show, rechazos de perfil ni las vivas. <b>Dos PDF por propiedad</b> (botones en la ficha de la propiedad; el de gestión también en Citas): <b>📄 Reporte de gestión</b> (seguimiento de citas, disponible siempre) y <b>🏆 Reporte de desempeño</b> (solo cuando el negocio ya cerró: prospectos atendidos, días en el mercado, visitas hasta cerrar, % del precio pedido, exposición y bitácora). Ninguno muestra el origen del lead ni tus comisiones.</p>
+
+    <div class="mh2"><span>7.1</span> Atajo «MH → Calendario» (Más → Ajustes → Calendario de Apple)</div>
+    <p>Con el atajo de Apple los eventos se crean <b>directo</b> en tu Calendario, sin tocar «Añadir». Sirve para las citas, cada contrato y el envío de todos los vencimientos y aumentos (Alquileres).</p>
+    <ul class="mul">
+      <li><b>Instalarlo (una sola vez, en la Mac):</b> el atajo está en GitHub, en <b>mh-reportes → carpeta atajo → MH-Calendario.shortcut</b>. Apple solo deja abrir atajos <b>firmados</b>: bajalo a Descargas, abrí la app <b>Terminal</b> y pegá <code>cd ~/Downloads &amp;&amp; shortcuts sign --mode anyone -i MH-Calendario.shortcut -o "MH → Calendario.shortcut" &amp;&amp; open "MH → Calendario.shortcut"</code>. Se abre Atajos: tocá <b>Añadir atajo</b>. iCloud lo pasa solo al iPhone y al iPad. No le cambiés el nombre: la app lo busca como «MH → Calendario».</li>
+      <li><b>Elegir el modo (en cada aparato):</b> Más → Ajustes → <b>Calendario de Apple</b> → «Cómo crear los eventos»: <b>Con el atajo</b>, <b>Archivo .ics</b> (el de siempre: se abre el evento y tocás «Añadir») o <b>Preguntar</b> (te pregunta la primera vez).</li>
+      <li><b>Probar:</b> el botón <b>Probar</b> crea un evento mañana a las 9:00 a. m. La primera vez, Atajos puede pedir permiso para usar el Calendario: tocá <b>Permitir</b>. Si el evento aparece, ya está listo; después borralo.</li>
+      <li><b>Qué crea:</b> cada <b>cita</b>, su evento con aviso 1 hora antes y otro corto el día antes para que la recordés. Cada <b>contrato</b>, tres: 3 meses antes, 1 mes antes y el día que vence. Con <b>📅 Enviar vencimientos y aumentos</b> (Alquileres) mandás todos los contratos vigentes de una vez, por partes y sin repetir los ya enviados.</li>
+      <li><b>Si algo cambia:</b> la app no edita ni borra eventos del Calendario. Si una cita cambia o se cancela, corregila allá; si un contrato cambió de fecha o terminó, Alquileres te dice qué eventos borrar.</li>
+    </ul>
 
     <div class="mh2"><span>8.</span> Embudo de marketing (Negocio → Marketing)</div>
     <p>Mide de <b>cuánta gente te ve</b> a <b>cuántos negocios cerrás</b>. Vive en el grupo <b>Negocio</b>. No toca cifras reales.</p>
