@@ -5872,7 +5872,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.23-e';
+const APP_VER='2026.12.23-f';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -6826,6 +6826,7 @@ function renderManual(){
       <li><b>Meta del año a la fecha (YTD):</b> barra con lo cobrado vs. la meta proporcional a los meses transcurridos, comisiones <b>por cobrar</b>, <b>qué te falta este mes</b> (monto y cuántos cierres más a tu ticket promedio) y tu <b>racha</b> de meses seguidos cumpliendo la meta mensual.</li>
       <li><b>Citas de hoy</b> · <b>Seguimientos pendientes</b> · <b>Contratos en ventana de aviso</b> (3 meses legales) · <b>Aniversario de contrato</b> (alquileres en colones que cumplen año este mes, con la cuota nueva ya calculada por IPC) · <b>Probable cierre este mes</b> (prob ≥75%).</li>
       <li><b>Pendientes:</b> una bandeja que junta lo que hay que resolver y que vive en otras pantallas: respaldo atrasado, entregas de apartamento de esta semana, comisiones por cobrar, citas que ya pasaron sin anotar el resultado, avisos de «Revisar portafolio», repartos sin registrar en tus saldos (si ya usás Saldos) y expedientes de cumplimiento incompletos. Se ordena en <b>Urgente</b>, <b>Esta semana</b> y <b>Cuando puedas</b>; cada uno trae su botón para resolverlo, <b>Posponer</b> (una semana) u <b>Ocultar</b>. La pestaña Hoy muestra un globito con los urgentes y los de esta semana. Si no queda nada, dice «Todo al día».</li>
+      <li><b>Se están enfriando:</b> los negocios activos del pipeline con <b>5 días o más sin movimiento</b>, del más frío al más reciente. Cuenta como movimiento: guardar la ficha del negocio, guardar una de sus citas, una visita hecha, un cambio de precio o tocar <b>✓ Ya le di seguimiento</b>. Si tiene una cita futura no aparece. Cada uno trae un <b>mensaje sugerido</b> para el contacto: el cliente de la cita más reciente que sigue viva; si no hay cliente, el colega del negocio o el propietario. Lo podés ver, <b>copiar</b> o abrir directo en <b>WhatsApp</b>. Copiar o abrir WhatsApp no lo quita de la lista: tocá «Ya le di seguimiento» cuando lo hayás enviado. No incluye los negocios vencidos (más de 3 meses) ni los que ya están cerrados en MH Portadas.</li>
       <li><b>Avisos arriba de Hoy:</b> si la llave de GitHub vence en 30 días o menos o ya no sirve, o si el respaldo en la nube falló o lleva más de 3 días sin hacerse, aparece un aviso amarillo (⚠️) o rojo (⛔) arriba de todo, con qué hacer (12.1).</li>
       <li><b>Cambios de otro aparato:</b> al abrir la app, si otro aparato (por ejemplo la Mac) tiene cambios más nuevos, te ofrece traerlos (12.1).</li>
       <li><b>Tus 3 prioridades:</b> las tres acciones más urgentes, armadas solas.</li>
@@ -10215,6 +10216,52 @@ renderAlquileres=function(){ _cobRenderAlq.apply(this,arguments); const v=docume
 const _cobBuildMsg=buildMessage;
 buildMessage=function(type,obj){ return type==='recordatorio_pago'?cobMsg(obj,thisMonth()):_cobBuildMsg(type,obj); };
 (function(){ const css=document.createElement('style'); css.textContent='.cobnav{display:flex;align-items:center;justify-content:center;gap:14px;margin:0 0 10px;font-size:14px;color:var(--lbl2)}.cobnav span{min-width:130px;text-align:center;text-transform:capitalize}.cobnav button{border:none;background:var(--fillg);color:var(--tint);font-size:18px;width:36px;height:32px;border-radius:10px}.cobnav button:disabled{opacity:.35}.cobbar{height:6px;border-radius:3px;background:var(--fillg);overflow:hidden;margin-bottom:4px}.cobbar i{display:block;height:100%;background:#15805A}.cobrow{padding:12px 0;border-top:1px solid var(--sep)}.cobtop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.cobinf{min-width:0;cursor:pointer}.cobinf b{display:block;font-size:14.5px;color:var(--lbl);line-height:1.3}.cobinf small{display:block;font-size:12.5px;color:var(--lbl2);margin-top:2px}.cobinf .cobnota{color:var(--lbl3)}.cobrow.pag .cobinf{opacity:.6}.cobtop .hchip{flex:none;white-space:nowrap}.hchip.g{background:rgba(21,128,90,.14);color:#15805A}'; document.head.appendChild(css); })();
+
+/* ===================== Contactos que se enfrían (Hoy) =====================
+   Negocios activos del pipeline con 5 días o más sin movimiento. Movimiento = lo más reciente entre: ingreso al pipeline, p.mov (guardar la ficha,
+   guardar una cita suya, devolverlo al pipeline o «Ya le di seguimiento»), cambio de precio y sus citas. Con una cita futura no se enfría.
+   No entran los vencidos (+3 meses) ni los cerrados en MH Portadas: ya tienen su propio aviso. */
+const FRIO_DIAS=5; let FRIO_OPEN=false;
+function frioCitas(p){ const k=propKey(p.propiedad||''); return CITAS.filter(c=>c.lid?c.lid===p.id:!!(p.propiedad&&propKey(c.propiedad)===k)); }
+function frioDias(p){ const hoy=todayISO(), f=[pipeCreado(p),p.mov||'']; (p.precioHist||[]).forEach(x=>f.push(x.fecha||''));
+  const cs=frioCitas(p); if(cs.some(c=>c.fecha>=hoy&&CITA_VIVAS.indexOf(c.estado)>=0)) return -1;
+  cs.forEach(c=>f.push(c.ingreso||'',c.fecha&&c.fecha<=hoy?c.fecha:'')); const u=f.filter(x=>x&&x<=hoy).sort().pop(); return u?Math.round((new Date(hoy+'T12:00:00')-new Date(u+'T12:00:00'))/864e5):0; }
+function frioContacto(p){ // a quién escribirle: el prospecto vivo más reciente; si no hay, el colega del negocio; si no, el propietario
+  const v=frioCitas(p).filter(c=>CITA_VIVAS.indexOf(c.estado)>=0&&c.cliente).sort((a,b)=>(b.fecha||b.ingreso||'').localeCompare(a.fecha||a.ingreso||''));
+  if(v.length) return {t:'cliente',n:v[0].cliente,tel:v[0].tel||'',c:v[0],mas:v.length-1};
+  if(p.coloc==='colega') return {t:'colega',n:p.corredor||'',tel:''}; const o=p.own||{}; return {t:'propietario',n:o.nombre||'',tel:o.tel||''}; }
+function frioMsg(p){ const k=frioContacto(p), nl='\n\n', n=waNombre(k.n), pr='*'+(p.propiedad||'la propiedad')+'*', L=[`Hola${n?' '+n:''}, espero que esté muy bien.`];
+  if(k.t==='cliente') L.push(k.c.estado==='espera'?`Le escribo para dar seguimiento a la visita de ${pr}. ¿Qué le pareció la propiedad? Si le quedó alguna duda, con gusto se la aclaro.`
+      :k.c.estado==='agendada'?`Le escribo para dar seguimiento a ${pr}. ¿Sigue teniendo interés en la propiedad? Con gusto le aclaro cualquier duda.`
+      :`Le escribo por ${pr}. ¿Todavía le interesa visitarla? Si me indica qué día y hora le sirven, coordino la visita.`,'Si prefiere ver otras opciones, también me puede contar qué está buscando.');
+  else if(k.t==='colega') L.push(`Le escribo para dar seguimiento a ${pr}. ¿Hay alguna novedad con el cliente o con la propiedad? Si necesita algo de mi parte para avanzar, me avisa.`);
+  else L.push(`Le escribo para dar seguimiento a la gestión de ${pr}. ¿Hay algún cambio en el precio, la disponibilidad o los horarios para visitarla?`,'Si tiene alguna consulta sobre cómo va la gestión, con gusto la conversamos.');
+  L.push('Quedo atento. Muchas gracias.',WA_FIRMA); return L.join(nl); }
+function frioLista(){ return PIPE.filter(p=>!isVencido(p)&&!p.ptCerrar).map(p=>({p,d:frioDias(p)})).filter(x=>x.d>=FRIO_DIAS).sort((a,b)=>b.d-a.d||crc(b.p)-crc(a.p)); }
+function frioCopia(id){ const p=PIPE.find(x=>x.id===id); if(!p) return; clipCopy(frioMsg(p)); toast('✓ Mensaje copiado'); }
+function frioWa(id){ const p=PIPE.find(x=>x.id===id); if(p) waOpen(frioContacto(p).tel,frioMsg(p)); }
+function pipeMov(p){ if(p) p.mov=todayISO(); }
+function frioListo(id){ const p=PIPE.find(x=>x.id===id); if(!p) return; pipeMov(p); persist(); render(); toast('✓ Seguimiento anotado: vuelve a avisar en '+FRIO_DIAS+' días'); }
+function frioVer(){ FRIO_OPEN=!FRIO_OPEN; render(); }
+function frioHTML(){ const L=frioLista(); if(!L.length) return ''; const lim=FRIO_OPEN?999:3;
+  return `<div class="section" id="frioSec"><h3>Se están enfriando <span class="small">${L.length} ${L.length===1?'negocio':'negocios'} · ${FRIO_DIAS}+ días</span></h3><p style="font-size:12.5px;color:var(--muted);margin:-4px 0 10px;line-height:1.5">Negocios del pipeline sin movimiento anotado.</p>
+    ${L.slice(0,lim).map(({p,d})=>{ const k=frioContacto(p), r={cliente:'Cliente',colega:'Colega',propietario:'Propietario'}[k.t];
+      return `<div class="cobrow"><div class="cobtop"><div class="cobinf" onclick="openPipe(${p.id})"><b>${ptE(p.propiedad||p.concepto)}</b><small>${r}: ${k.n?ptE(k.n):'sin nombre anotado'}${k.mas>0?' y '+k.mas+' más':''}</small></div><span class="hchip ${d>=15?'r':'y'}">${d} días</span></div>
+      <details class="friomsg"><summary>Ver mensaje sugerido</summary><p>${ptE(frioMsg(p)).replace(/\n/g,'<br>')}</p></details>
+      <div class="pacts"><button class="pgo" onclick="frioCopia(${p.id})">Copiar mensaje</button><button onclick="frioWa(${p.id})">WhatsApp</button><button onclick="frioListo(${p.id})">✓ Ya le di seguimiento</button></div></div>`; }).join('')}
+    ${L.length>3?`<button class="pmore" onclick="frioVer()">${FRIO_OPEN?'Ver menos':'Ver los '+L.length+' negocios'}</button>`:''}</div>`; }
+const _frioRenderHoy=renderHoy;
+renderHoy=function(){ _frioRenderHoy.apply(this,arguments); const r=document.querySelector('#view .pend'); if(r) r.insertAdjacentHTML('afterend',frioHTML()); };
+// Lo que cuenta como movimiento
+const _frioSavePipe=savePipe;
+savePipe=function(){ const id=pEditId, ex=id?PIPE.find(x=>x.id===id):null, antes=new Set(PIPE); _frioSavePipe(); const n=id?PIPE.find(x=>x.id===id):PIPE.find(x=>!antes.has(x)); if(n&&n!==ex){ pipeMov(n); persist(); render(); } };
+const _frioSaveCita=saveCita;
+saveCita=function(){ const antes=new Set(CITAS); _frioSaveCita(); const c=CITAS.find(x=>!antes.has(x)); if(!c) return; const L=PIPE.filter(p=>frioCitas(p).indexOf(c)>=0); if(L.length){ L.forEach(pipeMov); persist(); render(); } };
+const _frioRestore=restoreLost;
+restoreLost=function(id){ _frioRestore(id); const p=PIPE.find(x=>x.id===id); if(p){ pipeMov(p); persist(); } };
+const _frioUndo=undoToPipe;
+undoToPipe=function(){ const antes=new Set(PIPE); _frioUndo(); const p=PIPE.find(x=>!antes.has(x)); if(p){ pipeMov(p); persist(); } };
+(function(){ const css=document.createElement('style'); css.textContent='.friomsg{margin-top:7px;font-size:13px;color:var(--lbl2)}.friomsg summary{cursor:pointer;color:var(--tint);font-weight:600;font-size:12.5px}.friomsg p{margin:8px 0 2px;padding:10px 12px;border-radius:10px;background:var(--fillg);line-height:1.45}'; document.head.appendChild(css); })();
 
 go('resumen');
 try{document.getElementById('passInput').focus();}catch(e){}

@@ -64,6 +64,10 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - Alquileres → «Cobros del mes» (`cobHTML`, wrapper de `renderAlquileres`): contratos vigentes o en aviso, de su portafolio y que administra (`propAdmin`). Marcas en el contrato: `m.cob={'AAAA-MM':{msg,pag}, off}`; `saveMov` lo conserva. No crea ingresos.
 - `cobCuota` aplica los aumentos de `rentIncrease` según el día de pago. El «Recordatorio de día de pago» del Asistente usa el mismo mensaje (`cobMsg`).
 
+## Contactos que se enfrían (desde 2026.12.23-f)
+- Hoy → «Se están enfriando» (`frioHTML`, wrapper de `renderHoy`): negocios activos con `FRIO_DIAS` (5) o más sin movimiento. `p.mov='AAAA-MM-DD'` en el negocio lo ponen los wrappers de `savePipe`, `saveCita`, `restoreLost`, `undoToPipe` y el botón «Ya le di seguimiento». Si se agrega otra acción que mueva un negocio, llamar `pipeMov(p)`.
+- `frioContacto`: cliente vivo más reciente → colega (si `coloc==='colega'`) → propietario. `frioMsg` arma el texto.
+
 ## Cómo trabajar
 - Partir siempre del `index.html` que está en GitHub (main). No usar copias guardadas en otros chats.
 - Probar en navegador antes de publicar (ninguna consola con errores; la app tiene pantalla de contraseña).
