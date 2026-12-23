@@ -1969,6 +1969,7 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
     </div>
     <div class="formrow"><label>Correo del cliente</label><input type="email" id="citaMail" placeholder="correo@ejemplo.com"></div>
     <p class="cddh" style="margin:4px 0 8px">La debida diligencia se hace solo cuando el cliente se decide (al cerrar). Si ya te dio estos datos, anotalos; si no, los pedís al cerrar.</p>
+    <div class="formrow"><label>Perfil del cliente <span class="small">(notas · no sale en los reportes al propietario)</span></label><textarea id="citaPerfil" placeholder="Personas, mascotas, ingresos…"></textarea></div>
     <div class="formrow"><label>Ocupación del cliente <span class="small">(opcional · para el expediente de cumplimiento)</span></label><input id="citaOcup" placeholder="ej. ingeniera asalariada, comerciante independiente"></div>
     <div class="formrow"><label>Ingreso mensual declarado <span class="small">(opcional · ₡, o escribí $ si es en dólares)</span></label><input id="citaIngMes" inputmode="decimal" placeholder="ej. 1 500 000 o $3000"></div>
     <div class="formrow" id="citaCorredorRow" style="display:none"><label>Corredor del cliente <small style="font-weight:500;text-transform:none;letter-spacing:0">· si lo trajo un colega</small></label><input type="text" id="citaCorredor" list="corredoresList" placeholder="Nombre del corredor / colega"></div>
@@ -1983,12 +1984,12 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
       <button type="button" class="icsbtn" onclick="otraVisita()" style="color:var(--gold)">➕ Otra visita (con la pareja, 2ª vuelta…)</button>
     </div>
     <div class="formrow"><label>Estado</label><select id="citaEstado" onchange="citaEstadoChange()"></select></div>
-    <div class="formrow"><label>Origen del lead <small style="font-weight:500;text-transform:none;letter-spacing:0">· para el embudo</small></label><select id="citaOrigen" onchange="citaOrigenChange()"><option value="redes">Redes (fan page / Marketplace)</option><option value="referido">Referido</option><option value="colega">Cliente de colega</option><option value="directo">Directo / otro</option></select></div>
+    <div class="formrow"><label>Origen del lead <small style="font-weight:500;text-transform:none;letter-spacing:0">· para el embudo</small></label><select id="citaOrigen" onchange="citaOrigenChange()"><option value="redes">Redes (fan page / Marketplace)</option><option value="web">Página web</option><option value="referido">Referido</option><option value="colega">Cliente de colega</option><option value="directo">Directo / otro</option></select></div>
     <div class="formrow" id="citaMotivoRow" style="display:none"><label id="citaMotivoLbl">Motivo (por qué no continuó)</label><textarea id="citaMotivo" placeholder="Ej: el perfil crediticio no calificó · al cliente no le gustó la ubicación · el propietario no aceptó el perfil…" style="min-height:64px"></textarea></div>
     <div class="formrow" id="citaResumenRow" style="display:none"><label>📝 Resumen de la visita</label><textarea id="citaResumen" placeholder="Escribí o dictá (micrófono del teclado) cómo estuvo la visita, qué dijo el cliente, el siguiente paso…" style="min-height:80px"></textarea>
       <div class="citaresbtns"><button type="button" class="icsbtn" style="margin-top:8px" onclick="estructurarResumen()">✨ Estructurar con Claude<br><span style="font-weight:500;color:var(--muted)">copia tus notas listas para pegar en Claude</span></button></div>
     </div>
-    <button type="button" class="icsbtn" id="citaIcsBtn" onclick="addCitaToCalendar()" style="display:none">📅 Agregar esta cita al Calendario de Apple<br><span style="font-weight:500;color:var(--muted)">recordatorio 1 día y 1 hora antes</span></button>
+    <button type="button" class="icsbtn" id="citaIcsBtn" onclick="addCitaToCalendar()" style="display:none">📅 Agregar esta cita al Calendario de Apple<br><span style="font-weight:500;color:var(--muted)">con aviso el día antes y 1 hora antes</span></button>
     <p style="font-size:11.5px;color:var(--muted);line-height:1.5;margin:10px 0 14px">🟢 verde = cerró · 🟡 amarillo = viva / en proceso · 🔴 rojo = no concretó. Las citas son seguimiento comercial; no afectan tus cifras reales.</p>
     <button class="saveBtn" onclick="saveCita()">Guardar cita</button>
     <button class="delBtn" id="citaDelBtn" style="color:var(--gasto);border-color:var(--line)" onclick="delCita()">Eliminar</button>
@@ -4309,6 +4310,8 @@ function pendItems(){
     add('cob:'+m.id,d>30?0:1,'₡','Por cobrar: '+(m.propiedad||m.categoria),fmtMon(+m.monto+(m.factura==='si'?+m.iva||0:0),m.moneda)+' · cerrado hace '+Math.max(0,d)+' días','Abrir','openForm('+m.id+')'); });
   // citas agendadas que ya pasaron sin resultado
   CITAS.filter(c=>c.estado==='agendada'&&c.fecha&&c.fecha<hoy).forEach(c=>add('cit:'+c.id,1,'◷','¿Cómo salió la cita? '+(c.propiedad||''),(c.cliente?c.cliente+' · ':'')+fmtFecha(c.fecha)+(c.hora?' '+c.hora:'')+' · marcá el resultado','Anotar','openCita('+c.id+')'));
+  // solicitudes por confirmar
+  CITAS.filter(c=>c.estado==='porconfirmar').forEach(c=>{ const d=c.fecha?dd(c.fecha):null; add('conf:'+c.id+':'+(c.fecha||''),d!=null&&d<=1?0:1,'◷',(d!=null&&d<0?'Quedó sin confirmar: ':'Confirmá la visita: ')+ptE(c.propiedad||''),(c.cliente?ptE(c.cliente)+' · ':'')+(c.fecha?fmtFecha(c.fecha)+(c.hora?' '+c.hora:' · falta la hora'):'sin fecha'),'Abrir','openCita('+c.id+')'); });
   // revisión del portafolio de alquileres
   rentAudit().forEach(x=>{ const id=(x.btn.match(/\((\d+)\)/)||[])[1]||x.tit; const act=(x.btn.match(/onclick="([^"]+)"/)||[])[1]||"go('alquileres')";
     add('aud:'+x.t+':'+id,x.t==='pipe'||x.t==='cancel'?1:2,'⚑',{pipe:'Pipeline sin cerrar',cancel:'Cancelada sin entrega',nombre:'Nombre duplicado',doble:'Dos contratos activos',sin:'Contrato sin fechas'}[x.t]+': '+x.tit,x.txt,(x.btn.match(/>([^<]+)<\/button>/)||[])[1]||'Abrir',act.replace(/&quot;/g,'"')); });
@@ -5869,7 +5872,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.18-a';
+const APP_VER='2026.12.23-a';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -6905,13 +6908,14 @@ function renderManual(){
     <p>Visitas de tu <b>portafolio propio</b>, dentro del grupo <b>Negocio</b>. No toca cifras reales.</p>
     <ul class="mul">
       <li><b>Crear:</b> desde el pipeline (“📅 Agendar cita”, queda ligada) o suelta con “＋ Nueva cita”.</li>
-      <li><b>Semáforo:</b> <span class="mok">verde</span>=cerró · <b style="color:#9A6B1E">amarillo</b>=viva (agendada/en espera/por agendar) · <span class="mno">rojo</span>=no concretó.</li>
+      <li><b>Semáforo:</b> <span class="mok">verde</span>=cerró · <b style="color:#9A6B1E">amarillo</b>=viva (agendada/por confirmar/en espera/por agendar) · <span class="mno">rojo</span>=no concretó.</li>
       <li><b>Motivo:</b> al marcar una cita en estado rojo (rechazo de perfil, cliente no continúa, etc.) se abre un campo para <b>anotar el motivo</b>; sale en la lista y en el reporte de gestión.</li>
-      <li><b>Agendar al Calendario:</b> en citas vivas con fecha y hora, el botón “📅 Agregar al Calendario” abre el evento ya rellenado en tu Calendario de Apple (vos tocás “Añadir”), con recordatorio 1 día y 1 hora antes.</li>
+      <li><b>Agendar al Calendario:</b> en citas vivas con fecha y hora, el botón “📅 Agregar al Calendario” abre el evento ya rellenado en tu Calendario de Apple (vos tocás “Añadir”), con recordatorio 1 día y 1 hora antes. Con el atajo de Apple <b>«MH → Calendario»</b> el evento se crea <b>directo</b>: la cita con aviso 1 hora antes, y otro evento corto el día antes para que lo recordés. En los contratos crea tres: 3 meses antes, 1 mes antes y el día que vence. Se elige en <b>Más → Ajustes → Calendario de Apple</b>, donde también está el botón <b>Probar</b>. Si la cita cambia o se cancela, corregí los eventos en el Calendario: la app no los modifica.</li>
+      <li><b>🌐 Pegar solicitud de la web</b> (en Citas y en Pipeline): copiá en WhatsApp el mensaje de «Solicitar visita» y tocá el botón. La app reconoce la propiedad por el enlace y te muestra una <b>tarjeta para revisar</b>: negocio, cliente, perfil, fecha pedida y estado. Nada se guarda hasta que tocás <b>Guardar</b>. Si la propiedad ya está en tu pipeline, la cita queda ligada a ese negocio (no se duplica); si no está, se crea el negocio vinculado a MH Portadas. La cita entra como <b>Por confirmar</b>, con origen <b>Página web</b>, y aparece en Pendientes hasta que la pasés a «Agendada». El teléfono no viene en el mensaje: anotalo en la tarjeta. El <b>perfil del cliente</b> no sale en los reportes al propietario.</li>
       <li><b>Al cerrar en pipeline</b> elegís cuál cita lo cerró; las demás pasan a "cerrado antes". Si perdés, pasan a "no continúa".</li>
       <li><b>Datos de las partes, una sola vez:</b> en la ficha del pipeline anotás al <b>propietario / vendedor</b> (nombre, cédula, teléfono, correo) y en cada cita, además del nombre, la <b>cédula, teléfono y correo del cliente</b> (opcionales). Al cerrar, el propietario y el cliente de la cita ganadora pasan solos al <b>contrato de alquiler</b> (propietario e inquilino) o a la nueva sección <b>Partes de la venta</b> de la ficha de venta (vendedor, comprador y precio de venta). Al cerrar una venta se abre la ficha para que revisés las partes. Cuando un alquiler se entrega y vuelve al pipeline, se lleva los datos del propietario. Todo esto alimenta solo el expediente de Cumplimiento.</li>
       <li><b>Varias visitas por lead:</b> cuando la cita ya tiene fecha aparecen dos botones — <b>🔁 Reagendar</b> (el cliente cambió la fecha) y <b>➕ Otra visita</b> (segunda vuelta con la pareja, la familia, etc.). Ambos guardan la fecha actual en el <b>historial de visitas del lead</b> y te dejan poner la nueva. El historial sale en la cita y en el <b>reporte de gestión</b> — así le demostrás al propietario cada visita que se coordinó.</li>
-      <li><b>Origen del lead:</b> en cada cita elegís de dónde vino (Redes / Referido / Cliente de colega / Directo). Lo usa el <b>Embudo de marketing</b> para medir solo lo que generan tus redes. No se muestra al propietario.</li>
+      <li><b>Origen del lead:</b> en cada cita elegís de dónde vino (Redes / Página web / Referido / Cliente de colega / Directo). Lo usa el <b>Embudo de marketing</b> para medir solo lo que generan tus redes. No se muestra al propietario.</li>
       <li><b>Ocupación e ingreso mensual (opcionales):</b> si el cliente ya te los dio en las preguntas de perfil, anotalos. Cuando esa cita cierra el negocio, pasan solos al expediente de cumplimiento. Si no los tenés, los pedís al cerrar: a los leads no se les hace debida diligencia.</li>
     </ul>
     <div class="mf"><code>Efectividad de citas</code> = cierres ÷ (cierres + visitas efectuadas sin cierre)</div>
@@ -6925,7 +6929,8 @@ function renderManual(){
       <li><b>Citas y cierres se llenan solos</b> desde tus Citas con origen «Redes» — no se digitan.</li>
       <li><b>Embudo:</b> Vistas → Consultas → Leads con cita → Cierres, con el % de conversión en cada paso.</li>
       <li><b>Filtrás por propiedad</b> (Todas = total que suma todas, o una sola) y por <b>período</b> (mes / año / todo).</li>
-      <li><b>Origen de tus cierres:</b> barra interna (Redes / Referido / Colega / Directo) — para vos, no sale en el reporte al propietario.</li>
+      <li><b>Origen de tus cierres:</b> barra interna (Redes / Página web / Referido / Colega / Directo) — para vos, no sale en el reporte al propietario.</li>
+      <li><b>Página web:</b> recuadro aparte con las solicitudes que llegaron por la web, cuántas terminaron en visita y cuántas en cierre.</li>
     </ul>
     <div class="mtip">El embudo cuenta <b>solo</b> los leads con origen «Redes», para no inflar la conversión con referidos o clientes de colegas. La exposición (alcance/consultas) también alimenta el <b>reporte de desempeño</b> al propietario.</div>
 
@@ -7509,6 +7514,7 @@ const CITA_ESTADOS=[
  ['cerro','Cerró negocio','g'],
  ['agendada','Agendada','y'],
  ['espera','Cita efectuada — en espera de respuesta','y'],
+ ['porconfirmar','Por confirmar','y'],
  ['poragendar','Por agendar','y'],
  ['noshow','No se presentó','r'],
  ['cancelada','Cancelada por el cliente','r'],
@@ -7519,7 +7525,7 @@ const CITA_ESTADOS=[
 ];
 const CITA_LBL={}, CITA_COL={};
 CITA_ESTADOS.forEach(([k,l,c])=>{CITA_LBL[k]=l;CITA_COL[k]=c;});
-const CITA_VIVAS=['agendada','espera','poragendar'];
+const CITA_VIVAS=['agendada','porconfirmar','espera','poragendar'];
 const CITA_EFECTUADAS=['cerro','espera','nocontinua','rechazopost'];  // la visita SÍ se realizó
 function citaStats(list){
   list=list||CITAS;
@@ -7527,7 +7533,7 @@ function citaStats(list){
   const vivas=list.filter(c=>CITA_VIVAS.indexOf(c.estado)>=0).length;
   const rojas=list.filter(c=>CITA_COL[c.estado]==='r').length;
   const noCont=list.filter(c=>c.estado==='nocontinua').length;
-  const poragendar=list.filter(c=>c.estado==='poragendar').length;
+  const poragendar=list.filter(c=>c.estado==='poragendar'||c.estado==='porconfirmar').length;
   const enagenda=list.filter(c=>c.estado==='agendada'||c.estado==='espera').length;
   const efectuadas=list.filter(c=>CITA_EFECTUADAS.indexOf(c.estado)>=0).length;  // base de efectividad: citas realizadas
   const efec=efectuadas>0?Math.round(cierres/efectuadas*100):null;
@@ -7602,6 +7608,7 @@ function citaRow(c){
     <div class="cita-m">
       <div class="cita-prop">${c.propiedad||'(Sin propiedad)'} <span class="cita-tipo">${c.tipo==='alquiler'?'Alquiler':'Venta'}</span></div>
       <div class="cita-sub">${c.cliente?c.cliente+' · ':''}${fec}${hr}${c.lid?' · 🔗 pipeline':''}</div>
+      ${c.perfil?`<div class="cita-perfil">${c.origen==='web'?'🌐 ':''}${ptE(c.perfil).replace(/\n/g,' · ')}</div>`:''}
       ${c.motivo?`<div class="cita-motivo">“${c.motivo.replace(/</g,'&lt;')}”</div>`:''}
       ${c.resumen?`<div class="cita-resumen">📝 ${c.resumen.replace(/</g,'&lt;').slice(0,150)}${c.resumen.length>150?'…':''}</div>`:''}
       ${(c.historial&&c.historial.length)?`<div class="cita-reag">🗓 ${c.historial.length+1} ${c.historial.length+1===1?'visita':'visitas'} · antes: ${c.historial.map(h=>h.fecha?fmtFecha(h.fecha):'s/f').join(', ')}</div>`:''}
@@ -7639,7 +7646,7 @@ function renderCitas(){
       <div class="ccard"><div class="cv">${s.total}</div><div class="ck">Prospectos</div></div>
       <div class="ccard g"><div class="cv">${s.cierres}</div><div class="ck">Cerró negocio</div></div>
       <div class="ccard y"><div class="cv">${s.enagenda}</div><div class="ck">Agendadas / en espera</div></div>
-      <div class="ccard y"><div class="cv">${s.poragendar}</div><div class="ck">Por agendar</div></div>
+      <div class="ccard y"><div class="cv">${s.poragendar}</div><div class="ck">Por agendar / confirmar</div></div>
       <div class="ccard r"><div class="cv">${s.rojas}</div><div class="ck">No concretaron</div></div>
     </div>
     <div class="efeccita">
@@ -7686,7 +7693,7 @@ function openCita(id,pre){
     const c=CITAS.find(x=>x.id===id); if(!c)return;
     citaEditId=id; setCitaTipo(c.tipo||'venta');
     document.getElementById('citaProp').value=c.propiedad||'';
-    document.getElementById('citaCli').value=c.cliente||''; document.getElementById('citaCed').value=c.ced||''; document.getElementById('citaTel').value=c.tel||''; document.getElementById('citaMail').value=c.mail||''; document.getElementById('citaOcup').value=c.ocup||''; document.getElementById('citaIngMes').value=c.ingMes?((c.ingMon==='USD'?'$':'')+c.ingMes):'';
+    document.getElementById('citaCli').value=c.cliente||''; document.getElementById('citaCed').value=c.ced||''; document.getElementById('citaTel').value=c.tel||''; document.getElementById('citaMail').value=c.mail||''; document.getElementById('citaOcup').value=c.ocup||''; document.getElementById('citaPerfil').value=c.perfil||''; document.getElementById('citaIngMes').value=c.ingMes?((c.ingMon==='USD'?'$':'')+c.ingMes):'';
     citaIng=c.ingreso||''; citaFec=c.fecha||''; citaHor=c.hora||'';
     document.getElementById('citaEstado').value=c.estado||'agendada';
     document.getElementById('citaMotivo').value=c.motivo||'';
@@ -7700,7 +7707,7 @@ function openCita(id,pre){
   } else {
     citaEditId=null; setCitaTipo(pre.tipo||'venta');
     document.getElementById('citaProp').value=pre.propiedad||'';
-    document.getElementById('citaCli').value=''; ['citaCed','citaTel','citaMail','citaOcup','citaIngMes'].forEach(i=>document.getElementById(i).value='');
+    document.getElementById('citaCli').value=''; ['citaCed','citaTel','citaMail','citaOcup','citaPerfil','citaIngMes'].forEach(i=>document.getElementById(i).value='');
     citaIng=isoLocal(); citaFec=''; citaHor='';
     document.getElementById('citaEstado').value=pre.lid?'agendada':'poragendar';
     document.getElementById('citaMotivo').value='';
@@ -7784,6 +7791,7 @@ function saveCita(){
     historial:citaHist.slice(),
     resumen:document.getElementById('citaResumen').value.trim(),
     motivo:(CITA_COL[document.getElementById('citaEstado').value]==='r')?document.getElementById('citaMotivo').value.trim():'' };
+  { const pf=document.getElementById('citaPerfil').value.trim(), ex=citaEditId?CITAS.find(x=>x.id===citaEditId):null; if(pf) rec.perfil=pf; if(ex&&ex.web) rec.web=ex.web; }
   if(citaEditId){ const i=CITAS.findIndex(x=>x.id===citaEditId); rec.motivo=rec.motivo||(CITAS[i]||{}).motivo||''; CITAS[i]=rec; } else CITAS.push(rec);
   persist();closeCita();render();toast('✓ Cita guardada');
 }
@@ -7851,8 +7859,8 @@ function loseLinkedCitas(pipeId){
 
 /* ----- Embudo de marketing (Negocio → Marketing) ----- */
 let MKT_MONTH=mkLocal(), MKT_SCOPE='todas', MKT_PER='ano';
-const ORIG_LBL={redes:'Redes',referido:'Referido',colega:'Colega',directo:'Directo'};
-const ORIG_COL={redes:'#27557F',referido:'#C99A33',colega:'#7C6F9B',directo:'#8B97A6'};
+const ORIG_LBL={redes:'Redes',web:'Página web',referido:'Referido',colega:'Colega',directo:'Directo'};
+const ORIG_COL={redes:'#27557F',web:'#2E8B8B',referido:'#C99A33',colega:'#7C6F9B',directo:'#8B97A6'};
 function mktEnsure(mk){ if(!MKT[mk])MKT[mk]={fan:0,props:{}}; if(!MKT[mk].props)MKT[mk].props={}; return MKT[mk]; }
 function mktNav(d){ let a=MKT_MONTH.split('-'),y=+a[0],m=+a[1]; m+=d; while(m<1){m+=12;y--;} while(m>12){m-=12;y++;} MKT_MONTH=y+'-'+('0'+m).slice(-2); renderEmbudo(); }
 function mktSaveFan(v){ mktEnsure(MKT_MONTH).fan=parseFloat(v)||0; persist(); mktRefreshFunnel(); }
@@ -7887,7 +7895,7 @@ function mktFunnel(scope){
   const cz=CITAS.filter(c=>{ if((c.origen||'redes')!=='redes')return false; const d=c.fecha||c.ingreso||''; if(!d||!mktPerTest(d.slice(0,7)))return false; if(cs&&d.slice(0,7)<cs)return false; if(scope!=='todas'&&(c.propiedad||'').trim().toLowerCase()!==scope)return false; return true; });
   return {views,cons,citas:cz.length,cierres:cz.filter(c=>c.estado==='cerro').length};
 }
-function mktOrigen(scope){ const mix={redes:0,referido:0,colega:0,directo:0};
+function mktOrigen(scope){ const mix={redes:0,web:0,referido:0,colega:0,directo:0};
   CITAS.forEach(c=>{ if(c.estado!=='cerro')return; const d=c.fecha||c.ingreso||''; if(d&&!mktPerTest(d.slice(0,7)))return; if(scope!=='todas'&&(c.propiedad||'').trim().toLowerCase()!==scope)return; const o=c.origen||'redes'; if(mix[o]!=null)mix[o]++; });
   return mix;
 }
@@ -8046,7 +8054,7 @@ function reporteGestion(prop){
   const rechpost=cs.filter(c=>c.estado==='rechazopost').length;
   const realizadas=cerro+espera+nocont+rechpost;
   const agendadas=cs.filter(c=>c.estado==='agendada').length;
-  const poragendar=cs.filter(c=>c.estado==='poragendar').length;
+  const poragendar=cs.filter(c=>c.estado==='poragendar'||c.estado==='porconfirmar').length;
   const noshow=cs.filter(c=>c.estado==='noshow').length;
   const cancel=cs.filter(c=>c.estado==='cancelada').length;
   const rechpre=cs.filter(c=>c.estado==='rechazopre').length;
@@ -8101,7 +8109,7 @@ function reporteGestion(prop){
       +'<div class="gcard g"><div class="v">'+cerro+'</div><div class="k">Cerró negocio</div></div>'
       +'<div class="gcard"><div class="v">'+realizadas+'</div><div class="k">Visitas realizadas</div></div>'
       +'<div class="gcard"><div class="v">'+agendadas+'</div><div class="k">Agendadas</div></div>'
-      +'<div class="gcard"><div class="v">'+poragendar+'</div><div class="k">Por agendar</div></div>'
+      +'<div class="gcard"><div class="v">'+poragendar+'</div><div class="k">Por agendar / confirmar</div></div>'
       +'<div class="gcard"><div class="v">'+norealiz+'</div><div class="k">No realizadas</div></div>'
     +'</div>'
     +segHTML('Detalle de visitas realizadas',segReal)
@@ -9856,6 +9864,204 @@ function ccBring(){
 setTimeout(function(){ ccCheck(true); }, 9000);
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') setTimeout(()=>ccCheck(false),4000); });
 setInterval(function(){ if(document.visibilityState==='visible') gbAuto(); }, 10*60000);
+
+/* ===================== Solicitudes de la página web =====================
+   Lee el mensaje del formulario «Solicitar visita» (formato en el CLAUDE.md de mh-portadas), muestra una tarjeta para revisar
+   y recién al guardar crea la cita «Por confirmar» ligada al negocio del pipeline (o crea el negocio si no existe).
+   El texto viene de internet: webClean le quita < > " ` \ antes de usarlo en cualquier pantalla. */
+function webClean(s,n){ return String(s||'').replace(/[<>"`\\]/g,'').replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069]/g,'').replace(/[ \t\u00a0\u202f]+/g,' ').trim().slice(0,n||160); }
+const WEB_MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const WEB_DIA=['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
+// «jueves, 24 de diciembre» → AAAA-MM-DD. El mensaje no trae el año: se usa el día de la semana para saber cuál es.
+function webFecha(t){
+  const x=String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); const m=x.match(/(\d{1,2})\s+de\s+([a-z]+)/); if(!m) return '';
+  let mo=WEB_MES.indexOf(m[2]==='setiembre'?'septiembre':m[2]); if(mo<0) return '';
+  const wd=WEB_DIA.findIndex(d=>x.indexOf(d)>=0), now=new Date(), y=now.getFullYear();
+  const c=[y-1,y,y+1].map(a=>new Date(a,mo,+m[1],12)).filter(d=>d.getMonth()===mo).filter(d=>wd<0||d.getDay()===wd).sort((a,b)=>Math.abs(a-now)-Math.abs(b-now));
+  if(wd<0){ const f=c.filter(d=>d>=now||isoLocal(d)===isoLocal(now)).sort((a,b)=>a-b); if(f.length) return isoLocal(f[0]); }
+  return c.length?isoLocal(c[0]):'';
+}
+function webParse(txt){
+  txt=String(txt||'').replace(/\r/g,'').normalize('NFC');
+  const L=k=>{ const m=txt.match(new RegExp('^[^\\p{L}\\n]*'+k+':[ \\t]*(.*)$','mu')); return m?webClean(m[1]):''; };
+  const pm=txt.match(/^[^\p{L}\n]*Propiedad:\s*«([^\n]*)»(?:[ \t]+en[ \t]+([^\n]+))?/mu), um=txt.match(/https?:\/\/(?:www\.)?(?:mhfinancecr\.com|mhfinancecr\.github\.io\/mh-fichas)\/([a-z0-9-]+)/i);
+  const o={titulo:pm?webClean(pm[1]):'',zona:pm?webClean(pm[2],90):'',slug:um?um[1].toLowerCase():'',nombre:L('Nombre'),personas:L('Personas'),mascotas:L('Mascotas'),ingresos:L('Ingresos'),ocup:L('Se dedica a'),pref:L('Preferencia'),tel:''};
+  if(!o.nombre||!(o.titulo||o.slug)) return null;
+  const pre=txt.match(/^\[[^\]\n]+\]\s*([^:\n]+):/m); // al copiar varios mensajes, WhatsApp pone «[hora, fecha] +506 …:»
+  if(pre&&/^[~\s\u202a-\u202e\u2066-\u2069]*\+?[\d\s()\-\u2010-\u2015\u00a0\u202a-\u202e\u2066-\u2069]{8,}$/.test(pre[1])) o.tel=webClean(pre[1].replace(/[\u2010-\u2015]/g,'-'),30);
+  o.fecha=webFecha(o.pref); const h=(o.pref.split(',').pop()||'').trim().toLowerCase(); o.franja=/^(mañana|tarde|noche)$/.test(h)?h:'';
+  return o;
+}
+function webPerfil(o){ return [['Personas',o.personas],['Mascotas',o.mascotas],['Ingresos',o.ingresos],['Se dedica a',o.ocup],['Pidió',o.pref]].filter(x=>x[1]).map(x=>x[0]+': '+x[1]).join('\n'); }
+/* ¿Qué propiedad es? El enlace termina en los últimos 4 números del id de MH Portadas. */
+let WEB=null;
+function webFind(o,items){
+  const suf=(o.slug.match(/-(\d{4})(?:-c)?$/)||[])[1]||'', pt=ptCfg(); let it=null;
+  const nm=t=>ptWords(t).sort().join(' '), same=p=>nm(p)===nm(o.titulo+' '+o.zona);
+  if(suf){
+    const c=(items||[]).filter(x=>String(x.id).slice(-4)===suf); it=c.length>1?(c.find(x=>same(ptProp(x)))||c[0]):c[0]||null;
+    const ps=PIPE.filter(p=>p.pt&&String(p.pt.id).slice(-4)===suf);
+    const p=(it&&ps.find(x=>x.pt.id===it.id))||(ps.length>1?ps.find(x=>same(x.propiedad)):ps[0]); if(p) return {it,pipe:p,seguro:true};
+    const s=it&&pt.seen[it.id]; const q=s&&s.pipe&&PIPE.find(x=>x.id===s.pipe); if(q) return {it,pipe:q,seguro:true};
+  }
+  const cand=ptCands(it||{n:o.titulo,l:o.zona}).filter(p=>p.coloc!=='colega'&&/alquiler/i.test(p.concepto||''));
+  return {it,pipe:cand[0]||null,seguro:false};
+}
+function webBtnHTML(){ return '<button class="addpipe webadd" onclick="webOpen()">🌐  Pegar solicitud de la web</button>'; }
+function webSheet(html){ let d=document.getElementById('webOverlay'); if(!d){ d=document.createElement('div'); d.id='webOverlay'; d.className='overlay'; document.body.appendChild(d); }
+  d.innerHTML='<div class="sheet"><div class="grab"></div>'+html+'</div>'; d.classList.add('open'); }
+function webClose(){ const d=document.getElementById('webOverlay'); if(d) d.classList.remove('open'); WEB=null; }
+function webOpen(){
+  WEB=null; webPasteView('');
+  let p=null; try{ p=navigator.clipboard&&navigator.clipboard.readText&&navigator.clipboard.readText(); }catch(e){}
+  if(p&&p.then) p.then(t=>{ const d=document.getElementById('webOverlay'), ta=document.getElementById('webTxt'); if(!d||!d.classList.contains('open')||!ta||ta.value) return; if(webParse(t)){ ta.value=t; webRead(); } }).catch(()=>{});
+}
+function webPasteView(msg){
+  webSheet(`<h2>Solicitud de la web</h2>
+    <p class="webp">Copiá en WhatsApp el mensaje de «Solicitar visita» (mantenelo presionado y tocá <b>Copiar</b>) y pegalo aquí.</p>
+    ${msg?`<div class="webwarn">${msg}</div>`:''}
+    <div class="formrow"><label>Mensaje</label><textarea id="webTxt" style="min-height:170px" placeholder="Hola Mario, quiero solicitar una visita…"></textarea></div>
+    <button class="saveBtn" onclick="webRead()">Leer solicitud</button>
+    <button class="delBtn" style="color:var(--muted);border-color:var(--line)" onclick="webClose()">Cancelar</button>`);
+}
+function webRead(){
+  const ta=document.getElementById('webTxt'), txt=ta?ta.value:'', o=webParse(txt);
+  if(!o){ webPasteView(txt.trim()?'Este mensaje no parece una solicitud de la web: tiene que traer al menos la propiedad y el nombre. Copialo completo, desde «Hola Mario».':'Pegá primero el mensaje.'); const t=document.getElementById('webTxt'); if(t) t.value=txt; return; }
+  WEB={o,it:null}; const r=webFind(o,null), W=WEB;
+  if(r.seguro||!ptCfg().key){ W.it=r.it; webCard(r); return; }
+  webSheet('<h2>Solicitud de la web</h2><p class="webp">Buscando la propiedad en MH Portadas…</p>'); // solo si el negocio no está ya vinculado
+  const lim=new Promise(res=>setTimeout(()=>res(null),7000));
+  Promise.race([ptFetch().then(t=>t?ptDecrypt(t,ptCfg().key):null).then(d=>(d&&d.items)||null),lim]).catch(()=>null).then(items=>{ if(WEB!==W) return; const f=webFind(o,items); W.it=f.it; webCard(f); });
+}
+function webDup(nombre,lid,prop){ const n=propKey(nombre); if(!n) return null; return CITAS.find(c=>CITA_VIVAS.indexOf(c.estado)>=0&&propKey(c.cliente||'')===n&&(lid?c.lid===lid:propKey(c.propiedad)===propKey(prop)))||null; }
+function webPrecio(p){ return p&&+p.precioLista?((p.precioListaMon==='USD'?'$':'₡')+Number(p.precioLista).toLocaleString('es-CR')):''; }
+function webCard(r){
+  const o=WEB.o, it=WEB.it, nom=o.titulo+(o.zona?' · '+o.zona:''), foto=(r.pipe&&r.pipe.foto)||(it&&it.t)||'';
+  const L=PIPE.filter(p=>p.coloc!=='colega'), opt=p=>`<option value="${p.id}"${r.pipe===p?' selected':''}>${ptE(p.propiedad||p.concepto)}${webPrecio(p)?' · '+webPrecio(p):''}</option>`;
+  const alq=L.filter(p=>/alquiler/i.test(p.concepto||'')||p===r.pipe), otros=L.filter(p=>alq.indexOf(p)<0);
+  webSheet(`<h2>Revisá la solicitud</h2>
+    <div class="webprop">${foto?`<img src="${ptE(foto)}" alt="">`:''}<div><b>${ptE(nom||o.slug)}</b><small>Fuente: Página web</small></div></div>
+    <div class="formrow"><label>Negocio en el pipeline</label><select id="webPipe" onchange="webUpd()"><option value="new"${r.pipe?'':' selected'}>＋ Crear negocio nuevo</option>${alq.length?`<optgroup label="Alquileres">${alq.map(opt).join('')}</optgroup>`:''}${otros.length?`<optgroup label="Otros negocios">${otros.map(opt).join('')}</optgroup>`:''}</select><div class="fotonote" id="webPipeNote"></div></div>
+    <div class="twocol"><div class="formrow"><label>Cliente</label><input type="text" id="webCli" oninput="webUpd()" value="${ptE(o.nombre)}"></div>
+      <div class="formrow"><label>Teléfono</label><input type="tel" id="webTel" placeholder="El de WhatsApp" value="${ptE(o.tel)}"></div></div>
+    <div class="formrow"><label>Perfil del cliente</label><textarea id="webPerf" style="min-height:128px">${ptE(webPerfil(o))}</textarea></div>
+    <div class="twocol"><div class="formrow"><label>Fecha de la cita</label><input type="date" id="webFec" onchange="webUpd()" value="${o.fecha}"></div>
+      <div class="formrow"><label>Hora</label><input type="time" id="webHor" value=""></div></div>
+    <div class="fotonote" style="margin:-8px 0 14px">${o.pref?'Pidió: <b>'+ptE(o.pref)+'</b>. ':''}La hora la ponés cuando la acordés.</div>
+    <div class="formrow"><label>Estado de la cita</label><select id="webEst"><option value="porconfirmar" selected>Por confirmar</option><option value="agendada">Agendada (ya confirmada)</option></select></div>
+    <div id="webAviso"></div>
+    <button class="saveBtn" id="webSave" onclick="webSave()">Guardar</button>
+    <button class="delBtn" style="color:var(--muted);border-color:var(--line)" onclick="webClose()">Cancelar</button>`);
+  WEB.seguro=r.seguro?r.pipe.id:null; WEB.sug=r.pipe?r.pipe.id:null; webUpd();
+}
+function webUpd(){
+  if(!WEB) return; const g=i=>document.getElementById(i), v=g('webPipe').value, p=v==='new'?null:PIPE.find(x=>x.id===+v), av=[];
+  g('webPipeNote').innerHTML=p?(p.id===WEB.seguro?'✓ Es la misma propiedad de MH Portadas: no se crea otro negocio.':p.id===WEB.sug?'Se parece por el nombre. Confirmá que sea esta.':'La cita queda ligada a este negocio.'):(WEB.it?'Se crea vinculado a MH Portadas. Después le ponés la comisión.':'Se crea sin vínculo: no encontré la propiedad en MH Portadas. Después le ponés la comisión.');
+  if(p) g('webPipeNote').innerHTML+=webPrecio(p)?' Precio: <b>'+webPrecio(p)+'</b>.':'';
+  if(p&&p.ptCerrar) av.push('Esta propiedad ya está marcada como cerrada en MH Portadas.'); else if(!p&&WEB.it&&WEB.it.e!=='disponible') av.push('Esta propiedad ya no está disponible en MH Portadas.');
+  const f=g('webFec').value; if(f&&f<todayISO()) av.push('La fecha que pidió ya pasó. Poné otra o dejala vacía.');
+  const d=webDup(g('webCli').value,p?p.id:null,WEB.o.titulo+' · '+WEB.o.zona); WEB.dup=d?d.id:null;
+  if(d) av.push('Ya tenés una cita activa de '+ptE(d.cliente)+' para esta propiedad'+(d.fecha?' ('+fmtFecha(d.fecha)+')':'')+'. Si guardás, queda otra.');
+  g('webAviso').innerHTML=av.map(t=>'<div class="webwarn">⚠ '+t+'</div>').join('');
+}
+function webSave(){
+  if(!WEB) return; const g=i=>document.getElementById(i), o=WEB.o, it=WEB.it, cli=webClean(g('webCli').value), perf=g('webPerf').value.split('\n').map(x=>webClean(x,240)).filter(Boolean).join('\n');
+  if(!cli){ toast('Falta el nombre del cliente'); return; }
+  const est=g('webEst').value, fec=g('webFec').value, hor=g('webHor').value;
+  if(est==='agendada'&&!fec){ toast('Para dejarla agendada, poné la fecha'); return; }
+  const v=g('webPipe').value; let p=v==='new'?null:PIPE.find(x=>x.id===+v), nuevo=false; const cfg=ptCfg();
+  if(v!=='new'&&!p){ toast('Ese negocio ya no está en el pipeline'); return; }
+  if(!p){
+    nuevo=true; const ok=it&&it.e==='disponible';
+    // la sincronización pudo haberlo creado mientras revisabas la tarjeta
+    if(ok) p=PIPE.find(x=>x.pt&&x.pt.id===it.id)||null;
+    if(p) nuevo=false; else {
+      p=ptNewItem(it||{n:o.titulo||o.slug,l:o.zona,op:'alquiler'},false); p.propiedad=webClean(p.propiedad,200);
+      if(ok){ cfg.seen[it.id]={c:it.c,e:it.e,p:it.p,pipe:p.id}; cfg.pend=cfg.pend.filter(x=>x.id!==it.id); } else { delete p.pt; delete p.nueva; }
+      p.fuente='web'; p.detalle=webClean('Solicitud web · '+cli+(perf?' · '+perf.replace(/\n/g,' · '):''),600); PIPE.push(p);
+    }
+  } else if(it&&!p.pt&&it.e==='disponible'&&cfg.pend.some(x=>x.id===it.id)){ // estaba por vincular y elegiste el negocio: queda vinculado
+    p.pt={id:it.id,c:it.c}; if(!p.foto&&it.t) p.foto=it.t; if(!p.precioLista&&it.p){ p.precioLista=it.p; p.precioListaMon=it.m||'CRC'; }
+    cfg.seen[it.id]={c:it.c,e:it.e,p:it.p,pipe:p.id}; cfg.pend=cfg.pend.filter(x=>x.id!==it.id);
+  }
+  let id=Date.now(); while(CITAS.some(c=>c.id===id)) id++;
+  CITAS.push({id,lid:p.id,tipo:/venta/i.test(p.concepto||'')?'venta':'alquiler',propiedad:p.propiedad||p.concepto,cliente:cli,ced:'',tel:webClean(g('webTel').value,30),mail:'',
+    ocup:webClean([o.ocup,o.ingresos?'('+o.ingresos.toLowerCase()+')':''].filter(Boolean).join(' ')),ingMes:'',ingMon:'CRC',ingreso:isoLocal(),fecha:fec||'',hora:hor||'',estado:est,origen:'web',corredor:'',historial:[],resumen:'',motivo:'',perfil:perf,web:{slug:o.slug}});
+  persist(); webClose(); CITAS_TIPO='todos'; CITAS_EST='todos'; CITAS_Q=''; go('citas'); toast(nuevo?'✓ Negocio y cita creados':'✓ Cita creada en el negocio');
+}
+// Botón en Pipeline y Citas, y marca en cada negocio
+const _webRenderPipeline=renderPipeline;
+renderPipeline=function(){ _webRenderPipeline(); const b=document.querySelector('#view .addpipe'); if(b) b.insertAdjacentHTML('afterend',webBtnHTML()); };
+const _webRenderCitas=renderCitas;
+renderCitas=function(){ _webRenderCitas(); const b=document.querySelector('#view .addpipe'); if(b) b.insertAdjacentHTML('afterend',webBtnHTML()); };
+const _webPipeRow=pipeRow;
+pipeRow=function(p,venc){ let h=_webPipeRow(p,venc); const n=CITAS.filter(c=>c.lid===p.id&&c.origen==='web').length;
+  if(n||p.fuente==='web') h=h.replace('<div class="pcat">','<span class="ptbadge webb">🌐 '+(n?n+(n===1?' solicitud web':' solicitudes web'):'Página web')+'</span><div class="pcat">'); return h; };
+const _webSavePipe=savePipe;
+savePipe=function(){ const id=pEditId, ex=id?PIPE.find(x=>x.id===id):null, f=ex&&ex.fuente; _webSavePipe(); if(f){ const n=PIPE.find(x=>x.id===id); if(n&&!n.fuente){ n.fuente=f; persist(); render(); } } };
+// Marketing: resultado de la página web, aparte del embudo de Redes
+function webStats(scope){ const cs=scope!=='todas'?mktCycleStart(scope):null;
+  const L=CITAS.filter(c=>{ if(c.origen!=='web') return false; const d=c.ingreso||c.fecha||''; if(!d||!mktPerTest(d.slice(0,7))) return false; if(cs&&d.slice(0,7)<cs) return false; return scope==='todas'||(c.propiedad||'').trim().toLowerCase()===scope; });
+  return {sol:L.length,vis:L.filter(c=>CITA_EFECTUADAS.indexOf(c.estado)>=0).length,cie:L.filter(c=>c.estado==='cerro').length}; }
+const _webFunnelHTML=mktFunnelHTML;
+mktFunnelHTML=function(){ const s=webStats(MKT_SCOPE), box=(n,t)=>`<div style="flex:1;text-align:center"><b style="display:block;font-size:22px;color:var(--paper)">${n}</b><span style="font-size:11.5px;color:var(--muted)">${t}</span></div>`;
+  return _webFunnelHTML().replace(/<\/div>\s*$/,`<div style="background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow-sm);margin-top:14px"><div style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:10px">Página web</div><div style="display:flex;gap:8px">${box(s.sol,s.sol===1?'solicitud':'solicitudes')}${box(s.vis,s.vis===1?'visita hecha':'visitas hechas')}${box(s.cie,s.cie===1?'cierre':'cierres')}</div></div></div>`); };
+
+/* ===================== Atajo «MH → Calendario» =====================
+   Abre el atajo de Apple con los eventos en JSON: {v:1,eventos:[{titulo,inicio,fin,lugar,notas}]} (fechas ISO con zona).
+   El atajo crea cada evento con aviso 1 hora antes. No cambiar los nombres sin cambiar el atajo.
+   SET.calModo: 'atajo' | 'ics' | sin definir (pregunta la primera vez). */
+const CAL_ATAJO='MH → Calendario', CAL_URL='';
+function calISO(d){ const z=-d.getTimezoneOffset(), a=Math.abs(z), p=n=>String(n).padStart(2,'0'); return isoLocal(d)+'T'+p(d.getHours())+':'+p(d.getMinutes())+':00'+(z<0?'-':'+')+p(Math.floor(a/60))+':'+p(a%60); }
+function calEv(titulo,ini,min,lugar,notas){ return {titulo,inicio:calISO(ini),fin:calISO(new Date(ini.getTime()+min*60000)),lugar:lugar||'',notas:notas||''}; }
+function calRun(evs){ const a=document.createElement('a'); a.href='shortcuts://run-shortcut?name='+encodeURIComponent(CAL_ATAJO)+'&input=text&text='+encodeURIComponent(JSON.stringify({v:1,eventos:evs})); document.body.appendChild(a); a.click(); a.remove(); toast('📅 Enviando al Calendario…'); }
+let CAL_PEND=null;
+function calSend(evs,ics){ // devuelve true si ya se encargó; false = usar el archivo de siempre
+  if(SET.calModo==='ics') return false; if(SET.calModo==='atajo'){ calRun(evs); return true; }
+  CAL_PEND={evs,ics};
+  vaultSheet(`<div style="font-size:40px;line-height:1">📅</div><h3 style="margin:10px 0 6px">¿Crear los eventos con el atajo?</h3><p class="dhint" style="margin:0 0 16px">Con el atajo <b>${CAL_ATAJO}</b> instalado, el evento queda directo en tu Calendario. Se pregunta una sola vez; lo cambiás en Ajustes.</p>
+    <button class="saveBtn" onclick="calPick('atajo')">Ya lo tengo: usarlo</button>${CAL_URL?`<a class="ghostbtn" style="display:block;text-align:center;margin-top:10px;text-decoration:none" href="${CAL_URL}" target="_blank" rel="noopener">Instalar el atajo</a>`:''}<button class="ghostbtn" style="width:100%;margin-top:10px" onclick="calPick('ics')">Seguir con el archivo de siempre</button>`);
+  return true;
+}
+function calPick(m){ const c=CAL_PEND; CAL_PEND=null; SET.calModo=m; persist(); vaultSheet(); if(c){ if(m==='atajo') calRun(c.evs); else c.ics(); } }
+function calSetModo(m){ SET.calModo=m; persist(); toast('✓ Guardado'); }
+function calTest(){ const d=new Date(); d.setDate(d.getDate()+1); d.setHours(9,0,0,0); calRun([calEv('Prueba de MH Gestión (podés borrarla)',d,30,'','Si ves este evento con aviso 1 hora antes, el atajo funciona.')]); }
+const _calCita=addCitaToCalendar;
+addCitaToCalendar=function(){
+  if(!citaFec||!citaHor){ toast('Poné fecha y hora de la cita'); return; }
+  const g=i=>document.getElementById(i).value.trim(), prop=g('citaProp')||'Propiedad', cli=g('citaCli'), tel=g('citaTel'), pc=g('citaEstado')==='porconfirmar';
+  const ini=new Date(citaFec+'T'+citaHor.split(':').map(x=>x.padStart(2,'0')).slice(0,2).join(':')+':00'), ant=new Date(ini); ant.setDate(ant.getDate()-1);
+  const notas=[cli?'Cliente: '+cli:'',tel?'Teléfono: '+tel:'','Creado desde MH Gestión'].filter(Boolean).join('\n'), hora=ini.toLocaleTimeString('es-CR',{hour:'numeric',minute:'2-digit'});
+  const evs=[calEv('Cita '+(citaTipo==='alquiler'?'alquiler':'venta')+' · '+prop+(pc?' (por confirmar)':''),ini,60,prop,notas)];
+  if(ant>new Date()) evs.push(calEv('Mañana '+hora+': cita · '+prop,ant,15,'',notas));
+  if(!calSend(evs,_calCita)) _calCita();
+};
+const _calRent=addRentToCalendar;
+addRentToCalendar=function(){
+  const ven=document.getElementById('fRentVen').value; if(!ven){ toast('Ingresá la fecha de vencimiento del contrato'); return; }
+  const prop=document.getElementById('fProp').value.trim()||'Alquiler', y=ven.split('-').map(Number), nota='Vence el '+fmtFecha(ven)+'. Creado desde MH Gestión', now=new Date();
+  const men=n=>{ const d=new Date(y[0],y[1]-1-n,1,9), u=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); d.setDate(Math.min(y[2],u)); return d; };
+  const evs=[[3,'Faltan 3 meses: vence contrato · '],[1,'Falta 1 mes: vence contrato · '],[0,'Vence contrato de alquiler · ']].map(x=>[men(x[0]),x[1]]).filter(x=>x[0]>now).map(x=>calEv(x[1]+prop,x[0],30,prop,nota));
+  if(!evs.length){ toast('Ese vencimiento ya pasó'); return; }
+  if(!calSend(evs,_calRent)) _calRent();
+};
+const _calRenderAjustes=renderAjustes;
+renderAjustes=function(){
+  _calRenderAjustes(); const v=document.getElementById('view'); if(!v) return; const m=SET.calModo||'';
+  const sec=`<div class="section" id="calSec"><h3>Calendario de Apple</h3>
+    <div class="setrow"><div class="l">Cómo crear los eventos<small>Citas y vencimientos de contrato</small></div><select onchange="calSetModo(this.value)" style="width:auto"><option value=""${m?'':' selected'}>Preguntar</option><option value="atajo"${m==='atajo'?' selected':''}>Con el atajo</option><option value="ics"${m==='ics'?' selected':''}>Archivo .ics</option></select></div>
+    <div class="setrow"><div class="l">Atajo «${CAL_ATAJO}»<small>La prueba crea un evento mañana a las 9:00 a. m.</small></div><div style="display:flex;gap:8px">${CAL_URL?`<a class="ghostbtn" style="text-decoration:none" href="${CAL_URL}" target="_blank" rel="noopener">Instalar</a>`:''}<button class="ghostbtn" onclick="calTest()">Probar</button></div></div></div>`;
+  const h=[...v.querySelectorAll('.section h3')].find(x=>/Conexión con MH Portadas/.test(x.textContent)), ref=h&&h.closest('.section');
+  if(ref) ref.insertAdjacentHTML('afterend',sec); else v.insertAdjacentHTML('beforeend',sec);
+};
+(function(){ const css=document.createElement('style');
+  css.textContent=`.addpipe.webadd{margin-top:-4px}.ptbadge.webb{background:var(--surface2);color:var(--gold);border:1px solid var(--line)}
+  .webp{font-size:13.5px;color:var(--muted);line-height:1.5;margin:-6px 0 14px}
+  .webwarn{background:var(--surface2);color:var(--gasto);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45;margin:0 0 12px}
+  .webprop{display:flex;gap:12px;align-items:center;margin:0 0 16px}.webprop img{width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none}
+  .webprop b{display:block;font-size:15px;color:var(--paper);line-height:1.3}.webprop small{font-size:12.5px;color:var(--muted)}
+  .cita-perfil{font-size:12px;color:var(--muted);line-height:1.45;margin-top:3px}`;
+  document.head.appendChild(css); })();
 
 go('resumen');
 try{document.getElementById('passInput').focus();}catch(e){}

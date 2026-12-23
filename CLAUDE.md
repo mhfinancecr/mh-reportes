@@ -46,6 +46,17 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - `ccCheck`: si otro aparato tiene `edit` mayor y `h` distinto, ofrece «Traer» (pasa por `importJSON`). «Ahora no» se recuerda en `mh_cc_skip_g`.
 - `MHB.commit` vuelve a armar el commit si la referencia cambió mientras tanto (para no borrar el respaldo de la otra app).
 
+## Solicitudes de la página web (desde 2026.12.23-a)
+- Botón «Pegar solicitud de la web» en Pipeline y Citas (`webOpen` → `webParse` → `webFind` → `webCard` → `webSave`). Lee el mensaje de «Solicitar visita»; el formato está en el CLAUDE.md de mh-portadas y no se cambia en un solo lado.
+- El texto viene de internet: todo pasa por `webClean` (quita `< > " \` y comillas invertidas) antes de guardarse, porque varias pantallas pintan propiedad y cliente sin escapar. No saltárselo.
+- La propiedad se reconoce por los últimos 4 números del slug = últimos 4 del id de Portadas (`pt.id`). Si el negocio ya existe no se duplica: solo se crea la cita con `lid`. Si no existe, `ptNewItem` + `SET.pt.seen`, con `fuente:'web'` y el perfil en `detalle`.
+- Cita nueva: estado `porconfirmar` (vivo, amarillo), `origen:'web'`, `perfil` (notas del cliente; **no** sale en reportes al propietario) y `web:{slug}`. `saveCita` conserva `perfil` y `web`.
+- Marketing: recuadro «Página web» (`webStats`) aparte; el embudo sigue contando solo Redes.
+
+## Atajo «MH → Calendario» (desde 2026.12.23-a)
+- `addCitaToCalendar` y `addRentToCalendar` están envueltos: con `SET.calModo==='atajo'` abren `shortcuts://run-shortcut` con texto JSON `{v:1,eventos:[{titulo,inicio,fin,lugar,notas}]}` (fechas ISO con zona). Con `'ics'` usan el archivo de siempre; sin definir, preguntan una vez.
+- El atajo recorre `eventos` y crea cada uno con aviso 1 hora antes. No cambiar los nombres del JSON ni `CAL_ATAJO` sin cambiar el atajo. `CAL_URL` = enlace para instalarlo (vacío = se oculta el botón).
+
 ## Cómo trabajar
 - Partir siempre del `index.html` que está en GitHub (main). No usar copias guardadas en otros chats.
 - Probar en navegador antes de publicar (ninguna consola con errores; la app tiene pantalla de contraseña).
