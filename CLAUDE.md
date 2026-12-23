@@ -74,6 +74,10 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - WhatsApp no deja adjuntar desde una página: en Mac se guarda el PDF y se abre el chat; en iPhone/iPad son dos botones (mensaje y compartir el PDF).
 - `repDueno` busca al propietario en el negocio (`own`), el contrato (`ownName/ownTel`) o la venta (`partes.vend`), y guarda ahí lo que se corrija.
 
+## Fichas sin consultas (desde 2026.12.23-h)
+- `sincLee` lee una vez al día `propiedades.json` (público, de mh-fichas; solo lectura) y guarda la primera fecha de publicación en `SET.fichas={at,m:{slug:fecha}}`. `sincNeg` une ficha y negocio por los últimos 4 números (slug = `pt.id`).
+- `sincLista` + wrapper de `pendItems`: aviso a los `SINC_DIAS` (30) sin citas desde la publicación o desde la última cita.
+
 ## Cómo trabajar
 - Partir siempre del `index.html` que está en GitHub (main). No usar copias guardadas en otros chats.
 - Probar en navegador antes de publicar (ninguna consola con errores; la app tiene pantalla de contraseña).

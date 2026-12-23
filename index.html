@@ -5872,7 +5872,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.23-g';
+const APP_VER='2026.12.23-h';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -6826,6 +6826,7 @@ function renderManual(){
       <li><b>Meta del año a la fecha (YTD):</b> barra con lo cobrado vs. la meta proporcional a los meses transcurridos, comisiones <b>por cobrar</b>, <b>qué te falta este mes</b> (monto y cuántos cierres más a tu ticket promedio) y tu <b>racha</b> de meses seguidos cumpliendo la meta mensual.</li>
       <li><b>Citas de hoy</b> · <b>Seguimientos pendientes</b> · <b>Contratos en ventana de aviso</b> (3 meses legales) · <b>Aniversario de contrato</b> (alquileres en colones que cumplen año este mes, con la cuota nueva ya calculada por IPC) · <b>Probable cierre este mes</b> (prob ≥75%).</li>
       <li><b>Pendientes:</b> una bandeja que junta lo que hay que resolver y que vive en otras pantallas: respaldo atrasado, entregas de apartamento de esta semana, comisiones por cobrar, citas que ya pasaron sin anotar el resultado, avisos de «Revisar portafolio», repartos sin registrar en tus saldos (si ya usás Saldos) y expedientes de cumplimiento incompletos. Se ordena en <b>Urgente</b>, <b>Esta semana</b> y <b>Cuando puedas</b>; cada uno trae su botón para resolverlo, <b>Posponer</b> (una semana) u <b>Ocultar</b>. La pestaña Hoy muestra un globito con los urgentes y los de esta semana. Si no queda nada, dice «Todo al día».</li>
+      <li><b>Ficha sin consultas</b> (dentro de Pendientes): avisa cuando una propiedad lleva <b>30 días publicada en tu página web sin solicitudes ni citas</b>. Si ya tuvo alguna, los 30 días cuentan desde la última. La fecha de publicación la lee la app una vez al día de www.mhfinancecr.com; volver a publicar la ficha no reinicia la cuenta. Solo cuenta lo que esté anotado en Citas (incluidas las que pegás desde la web), así que registrá las consultas que terminan en cita. Aplica a las propiedades del pipeline vinculadas con MH Portadas.</li>
       <li><b>Se están enfriando:</b> los negocios activos del pipeline con <b>5 días o más sin movimiento</b>, del más frío al más reciente. Cuenta como movimiento: guardar la ficha del negocio, guardar una de sus citas, una visita hecha, un cambio de precio o tocar <b>✓ Ya le di seguimiento</b>. Si tiene una cita futura no aparece. Cada uno trae un <b>mensaje sugerido</b> para el contacto: el cliente de la cita más reciente que sigue viva; si no hay cliente, el colega del negocio o el propietario. Lo podés ver, <b>copiar</b> o abrir directo en <b>WhatsApp</b>. Copiar o abrir WhatsApp no lo quita de la lista: tocá «Ya le di seguimiento» cuando lo hayás enviado. No incluye los negocios vencidos (más de 3 meses) ni los que ya están cerrados en MH Portadas.</li>
       <li><b>Avisos arriba de Hoy:</b> si la llave de GitHub vence en 30 días o menos o ya no sirve, o si el respaldo en la nube falló o lleva más de 3 días sin hacerse, aparece un aviso amarillo (⚠️) o rojo (⛔) arriba de todo, con qué hacer (12.1).</li>
       <li><b>Cambios de otro aparato:</b> al abrir la app, si otro aparato (por ejemplo la Mac) tiene cambios más nuevos, te ofrece traerlos (12.1).</li>
@@ -10375,6 +10376,29 @@ const _repAlqBtns=alqCardBtns;
 alqCardBtns=function(m){ const h=_repAlqBtns(m), prop=(m.propiedad||'').trim(); return prop&&repTipos(prop).length?h.replace('<div class="cardmenu"',()=>repBtnHTML(prop,'fichabtn').replace(' al propietario','')+'<div class="cardmenu"'):h; };
 const _repPropFicha=propFicha;
 propFicha=function(name){ _repPropFicha(name); name=(name||'').trim(); const s=document.getElementById('propSheet'); if(!name||!s||!repTipos(name).length) return; const L=s.querySelectorAll('button.ghostbtn'), u=L[L.length-1]; if(u) u.insertAdjacentHTML('beforebegin',repBtnHTML(name,'ghostbtn','width:100%;margin-top:10px')); };
+
+/* ===================== Fichas sin consultas (Pendientes de Hoy) =====================
+   Lee el índice público de la página (propiedades.json), una vez al día, para saber desde cuándo está publicada cada ficha «Con mis datos».
+   SET.fichas={at, m:{slug:'AAAA-MM-DD'}}: la primera fecha vista se conserva aunque la ficha se vuelva a publicar; si se retira de la página, se borra.
+   Avisa cuando pasan 30 días sin solicitudes ni citas, contados desde la publicación o desde la última que hubo. */
+const SINC_DIAS=30, SINC_URL=['https://www.mhfinancecr.com/propiedades.json','https://raw.githubusercontent.com/mhfinancecr/mh-fichas/main/propiedades.json'];
+let _sincT=0;
+function sincLee(){ const F=SET.fichas; if((F&&F.at===todayISO())||Date.now()-_sincT<600000) return Promise.resolve(false); _sincT=Date.now();
+  const get=u=>fetch(u+'?t='+Date.now(),{cache:'no-store'}).then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); });
+  return get(SINC_URL[0]).catch(()=>get(SINC_URL[1])).then(d=>{ if(!d||!Array.isArray(d.items)||!d.items.length) return false; const v=(SET.fichas&&SET.fichas.m)||{}, m={};
+    d.items.forEach(x=>{ const s=String(x.slug||''), f=String(x.actualizado||''); if(!/^[a-z0-9-]+$/.test(s)||/-c$/.test(s)) return; const g=/^\d{4}-\d{2}-\d{2}$/.test(f)&&f<=todayISO()?f:todayISO(); m[s]=v[s]&&v[s]<g?v[s]:g; });
+    SET.fichas={at:todayISO(),m}; persist(); return true; }).catch(()=>false); }
+function sincNeg(slug){ const s=(slug.match(/-(\d{4})$/)||[])[1]; if(!s) return null; const L=PIPE.filter(p=>p.pt&&String(p.pt.id).slice(-4)===s); if(L.length<2) return L[0]||null;
+  const w=slug.split('-'); return L.map(p=>({p,n:ptWords(p.propiedad).filter(x=>w.indexOf(x)>=0).length})).sort((a,b)=>b.n-a.n)[0].p; }
+function sincLista(){ const F=(SET.fichas&&SET.fichas.m)||{}, hoy=todayISO();
+  return Object.keys(F).map(slug=>{ const p=sincNeg(slug); if(!p||p.ptCerrar) return null; const u=frioCitas(p).flatMap(c=>[c.ingreso||'',c.fecha||'']).filter(f=>f&&f>=F[slug]).sort().pop()||'', b=u||F[slug];
+    return {p,slug,pub:F[slug],u,b,d:Math.round((new Date(hoy+'T12:00:00')-new Date(b+'T12:00:00'))/864e5)}; }).filter(x=>x&&x.d>=SINC_DIAS).sort((a,b)=>b.d-a.d); }
+const _sincPend=pendItems;
+pendItems=function(){ const L=_sincPend(), P=pendCfg(), N=sincLista().map(x=>({key:'sinc:'+x.slug+':'+x.b,pr:1,ico:'⚐',tit:'Ficha sin consultas: '+ptE(x.p.propiedad||x.p.concepto),
+      sub:(x.u?'Lleva '+x.d+' días sin solicitudes ni citas nuevas (la última, el '+fmtFecha(x.u)+')':'Lleva '+x.d+' días publicada sin solicitudes ni citas')+'. Revisá el precio y las fotos, o volvé a compartirla',btn:'Abrir',act:'openPipe('+x.p.id+')'}))
+    .filter(x=>!P.ign[x.key]&&!(P.snooze[x.key]&&P.snooze[x.key]>todayISO())); return N.length?L.concat(N).sort((a,b)=>a.pr-b.pr):L; };
+function sincAuto(){ if(document.visibilityState!=='visible') return; sincLee().then(ok=>{ if(!ok) return; try{ pendBadge(); if(CURRENT==='hoy'&&!document.querySelector('.overlay.open')) render(); }catch(e){} }); }
+setTimeout(sincAuto,3500); document.addEventListener('visibilitychange',()=>setTimeout(sincAuto,2500));
 
 go('resumen');
 try{document.getElementById('passInput').focus();}catch(e){}
