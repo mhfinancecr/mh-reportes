@@ -109,3 +109,4 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - Cada función nueva o cambiada se documenta en el Manual de uso dentro de la app (`renderManual`); la conexión con MH Portadas está en la sección 6.1 el respaldo automático en la nube en la 12.1 y la seguridad del aparato (cifrado, Face ID, bloqueo) en la 12.2.
 - Publicar directo en `main` con un mensaje de commit claro en español; GitHub Pages actualiza en 1–2 minutos.
 - El usuario escribe en español de Costa Rica (voseo) y no es programador: explicar en palabras simples.
+- `webParse` devuelve null con «Busco algo parecido» y «Búsqueda de propiedad» (mensajes de la página que esta app todavía no lee; desde 2026.12.24-a).
