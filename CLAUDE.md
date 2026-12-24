@@ -91,6 +91,10 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - Los encargos nacen solo de una acción de Mario. Las diferencias viejas salen en Pendientes (`ordElige`). No cambiar el formato sin actualizar MH Portadas (`ordLee`).
 - `propCopia` copia `MHPROP{v:1,op,n,tipo,l,p,m}` para «Pegar de MH Gestión» en Portadas (sin datos del dueño).
 
+## Colocadas: cierres anteriores en la página (desde 2026.12.23-l)
+- Más → Colocadas (`renderColocadas`, `coAbre`, `coEnvia`): sube a mh-respaldos `colocar/<clave>.dat` (cifrado con `MHB.enc` y `SET.pt.key`): `{v:1,k,op,tipo,zona,fecha,foto(b64 jpg)}` o `{v:1,k,quitar:true}`. MH Portadas lo publica (`coloPide`) y borra el encargo. No cambiar el formato en un solo lado.
+- En el cierre: `m.colo={k,tipo,zona,foto,ok,env,quit}` (`saveMov` lo conserva). `coLee` lee `colocadas.json` (público) para saber cuáles ya salieron. Nunca mandar nombre de la propiedad, clientes ni montos.
+
 ## Cómo trabajar
 - Partir siempre del `index.html` que está en GitHub (main). No usar copias guardadas en otros chats.
 - Probar en navegador antes de publicar (ninguna consola con errores; la app tiene pantalla de contraseña).
