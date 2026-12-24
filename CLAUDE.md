@@ -98,6 +98,9 @@ Bloque al final del script principal, antes de `go('resumen')`:
 ## Revisar portafolio: día de pago (desde 2026.12.23-m)
 - `rentAudit` (punto 6) revisa `alquiler.pago` de los contratos vigentes o en aviso, propios y administrados (los mismos de Cobros del mes): sin día (`pago`), distinto del día de `inicio` (`pago`) o día 1 (`pagochk`, para confirmar). «Está bien» (`pagoOk`) guarda `SET.pagoOk[id]=día`; si el día cambia, se vuelve a revisar.
 
+## De quién es la propiedad (desde 2026.12.23-o)
+- `crrLee` (dentro de `ptSync`) lee de mh-respaldos `corredores/portadas-<aparato>.dat` = `{v:1,o:{idPortadas:{co,cr,u}}}` (cifrado con `MHB.enc`) y pone `coloc` y `corredor` en el negocio vinculado, una vez por cambio (`p.coU`, que `savePipe` conserva). `crrNombre` usa la forma en que el corredor ya está escrito aquí. `crrSube` deja `corredores/gestion-<aparato>.dat` = `{v:1,n,p}`. No cambiar el formato sin actualizar MH Portadas.
+
 ## Cómo trabajar
 - Partir siempre del `index.html` que está en GitHub (main). No usar copias guardadas en otros chats.
 - Probar en navegador antes de publicar (ninguna consola con errores; la app tiene pantalla de contraseña).
