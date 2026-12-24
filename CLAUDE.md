@@ -95,6 +95,9 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - Más → Colocadas (`renderColocadas`, `coAbre`, `coEnvia`): sube a mh-respaldos `colocar/<clave>.dat` (cifrado con `MHB.enc` y `SET.pt.key`): `{v:1,k,op,tipo,zona,fecha,foto(b64 jpg)}` o `{v:1,k,quitar:true}`. MH Portadas lo publica (`coloPide`) y borra el encargo. No cambiar el formato en un solo lado.
 - En el cierre: `m.colo={k,tipo,zona,foto,ok,env,quit}` (`saveMov` lo conserva). `coLee` lee `colocadas.json` (público) para saber cuáles ya salieron. Nunca mandar nombre de la propiedad, clientes ni montos.
 
+## Revisar portafolio: día de pago (desde 2026.12.23-m)
+- `rentAudit` (punto 6) revisa `alquiler.pago` de los contratos vigentes o en aviso, propios y administrados (los mismos de Cobros del mes): sin día (`pago`), distinto del día de `inicio` (`pago`) o día 1 (`pagochk`, para confirmar). «Está bien» (`pagoOk`) guarda `SET.pagoOk[id]=día`; si el día cambia, se vuelve a revisar.
+
 ## Cómo trabajar
 - Partir siempre del `index.html` que está en GitHub (main). No usar copias guardadas en otros chats.
 - Probar en navegador antes de publicar (ninguna consola con errores; la app tiene pantalla de contraseña).

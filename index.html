@@ -1374,6 +1374,10 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
   .raudchip.cancel{background:rgba(184,81,56,.12);color:#B85138}
   .raudchip.pipe{background:rgba(185,138,47,.16);color:#8A6420}
   .raudchip.nombre,.raudchip.doble{background:rgba(28,61,96,.1);color:var(--tint)}
+  .raudchip.pago{background:rgba(184,81,56,.12);color:#B85138}
+  .raudchip.pagochk{background:rgba(185,138,47,.16);color:#8A6420}
+  .raudbtns{display:flex;gap:6px;flex:0 0 auto;flex-wrap:wrap}
+  .raudrow .raudbtns button.sec{background:var(--tint-soft,rgba(28,61,96,.10));color:var(--tint)}
   .raudrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--sep)}
   .raudrow b{display:block;font-size:15px;font-weight:600;margin-top:4px}
   .raudrow small{display:block;font-size:12.5px;color:var(--lbl2);margin-top:2px;line-height:1.45}
@@ -5872,7 +5876,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.23-l';
+const APP_VER='2026.12.23-m';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -6030,8 +6034,19 @@ function rentAudit(){
     if(last&&est(last)!=='cancelado'){ out.push({t:'pipe',ord:2,tit:(p.propiedad||'').trim(),txt:'Está en el pipeline pero ya tiene un contrato vigente. Si es la misma colocación, sacala del pipeline.',btn:`<button onclick="openPipe(${p.id})">Abrir en pipeline</button>`}); return; }
     if((+p.prob||0)>=100) out.push({t:'pipe',ord:2,tit:(p.propiedad||'').trim(),txt:'En el pipeline al 100% desde '+(p.creado?fmtFecha(String(p.creado).slice(0,10)):'hace tiempo')+' y sin contrato'+(last?' nuevo (el último está cancelado)':'')+'. Si ya la alquilaste, cerrala desde el pipeline como comisión cobrada.',btn:`<button onclick="openPipe(${p.id})">Cerrar en pipeline</button>`});
   });
+  // 6) día de pago: vacío, distinto del día de inicio, o día 1 por confirmar (contratos del control de cobros)
+  const ok=(SET.pagoOk=SET.pagoOk||{}), dia=v=>{ let x=String(v||''); if(x.indexOf('-')>=0) x=x.split('-')[2]||''; const d=parseInt(x,10); return d>=1&&d<=31?d:0; };
+  rentList().forEach(m=>{ const a=m.alquiler||{}; if(m.tipo!=='ingreso'||m.coloc==='colega'||!(a.estado==='vigente'||a.estado==='aviso')||!propAdmin(m.propiedad)) return;
+    const d=dia(a.pago), di=dia(a.inicio), tit=(m.propiedad||'').trim()||'Sin nombre', abre=`<button onclick="openForm(${m.id})">Abrir contrato</button>`, dos=`<span class="raudbtns">${abre}<button class="sec" onclick="pagoOk(${m.id})">Está bien</button></span>`;
+    if(!d){ out.push({t:'pago',ord:6,tit,txt:'Sin día de pago anotado: en Cobros del mes sale sin fecha y sin aviso de atraso.'+(di?' El contrato empezó el día '+di+' ('+fmtFecha(a.inicio)+'); si se paga ese día, ponelo en «Día de pago del alquiler».':' Tampoco tiene fecha de inicio: revisá el contrato.'),btn:abre}); return; }
+    if(ok[m.id]===d) return;
+    if(di&&d!==di) out.push({t:'pago',ord:6,tit,txt:'Dice día de pago '+d+', pero el contrato empezó el día '+di+' ('+fmtFecha(a.inicio)+'). Revisá cuál dice el contrato. Si el '+d+' es correcto, tocá «Está bien».',btn:dos});
+    else if(d===1) out.push({t:'pagochk',ord:7,tit,txt:'Dice día de pago 1'+(di?', igual que el inicio ('+fmtFecha(a.inicio)+')':'')+'. Confirmá con el contrato que se paga el 1; si es así, tocá «Está bien».',btn:dos});
+  });
   return out.sort((a,b)=>a.ord-b.ord||a.tit.localeCompare(b.tit,'es'));
 }
+function pagoOk(id){ const m=DATA.find(x=>x.id===id); if(!m||!m.alquiler) return; let x=String(m.alquiler.pago||''); if(x.indexOf('-')>=0) x=x.split('-')[2]||''; const d=parseInt(x,10); if(!d) return;
+  (SET.pagoOk=SET.pagoOk||{})[id]=d; persist(); toast('✓ Día de pago confirmado'); renderAlquileres(); }
 function rentUnify(oldsEnc,newEnc){
   const olds=JSON.parse(decodeURIComponent(oldsEnc)), nn=decodeURIComponent(newEnc);
   if(!confirm('¿Renombrar «'+olds.join('», «')+'» como «'+nn+'» en contratos, movimientos, pipeline y citas?')) return;
@@ -6041,7 +6056,7 @@ function rentUnify(oldsEnc,newEnc){
 function toggleRentAudit(){ RENTAUD=!RENTAUD; renderAlquileres(); }
 function rentAuditHTML(){
   const A=rentAudit(); if(!A.length) return '';
-  const lbl={cancel:'Cancelada sin entrega',pipe:'Pipeline sin cerrar',nombre:'Nombre duplicado',doble:'Dos contratos activos',sin:'Sin estado ni fechas'};
+  const lbl={cancel:'Cancelada sin entrega',pipe:'Pipeline sin cerrar',nombre:'Nombre duplicado',doble:'Dos contratos activos',sin:'Sin estado ni fechas',pago:'Día de pago',pagochk:'Confirmar día de pago'};
   const cnt={}; A.forEach(x=>cnt[x.t]=(cnt[x.t]||0)+1);
   return `<div class="section raud">
     <h3 onclick="toggleRentAudit()" style="cursor:pointer">Revisar portafolio <span class="small">${A.length} ${A.length===1?'aviso':'avisos'} · ${RENTAUD?'ocultar':'ver'}</span></h3>
@@ -6865,7 +6880,7 @@ function renderManual(){
       <li><b>Estado del contrato:</b> <span class="mok">Vigente</span> · <b style="color:#B5651D">En aviso de salida</b> (el inquilino avisó la salida — ponés la <b>fecha de entrega</b>; sigue contando como activo y sale del semáforo de vencimientos) · <span class="mno">Cancelado</span>. Un recuadro <b>En aviso</b> en la cejilla cuenta y filtra esos contratos.</li>
       <li><b>¿La administrás?</b> Cada propiedad tiene uno de tres estados, que se cambia en el contrato (campo «¿Administrás esta propiedad?») o con el botón de cada fila en la lista de propiedades (cada toque pasa al siguiente): <b>La administro</b> (por defecto: cuenta en tu Portafolio propio, en el semáforo de vencimientos, en «por vencer» y en «Revisar portafolio», y al cancelarse el contrato la app te pregunta si la devuelve al pipeline); <b>Solo vencimientos</b> (no la administrás, como las de J&amp;R, pero su contrato sigue en el semáforo y en «por vencer»; no cuenta en el portafolio ni vuelve al pipeline); <b>No la administro</b> (sin seguimiento: fuera del portafolio, del semáforo, de los avisos y del pipeline). Las colocadas por un colega en su portafolio nunca entran al semáforo. Las dos últimas se ven en <b>No administradas por vos</b>.</li>
 
-      <li><b>Revisar portafolio:</b> debajo de Portafolio propio, la app cruza contratos vigentes, cancelados y sin estado con el pipeline y te avisa lo que probablemente está mal cargado: <b>canceladas sin fecha de entrega</b> colocadas hace menos de un año, <b>alquileres al 100% en el pipeline sin cerrar</b>, <b>el mismo inmueble con nombres distintos</b>, <b>dos contratos activos</b> de la misma propiedad y <b>contratos sin estado ni fechas</b>. Cada aviso trae un botón para abrir el contrato o la ficha del pipeline. <b>Unificar nombre</b> renombra el inmueble en contratos, movimientos, pipeline y citas, y te pide confirmación antes. La app no cambia nada por su cuenta.</li>
+      <li><b>Revisar portafolio:</b> debajo de Portafolio propio, la app cruza contratos vigentes, cancelados y sin estado con el pipeline y te avisa lo que probablemente está mal cargado: <b>canceladas sin fecha de entrega</b> colocadas hace menos de un año, <b>alquileres al 100% en el pipeline sin cerrar</b>, <b>el mismo inmueble con nombres distintos</b>, <b>dos contratos activos</b> de la misma propiedad y <b>contratos sin estado ni fechas</b>. También revisa el <b>día de pago</b> de los contratos que salen en Cobros del mes: los que <b>no lo tienen anotado</b>, los que tienen un <b>día distinto al de inicio</b> y los que dicen <b>día 1</b> (para que confirmés que es así). Corregilo en el contrato («Día de pago del alquiler») y el aviso desaparece; si el día es correcto aunque no coincida, tocá <b>Está bien</b>. Cada aviso trae un botón para abrir el contrato o la ficha del pipeline. <b>Unificar nombre</b> renombra el inmueble en contratos, movimientos, pipeline y citas, y te pide confirmación antes. La app no cambia nada por su cuenta.</li>
       <li><b>Nombres tolerantes:</b> en toda la app (fichas de propiedad, reportes de gestión y desempeño, citas, pipeline, gastos ligados a un cierre) «Condominio Fuentes del Sol 88» y «Fuentes del Sol 88», o «Malaga 51D» y «Malaga D51», se tratan como el mismo inmueble: no distingue mayúsculas, tildes, signos ni palabras como Condominio, Residencial, Torre o Apto. El embudo de marketing mantiene sus propios nombres.</li>
       <li><b>Recuadros como filtros:</b> todos los recuadros de Alquileres se pueden tocar. <b>Propiedades</b>, <b>Alquileres vigentes</b> y <b>Desocupadas</b> (Portafolio propio) muestran la lista de esas propiedades con su estado, moneda e inquilino o fecha del último contrato; tocá una para abrir su contrato o su ficha del pipeline. <b>Vigentes</b>, <b>En aviso</b> y <b>Cancelados</b> filtran las tarjetas de contratos; <b>Contratos</b> o <b>✕ Ver todos</b> quitan el filtro. Volvé a tocar el mismo recuadro para quitarlo.</li>
       <li><b>Recibí el apartamento:</b> en un contrato «En aviso» tocás <b>✓ Recibí el apartamento</b> (antes o después de la fecha) → el contrato pasa a <b>Cancelado</b> y la propiedad <b>vuelve sola al Pipeline</b> para volver a gestionarla, heredando corredor, colocación y precio. El historial se conserva. Si el dueño no te da la correduría de nuevo, la <b>borrás del Pipeline</b>.</li>
