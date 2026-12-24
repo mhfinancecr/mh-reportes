@@ -5876,7 +5876,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.24-a';
+const APP_VER='2026.12.24-b';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -9927,16 +9927,17 @@ function webFecha(t){
 }
 function webParse(txt){
   txt=String(txt||'').replace(/\r/g,'').normalize('NFC'); if(/busco algo parecido|_b[uú]squeda de propiedad_|busco-(comprar|alquilar)\//i.test(txt)) return null; // todavía no se lee (ver CLAUDE.md de mh-portadas)
+  txt=txt.replace(/\*/g,''); // desde el 24 dic 2026 el mensaje de visita trae negritas
   const L=k=>{ const m=txt.match(new RegExp('^[^\\p{L}\\n]*'+k+':[ \\t]*(.*)$','mu')); return m?webClean(m[1]):''; };
   const pm=txt.match(/^[^\p{L}\n]*Propiedad:\s*«([^\n]*)»(?:[ \t]+en[ \t]+([^\n]+))?/mu), um=txt.match(/https?:\/\/(?:www\.)?(?:mhfinancecr\.com|mhfinancecr\.github\.io\/mh-fichas)\/([a-z0-9-]+)/i);
-  const o={titulo:pm?webClean(pm[1]):'',zona:pm?webClean(pm[2],90):'',slug:um?um[1].toLowerCase():'',nombre:L('Nombre'),personas:L('Personas'),mascotas:L('Mascotas'),ingresos:L('Ingresos'),ocup:L('Se dedica a'),pref:L('Preferencia'),tel:''};
+  const o={titulo:pm?webClean(pm[1]):'',zona:pm?webClean(pm[2],90):'',slug:um?um[1].toLowerCase():'',nombre:L('Nombre'),personas:L('Personas'),mascotas:L('Mascotas'),ingresos:L('Ingresos'),ocup:L('Se dedica a'),pref:L('Preferencia'),compra:L('Compra'),prima:L('Prima'),op:/esta propiedad para comprar/i.test(txt)?'venta':'alquiler',tel:''};
   if(!o.nombre||!(o.titulo||o.slug)) return null;
   const pre=txt.match(/^\[[^\]\n]+\]\s*([^:\n]+):/m); // al copiar varios mensajes, WhatsApp pone «[hora, fecha] +506 …:»
   if(pre&&/^[~\s\u202a-\u202e\u2066-\u2069]*\+?[\d\s()\-\u2010-\u2015\u00a0\u202a-\u202e\u2066-\u2069]{8,}$/.test(pre[1])) o.tel=webClean(pre[1].replace(/[\u2010-\u2015]/g,'-'),30);
   o.fecha=webFecha(o.pref); const h=(o.pref.split(',').pop()||'').trim().toLowerCase(); o.franja=/^(mañana|tarde|noche)$/.test(h)?h:'';
   return o;
 }
-function webPerfil(o){ return [['Personas',o.personas],['Mascotas',o.mascotas],['Ingresos',o.ingresos],['Se dedica a',o.ocup],['Pidió',o.pref]].filter(x=>x[1]).map(x=>x[0]+': '+x[1]).join('\n'); }
+function webPerfil(o){ return [['Personas',o.personas],['Mascotas',o.mascotas],['Ingresos',o.ingresos],['Se dedica a',o.ocup],['Compra',o.compra],['Prima',o.prima],['Pidió',o.pref]].filter(x=>x[1]).map(x=>x[0]+': '+x[1]).join('\n'); }
 /* ¿Qué propiedad es? El enlace termina en los últimos 4 números del id de MH Portadas. */
 let WEB=null;
 function webFind(o,items){
@@ -9948,7 +9949,7 @@ function webFind(o,items){
     const p=(it&&ps.find(x=>x.pt.id===it.id))||(ps.length>1?ps.find(x=>same(x.propiedad)):ps[0]); if(p) return {it,pipe:p,seguro:true};
     const s=it&&pt.seen[it.id]; const q=s&&s.pipe&&PIPE.find(x=>x.id===s.pipe); if(q) return {it,pipe:q,seguro:true};
   }
-  const cand=ptCands(it||{n:o.titulo,l:o.zona}).filter(p=>p.coloc!=='colega'&&/alquiler/i.test(p.concepto||''));
+  const cand=ptCands(it||{n:o.titulo,l:o.zona}).filter(p=>p.coloc!=='colega'&&/alquiler/i.test(p.concepto||'')===(o.op!=='venta'));
   return {it,pipe:cand[0]||null,seguro:false};
 }
 function webBtnHTML(){ return '<button class="addpipe webadd" onclick="webOpen()">🌐  Pegar solicitud de la web</button>'; }
@@ -10021,7 +10022,7 @@ function webSave(){
     // la sincronización pudo haberlo creado mientras revisabas la tarjeta
     if(ok) p=PIPE.find(x=>x.pt&&x.pt.id===it.id)||null;
     if(p) nuevo=false; else {
-      p=ptNewItem(it||{n:o.titulo||o.slug,l:o.zona,op:'alquiler'},false); p.propiedad=webClean(p.propiedad,200);
+      p=ptNewItem(it||{n:o.titulo||o.slug,l:o.zona,op:o.op||'alquiler'},false); p.propiedad=webClean(p.propiedad,200);
       if(ok){ cfg.seen[it.id]={c:it.c,e:it.e,p:it.p,pipe:p.id}; cfg.pend=cfg.pend.filter(x=>x.id!==it.id); } else { delete p.pt; delete p.nueva; }
       p.fuente='web'; p.detalle=webClean('Solicitud web · '+cli+(perf?' · '+perf.replace(/\n/g,' · '):''),600); PIPE.push(p);
     }

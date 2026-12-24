@@ -110,3 +110,4 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - Publicar directo en `main` con un mensaje de commit claro en español; GitHub Pages actualiza en 1–2 minutos.
 - El usuario escribe en español de Costa Rica (voseo) y no es programador: explicar en palabras simples.
 - `webParse` devuelve null con «Busco algo parecido» y «Búsqueda de propiedad» (mensajes de la página que esta app todavía no lee; desde 2026.12.24-a).
+- Desde 2026.12.24-b `webParse` lee el mensaje de visita nuevo (con negritas, también de compra: `op`, `compra`, `prima`) y el anterior. Formato en el CLAUDE.md de mh-portadas, «Solicitud de visita con portada».
