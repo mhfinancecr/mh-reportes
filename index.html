@@ -5876,7 +5876,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.23-s';
+const APP_VER='2026.12.23-t';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -9926,7 +9926,7 @@ function webFecha(t){
   return c.length?isoLocal(c[0]):'';
 }
 function webParse(txt){
-  txt=String(txt||'').replace(/\r/g,'').normalize('NFC');
+  txt=String(txt||'').replace(/\r/g,'').normalize('NFC'); if(/busco algo parecido/i.test(txt)) return null; // todavía no se lee (ver CLAUDE.md de mh-portadas)
   const L=k=>{ const m=txt.match(new RegExp('^[^\\p{L}\\n]*'+k+':[ \\t]*(.*)$','mu')); return m?webClean(m[1]):''; };
   const pm=txt.match(/^[^\p{L}\n]*Propiedad:\s*«([^\n]*)»(?:[ \t]+en[ \t]+([^\n]+))?/mu), um=txt.match(/https?:\/\/(?:www\.)?(?:mhfinancecr\.com|mhfinancecr\.github\.io\/mh-fichas)\/([a-z0-9-]+)/i);
   const o={titulo:pm?webClean(pm[1]):'',zona:pm?webClean(pm[2],90):'',slug:um?um[1].toLowerCase():'',nombre:L('Nombre'),personas:L('Personas'),mascotas:L('Mascotas'),ingresos:L('Ingresos'),ocup:L('Se dedica a'),pref:L('Preferencia'),tel:''};
