@@ -5876,7 +5876,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.23-o';
+const APP_VER='2026.12.23-p';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -6853,7 +6853,7 @@ function renderManual(){
     <ul class="mul">
       <li><b>Propiedad:</b> escribí <u>siempre el mismo nombre exacto</u> — liga el ingreso con sus gastos, la ficha y el historial.</li>
       <li><b>Monto:</b> la comisión <b>NETA</b> (sin IVA). En USD revisá el tipo de cambio.</li>
-      <li><b>Colocación:</b> <i>Propia · solo</i> · <i>Propia · 50/50</i> · <i>De colega</i>. En 50/50 y colega indicá el <b>corredor</b>.</li>
+      <li><b>Colocación:</b> <i>Propia · solo</i> · <i>Propia · 50/50</i> · <i>De colega</i>. En 50/50 y colega indicá el <b>corredor</b>. Si el negocio viene del pipeline vinculado con MH Portadas, la Colocación y el corredor ya llegan desde allá (6.1).</li>
       <li><b>Comisión al colega:</b> se precarga al 50% — editala si el acuerdo es otro. Al guardar crea el gasto solo.</li>
       <li><b>Referido (split a 3 vías o persona externa):</b> campo separado del corredor de arriba. <b>Tipo de referido</b> distingue: <i>Persona (no corredor)</i> — alguien externo que te trajo el cliente, comisión usual 10% — o <i>Corredor colega</i> — cuando un corredor solo refirió el negocio sin gestionarlo, en un split de 3 vías. Ejemplo: comisión total 100%, tuya 40% (Monto de arriba), corredor con el cliente 40% (Corredor + Comisión al colega), corredor referidor 20% (Tipo=Corredor colega + Referido/Comisión al referido). Los tres montos son independientes y editables.</li>
       <li><b>Corredor del cliente en Citas:</b> al agendar una cita con origen "Colega" o "Referido", aparece el campo <b>Corredor del cliente</b> — si esa cita gana el negocio (la elegís al cerrar en Pipeline), el nombre se hereda solo al corredor del cierre, sin volver a digitarlo.</li>
@@ -6916,7 +6916,11 @@ function renderManual(){
     <div class="mtip">«% de cierre» cuenta negocios; «Efectividad» pesa colones. Si cerrás chicos y perdés uno grande, el % puede ser alto y la efectividad baja.</div>
 
     <div class="mh2"><span>6.1</span> Conexión con MH Portadas (Pipeline)</div>
-    <p><b>De quién es la propiedad:</b> si en MH Portadas marcás <b>Propia · 50/50</b> o <b>De colega</b> y el corredor, el negocio vinculado toma aquí la misma Colocación y el mismo corredor, solo. Si después lo cambiás aquí, se respeta tu cambio. Si el negocio ya tenía comisión esperada, revisala: en «De colega» va solo tu parte.</p>
+    <p><b>De quién es la propiedad:</b> en MH Portadas marcás si la propiedad es <b>Propia</b>, <b>Propia · 50/50</b> o <b>De colega</b>, y con qué corredor. Cuando MH Gestión sincroniza con Portadas, el negocio vinculado del pipeline toma <b>solo</b> la misma <b>Colocación</b> y el mismo <b>Corredor</b>: no hay que escribirlo dos veces. La app te avisa con un mensaje corto, por ejemplo «MH Portadas: Casa Los Robles quedó 50/50 con Andrea Mora». Si el corredor ya estaba escrito aquí, usa ese mismo nombre para no duplicarlo, y la lista de corredores de MH Gestión también le llega a Portadas para que te los sugiera.</p>
+    <ul class="mul">
+      <li><b>Si lo cambiás aquí, se respeta:</b> lo que corrijás después en la ficha del negocio no se vuelve a pisar. Solo se actualiza otra vez si en Portadas lo cambiás de nuevo.</li>
+      <li><b>La comisión esperada no cambia sola:</b> si el negocio pasa a <b>De colega</b> (o a 50/50), revisá la comisión esperada, porque ahí va <b>solo tu parte</b>. Ejemplo: si tenías $4 000 como propia y ahora es 50/50 con un colega, poné $2 000. Si había comisión anotada, el aviso te lo recuerda («Revisá la comisión esperada»).</li>
+    </ul>
     <p><b>Más → Colocadas:</b> para mostrar en la página web cierres anteriores, de 2025 en adelante. Tocá un cierre, revisá foto, tipo y zona (la app los sugiere por el nombre) y agregalo. Cuando tengás varios, tocá <b>Enviar a la página</b> y abrí MH Portadas: los publica sola, en blanco y negro. Nunca pasan nombres, clientes ni montos. Para quitar uno, abrilo y tocá <b>Quitar de la página</b>. Los cierres nuevos con ficha web no hay que pasarlos: salen solos.</p>
     <p><b>Cerrar en cualquiera de las dos apps cierra en todas.</b> Si registrás el cierre o marcás perdido aquí un negocio vinculado, MH Portadas cambia el estado y retira la ficha de la página <b>sola, la próxima vez que la abrás</b> (si ya está abierta, en 5 minutos como máximo). Mientras tanto queda en Pendientes «Falta retirar de la página», con un botón para abrir Portadas. Necesita la llave de respaldo y la clave de MH Portadas en este aparato (Ajustes). Si un negocio ya no está en tu pipeline pero sigue publicado, sale en Pendientes <b>«Cerrada aquí, pero sigue publicada»</b>: tocá <b>Resolver</b> y elegí <b>Se alquiló o se vendió</b>, <b>Salió del portafolio</b> (en los dos casos se retira al abrir MH Portadas) o <b>Sigue disponible: dejarla publicada</b>. Si devolvés un cierre al pipeline, sale <b>«Volvió al pipeline, pero no está publicada»</b>: en MH Portadas ponela en Disponible y publicá la ficha otra vez; el aviso trae el botón para abrir Portadas. En los negocios de propietarios de la web, <b>⧉ Copiar para MH Portadas</b> copia nombre, zona, tipo y precio; en Portadas tocá <b>Pegar de MH Gestión</b>.</p>
     <p>MH Portadas publica en GitHub un archivo <b>cifrado</b> (sync.dat, repositorio mh-fichas) con el estado de cada propiedad. MH Gestión <b>solo lo lee</b> y actualiza el pipeline; no publica nada en internet. Sin la clave nadie puede leer ese archivo.</p>
