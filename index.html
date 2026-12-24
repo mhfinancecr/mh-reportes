@@ -5876,7 +5876,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.23-q';
+const APP_VER='2026.12.23-r';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -10636,6 +10636,11 @@ const _crrPtSync=ptSync;
 ptSync=function(m){ return _crrPtSync(m).then(x=>crrLee().then(()=>{ crrSube(); return x; })); };
 const _crrSaveP=savePipe;
 savePipe=function(){ const id=pEditId, ex=id?PIPE.find(x=>x.id===id):null, u=ex&&ex.coU; _crrSaveP(); if(u){ const n=PIPE.find(x=>x.id===id); if(n&&!n.coU){ n.coU=u; persist(); } } };
+
+/* «Condomino» → «Condominio» en lo ya guardado (nombres, citas, marketing). No toca enlaces de fichas («condomino-cerro…») */
+function nomBien(t){ return String(t).replace(/\bcondomino\b(?!-)/gi,m=>m===m.toUpperCase()?'CONDOMINIO':m.charAt(0)+'ondominio'); }
+function nomArregla(){ let n=0; const rec=o=>{ if(!o||typeof o!=='object') return; Object.keys(o).forEach(k=>{ const v=o[k]; if(typeof v==='string'){ if(v.length<5000){ const b=nomBien(v); if(b!==v){ o[k]=b; n++; } } } else rec(v); if(!Array.isArray(o)){ const kb=nomBien(k); if(kb!==k&&!(kb in o)){ o[kb]=o[k]; delete o[k]; n++; } } }); }; [DATA,PIPE,LOST,CITAS,MKT,SET.pt&&SET.pt.pend].forEach(rec); if(n) persist(); return n; }
+try{ nomArregla(); }catch(e){}
 
 go('resumen');
 try{document.getElementById('passInput').focus();}catch(e){}

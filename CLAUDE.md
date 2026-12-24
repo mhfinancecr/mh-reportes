@@ -101,6 +101,8 @@ Bloque al final del script principal, antes de `go('resumen')`:
 ## De quién es la propiedad (desde 2026.12.23-o)
 - `crrLee` (dentro de `ptSync`) lee de mh-respaldos `corredores/portadas-<aparato>.dat` = `{v:1,o:{idPortadas:{co,cr,u}}}` (cifrado con `MHB.enc`) y pone `coloc` y `corredor` en el negocio vinculado, una vez por cambio (`p.coU`, que `savePipe` conserva). `crrNombre` usa la forma en que el corredor ya está escrito aquí. `crrSube` deja `corredores/gestion-<aparato>.dat` = `{v:1,n,p}`. No cambiar el formato sin actualizar MH Portadas.
 
+- `nomArregla` (desde 2026.12.23-r): al abrir corrige «Condomino» → «Condominio» en lo guardado; MH Portadas hace lo mismo desde la 2.11.
+
 ## Cómo trabajar
 - Partir siempre del `index.html` que está en GitHub (main). No usar copias guardadas en otros chats.
 - Probar en navegador antes de publicar (ninguna consola con errores; la app tiene pantalla de contraseña).
