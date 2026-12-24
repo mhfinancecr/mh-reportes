@@ -109,5 +109,11 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - Cada función nueva o cambiada se documenta en el Manual de uso dentro de la app (`renderManual`); la conexión con MH Portadas está en la sección 6.1 el respaldo automático en la nube en la 12.1 y la seguridad del aparato (cifrado, Face ID, bloqueo) en la 12.2.
 - Publicar directo en `main` con un mensaje de commit claro en español; GitHub Pages actualiza en 1–2 minutos.
 - El usuario escribe en español de Costa Rica (voseo) y no es programador: explicar en palabras simples.
-- `webParse` devuelve null con «Busco algo parecido» y «Búsqueda de propiedad» (mensajes de la página que esta app todavía no lee; desde 2026.12.24-a).
+- `webParse` devuelve null con «Busco algo parecido» y «Búsqueda de propiedad» (desde 2026.12.24-c los lee `webParseBusca`).
 - Desde 2026.12.24-b `webParse` lee el mensaje de visita nuevo (con negritas, también de compra: `op`, `compra`, `prima`) y el anterior. Formato en el CLAUDE.md de mh-portadas, «Solicitud de visita con portada».
+
+## Clientes que buscan, Modo viaje y Estudios (desde 2026.12.24-c)
+- `SET.busca`, `SET.viaje` y `SET.estudios` (cifrados en el aparato y en el respaldo; `persist` los incluye en `dataSig`). Nunca poner datos de ejemplo reales en el código.
+- Negocio → Buscan: `webParseBusca` (formato en el CLAUDE.md de mh-portadas) → `bqForm` → `bqGuarda`. `bqCalza(b,p)` compara con `propiedades.json` (`bqLee`, cada 10 min); aviso en `pendItems` (clave `bq:`).
+- Más → Viaje: `vjItems` (entregas, citas, vencimientos hasta 30 días después, aumentos, cobros, comisiones), `vjAntes` (llaves), `vjTexto` (resumen para quien lo cubre; teléfonos solo si se pide).
+- Negocio → Estudios: `esCalc` (cuartiles 25–75 del precio por m²), `esHTML` → `repPDF` (la tabla usa `data-w` para los anchos). Texto impersonal; nunca avalúo bancario (decisión de Mario).
