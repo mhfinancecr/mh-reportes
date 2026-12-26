@@ -22,7 +22,7 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - `pipeRow`, `lostRow`, `savePipe`, `renderPipeline` y `renderAjustes` están envueltos (wrappers). `savePipe` conserva `pt` y `ptCerrar` al guardar.
 
 ## Respaldo automático en la nube (desde 2026.12.16-e)
-- `MHB` (misma librería que MH Portadas) + `gbBackup`/`gbRestore` (cuándo se sube lo decide `syRun`, ver «Sincronizar»), sección en Ajustes (wrapper de `renderAjustes`). Repositorio PRIVADO `mhfinancecr/mh-respaldos`, llave en localStorage `mh_bk_gh` (nunca en SET ni en el respaldo).
+- `MHB` (misma librería que MH Portadas) + `gbBackup`/`gbRestore` (cuándo se sube lo decide `syRun`, ver «Sincronizar»). Repositorio PRIVADO `mhfinancecr/mh-respaldos`, llave en localStorage `mh_bk_gh` (nunca en SET ni en el respaldo).
 - Cifra con la frase `SET.pt.key` (la misma de la conexión con Portadas). Archivo `gestion/<aparato>/AAAA-MM-DD.dat` con el mismo contenido que exportJSON. Restaurar pasa por `importJSON` (compara, pide confirmación y guarda copia para deshacer).
 - Commit sin padres con `force`; retención 7 días + primero de cada mes (6 meses) por aparato.
 
@@ -124,4 +124,5 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - Si un ajuste nuevo cambia solo (sin acción de Mario) o es gusto de cada aparato, agregarlo a `SY_FUERA`; si no, provoca preguntas falsas.
 - `applyBackup(o,modo)`: con `modo==='sy'` viene de sincronizar; sin modo (restaurar o deshacer a mano) esos datos pasan a ser lo último. `SY_PROPIO` no se pisa.
 - `ptSync` automático espera a `syReady`: primero se pone al día el aparato y después se lee MH Portadas. Formatos y llaves de Portadas, sin cambios.
-- Ajustes: las secciones de llaves y respaldos se mueven a `#syAdv` por el título de su `h3`; si se cambia un título, revisar `renderAjustes` de este bloque.
+- Ajustes (desde 2026.12.26-b): «Mis aparatos» tiene solo dos botones, Sincronizar y Guardar una copia (`exportJSON`). Todo lo demás va cerrado en `#syAdv` («Solo para emergencias»). Decisión de Mario: no agregar más botones de guardar, respaldar o sincronizar.
+- Las dos llaves se ponen en una sola hoja (`syFaltaHoja` → `syConecta`). Si la clave no abre ninguna copia de los otros aparatos, `syLee` da error y no se sube nada.
