@@ -2783,7 +2783,6 @@ function renderHoy(){
    ${hoyMetaHTML(mk)}
    ${pendientesHTML()}
    ${citasHoy.length?`<div class="hsec">Citas de hoy <span class="hcnt">${citasHoy.length}</span></div>`+citasHoy.map(c=>row('#C99A33',c.propiedad||'(Sin propiedad)',c.cliente||'',`<span class="htime">${c.hora||'—'}</span>`)).join(''):''}
-   ${segs.length?`<div class="hsec">Seguimientos pendientes <span class="hcnt">${segs.length}</span></div>`+segs.map(o=>row(sdot(CITA_COL[o.c.estado]),o.c.propiedad||'(Sin propiedad)',CITA_LBL[o.c.estado],`<span class="hchip y">${o.d} días</span>`)).join(''):''}
    ${avisos.length?`<div class="hsec warn">Contratos · ventana de aviso <span class="hcnt">${avisos.length}</span></div>`+avisos.map(o=>row('#C75A3C',o.m.propiedad||'(Sin propiedad)','Vence '+fmtFecha(o.m.alquiler.vencimiento),`<span class="hchip r">${o.d<0?'vencido':o.d+' días'}</span>`)).join(''):''}
    ${aniv.length?`<div class="hsec gold">Aniversario de contrato · aplicar IPC <span class="hcnt">${aniv.length}</span></div>`+aniv.map(o=>row('#B98A2F',o.m.propiedad||'(Sin propiedad)','Cuota '+fmtCRC(o.hit.from)+' → '+fmtCRC(o.hit.to)+(o.hit.pct!=null?' · IPC '+o.hit.pct+'%':' · falta cargar IPC'),`<span class="hchip y">${fmtFecha(o.hit.date)}</span>`)).join(''):''}
    ${cierres.length?`<div class="hsec gold">Probable cierre este mes <span class="hcnt">${cierres.length}</span></div>`+cierres.map(p=>row('#15805A',p.propiedad||p.concepto,(/alquiler/i.test(p.concepto)?'Alquiler':'Venta')+' · '+(p.prob??100)+'%',`<span style="color:var(--ingreso);font-weight:700">${fmtC(crc(p))}</span>`)).join(''):''}
@@ -5877,7 +5876,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.26-c';
+const APP_VER='2026.12.26-d';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -6836,10 +6835,10 @@ function renderManual(){
     <ul class="mul">
       <li><b>Cobrado · este mes</b> y <b>Esperado · próx. mes</b> (pipeline ponderado a 1 mes).</li>
       <li><b>Meta del año a la fecha (YTD):</b> barra con lo cobrado vs. la meta proporcional a los meses transcurridos, comisiones <b>por cobrar</b>, <b>qué te falta este mes</b> (monto y cuántos cierres más a tu ticket promedio) y tu <b>racha</b> de meses seguidos cumpliendo la meta mensual.</li>
-      <li><b>Citas de hoy</b> · <b>Seguimientos pendientes</b> · <b>Contratos en ventana de aviso</b> (3 meses legales) · <b>Aniversario de contrato</b> (alquileres en colones que cumplen año este mes, con la cuota nueva ya calculada por IPC) · <b>Probable cierre este mes</b> (prob ≥75%).</li>
-      <li><b>Pendientes:</b> una bandeja que junta lo que hay que resolver y que vive en otras pantallas: respaldo atrasado, entregas de apartamento de esta semana, comisiones por cobrar, citas que ya pasaron sin anotar el resultado, avisos de «Revisar portafolio», repartos sin registrar en tus saldos (si ya usás Saldos) y expedientes de cumplimiento incompletos. También, cuando corresponde: visitas de la página web <b>por confirmar</b>, <b>fichas sin consultas</b> (30 días), fechas de contratos sin enviar al Calendario y los avisos de MH Portadas: <b>«Falta retirar de la página»</b>, <b>«Cerrada aquí, pero sigue publicada»</b> y <b>«Volvió al pipeline, pero no está publicada»</b> (6.1). Se ordena en <b>Urgente</b>, <b>Esta semana</b> y <b>Cuando puedas</b>; cada uno trae su botón para resolverlo, <b>Posponer</b> (una semana) u <b>Ocultar</b>. La pestaña Hoy muestra un globito con los urgentes y los de esta semana. Si no queda nada, dice «Todo al día».</li>
+      <li><b>◷ Registrar visita</b> (botón grande debajo de los montos, 7.4) · <b>Citas de hoy</b> · <b>Contratos en ventana de aviso</b> (3 meses legales) · <b>Aniversario de contrato</b> (alquileres en colones que cumplen año este mes, con la cuota nueva ya calculada por IPC) · <b>Probable cierre este mes</b> (prob ≥75%).</li>
+      <li><b>Pendientes:</b> una bandeja que junta lo que hay que resolver y que vive en otras pantallas: respaldo atrasado, entregas de apartamento de esta semana, comisiones por cobrar, citas que ya pasaron sin anotar el resultado (el botón <b>Registrar visita</b> abre directo esa cita; también las de hoy cuya hora ya pasó), una línea <b>«Seguimiento: N para hoy»</b> que te lleva a la lista, avisos de «Revisar portafolio», repartos sin registrar en tus saldos (si ya usás Saldos) y expedientes de cumplimiento incompletos. También, cuando corresponde: visitas de la página web <b>por confirmar</b>, <b>fichas sin consultas</b> (30 días), fechas de contratos sin enviar al Calendario y los avisos de MH Portadas: <b>«Falta retirar de la página»</b>, <b>«Cerrada aquí, pero sigue publicada»</b> y <b>«Volvió al pipeline, pero no está publicada»</b> (6.1). Se ordena en <b>Urgente</b>, <b>Esta semana</b> y <b>Cuando puedas</b>; cada uno trae su botón para resolverlo, <b>Posponer</b> (una semana) u <b>Ocultar</b>. La pestaña Hoy muestra un globito con los urgentes y los de esta semana. Si no queda nada, dice «Todo al día».</li>
       <li><b>Ficha sin consultas</b> (dentro de Pendientes): avisa cuando una propiedad lleva <b>30 días publicada en tu página web sin solicitudes ni citas</b>. Si ya tuvo alguna, los 30 días cuentan desde la última. La fecha de publicación la lee la app una vez al día de www.mhfinancecr.com; volver a publicar la ficha no reinicia la cuenta. Solo cuenta lo que esté anotado en Citas (incluidas las que pegás desde la web), así que registrá las consultas que terminan en cita. Aplica a las propiedades del pipeline vinculadas con MH Portadas.</li>
-      <li><b>Se están enfriando:</b> los negocios activos del pipeline con <b>5 días o más sin movimiento</b>, del más frío al más reciente. Cuenta como movimiento: guardar la ficha del negocio, guardar una de sus citas, una visita hecha, un cambio de precio o tocar <b>✓ Ya le di seguimiento</b>. Si tiene una cita futura no aparece. Cada uno trae un <b>mensaje sugerido</b> para el contacto: el cliente de la cita más reciente que sigue viva; si no hay cliente, el colega del negocio o el propietario. Lo podés ver, <b>copiar</b> o abrir directo en <b>WhatsApp</b>. Copiar o abrir WhatsApp no lo quita de la lista: tocá «Ya le di seguimiento» cuando lo hayás enviado. No incluye los negocios vencidos (más de 3 meses) ni los que ya están cerrados en MH Portadas.</li>
+      <li><b>Seguimiento</b> (debajo de Pendientes): <b>una sola lista</b> con todo lo que hay que perseguir, y cada cliente o negocio sale una sola vez. Arriba, los <b>avisos de visitas</b> que tocan hoy (días 2, 7 y 30, ver 7.4), con el mensaje listo para WhatsApp. Después, las citas <b>en espera de respuesta</b> que no tienen avisos. Al final, los <b>negocios quietos</b>: los negocios activos del pipeline con <b>5 días o más sin movimiento</b>, del más frío al más reciente. Cuenta como movimiento: guardar la ficha del negocio, guardar una de sus citas, una visita hecha, un cambio de precio o tocar <b>✓ Ya le di seguimiento</b>. Si tiene una cita futura no aparece. Cada uno trae un <b>mensaje sugerido</b> para el contacto: el cliente de la cita más reciente que sigue viva; si no hay cliente, el colega del negocio o el propietario. Lo podés ver, <b>copiar</b> o abrir directo en <b>WhatsApp</b>. Copiar o abrir WhatsApp no lo quita de la lista: tocá «Ya le di seguimiento» cuando lo hayás enviado. No incluye los negocios vencidos (más de 3 meses) ni los que ya están cerrados en MH Portadas.</li>
       <li><b>Avisos arriba de Hoy:</b> si la llave de GitHub vence en 30 días o menos o ya no sirve, o si el respaldo en la nube falló o lleva más de 3 días sin hacerse, aparece un aviso amarillo (⚠️) o rojo (⛔) arriba de todo, con qué hacer (12.1).</li>
       <li><b>Cambios de otro aparato:</b> al abrir la app, si otro aparato (por ejemplo la Mac) tiene cambios más nuevos, te ofrece traerlos (12.1).</li>
       <li><b>Tus 3 prioridades:</b> las tres acciones más urgentes, armadas solas.</li>
@@ -6939,6 +6938,7 @@ function renderManual(){
     <p>Visitas de tu <b>portafolio propio</b>, dentro del grupo <b>Negocio</b>. No toca cifras reales.</p>
     <ul class="mul">
       <li><b>Crear:</b> desde el pipeline (“📅 Agendar cita”, queda ligada) o suelta con “＋ Nueva cita”.</li>
+      <li><b>◷ Registrar visita</b> (en Hoy y en Citas): la forma rápida de anotar cómo salió una visita, agendada o no (7.4).</li>
       <li><b>Semáforo:</b> <span class="mok">verde</span>=cerró · <b style="color:#9A6B1E">amarillo</b>=viva (agendada/por confirmar/en espera/por agendar) · <span class="mno">rojo</span>=no concretó.</li>
       <li><b>Motivo:</b> al marcar una cita en estado rojo (rechazo de perfil, cliente no continúa, etc.) se abre un campo para <b>anotar el motivo</b>; sale en la lista y en el reporte de gestión.</li>
       <li><b>Agendar al Calendario:</b> en citas vivas con fecha y hora, el botón “📅 Agregar al Calendario” abre el evento ya rellenado en tu Calendario de Apple (vos tocás “Añadir”), con recordatorio 1 día y 1 hora antes. Con el atajo de Apple <b>«MH → Calendario»</b> el evento se crea <b>directo</b>: la cita con aviso 1 hora antes, y otro evento corto el día antes para que lo recordés. En los contratos crea tres: 3 meses antes, 1 mes antes y el día que vence. Se elige en <b>Más → Ajustes → Calendario de Apple</b>, donde también está el botón <b>Probar</b>. Si la cita cambia o se cancela, corregí los eventos en el Calendario: la app no los modifica.</li>
@@ -6979,6 +6979,21 @@ function renderManual(){
       <li><b>Rango sugerido:</b> con 3 o más comparables, la app toma el precio por m² de la mitad del centro (deja fuera el cuarto más barato y el más caro) y lo multiplica por los metros de la propiedad. Es una referencia: podés escribir tu propio rango y un precio de salida.</li>
       <li><b>PDF para el propietario:</b> lleva la propiedad, la tabla de comparables, el rango y tus observaciones. Aclara que son precios publicados y que no es un avalúo. Se envía igual que los reportes, por WhatsApp.</li>
       <li><b>Duplicar</b> sirve para empezar otro estudio parecido sin volver a escribir los comparables.</li>
+    </ul>
+
+    <div class="mh2"><span>7.4</span> Registrar visita y seguimiento (Hoy o Citas → ◷ Registrar visita)</div>
+    <p>Para que <b>ninguna visita quede sin anotar y ningún interesado sin seguimiento</b>. Todo en una sola pantalla.</p>
+    <ul class="mul">
+      <li><b>Visita agendada:</b> tocá <b>Registrar visita</b>. Arriba salen las citas agendadas de hoy o de días pasados que no tienen resultado (la más vieja primero). Tocá la cita, el resultado y <b>Guardar</b>: <b>4 toques</b> (5 si no cerró y marcás un motivo). Desde Pendientes es uno menos.</li>
+      <li><b>Visita nueva</b> (no estaba agendada): escribí 2 o 3 letras de la propiedad y elegila de la lista, poné nombre y teléfono del cliente, alquiler o venta, y la fecha: <b>Hoy</b>, <b>Ayer</b> u <b>Otra fecha</b> (para recuperar visitas que no anotaste). Si la propiedad está en tu pipeline, la cita queda ligada a ese negocio.</li>
+      <li><b>Resultado</b>, con cuatro botones: <b>Cerró</b> (la cita queda en «Cerró negocio» y te ofrece <b>Cerrar en pipeline</b>; el ingreso se registra ahí, como siempre), <b>Le interesa</b> («en espera de respuesta»), <b>No cerró</b> («cliente no continúa») y <b>No llegó</b> («no se presentó»). Son los mismos estados de siempre, así que la efectividad, el embudo y los reportes cuentan igual.</li>
+      <li><b>Motivo</b> (solo con «No cerró»): Tamaño, Condominio, Zona, Precio, Ruido o construcción, Costo del agua o cuotas, Parqueo, Mascotas, Requisitos, No respondió u Otro. Podés marcar varios. Quedan en el campo «Motivo» de la cita y salen en el reporte de gestión, como antes. La <b>nota</b> (opcional) se agrega al resumen de la cita con la fecha; ese resumen sale en el reporte de gestión, igual que antes.</li>
+      <li><b>Darle seguimiento</b> (con «Le interesa» o «No cerró», viene marcado): crea avisos a los <b>2, 7 y 30 días</b> desde la fecha de la visita. Nunca sale más de uno a la vez: si recuperás una visita vieja, los avisos que ya pasaron se saltan, y si pasaron los 30 días te avisa una sola vez, hoy.</li>
+      <li><b>Cada aviso</b> sale en <b>Hoy → Seguimiento</b> (y una línea en Pendientes) con: <b>WhatsApp</b> (abre el chat con el mensaje escrito; vos lo revisás y lo enviás, nunca se envía solo), <b>Copiar mensaje</b>, <b>✓ Hecho</b> (pasa al siguiente aviso), <b>Posponer</b> (3 días), <b>Ya encontró</b> y <b>No seguir</b> (estos dos detienen los avisos; «Ya encontró» también lo pasa a cerrados en Buscan). Si el cliente no tiene teléfono, te avisa y te deja copiar el mensaje o agregar el teléfono.</li>
+      <li><b>El mensaje:</b> si el cliente está en Buscan con zona o presupuesto y hay una propiedad publicada que le calza y que no ha visitado ni le enviaste, le ofrece esa (nombre, zona, precio y enlace de la ficha). Si no, le pregunta si sigue buscando, con opciones 1, 2 y 3. Los dos van de «usted» y con tu firma; los textos se cambian en <b>Ajustes → Mensajes de seguimiento</b> (con [nombre], [propiedad], [zona], [precio] y [enlace]).</li>
+      <li><b>Reglas para no repetir:</b> un aviso por cliente (si le calza algo de Buscan, va dentro del mismo aviso y no sale otro «Calza con…»). El <b>teléfono</b> identifica al cliente: si ese teléfono cierra (otra cita en «Cerró», o un contrato o venta con ese teléfono), sus avisos se detienen solos.</li>
+      <li><b>Guardar en Buscan</b> (viene marcado): si ese teléfono ya está en Buscan, lo actualiza y anota la visita (no queda doble). Si es nuevo, lo crea y te abre la ficha para que completés lo que busca. Sin teléfono, si ya hay alguien con el mismo nombre, te pregunta si es la misma persona. Mientras no tenga zona ni presupuesto, no te sugiere propiedades.</li>
+      <li><b>Privacidad:</b> el teléfono, los avisos y los mensajes se quedan en tus aparatos y en el respaldo cifrado. El reporte al propietario sigue igual que antes (nombre del cliente, estado, motivo y resumen de cada cita).</li>
     </ul>
 
     <div class="mh2"><span>8.</span> Embudo de marketing (Negocio → Marketing)</div>
@@ -7712,6 +7727,7 @@ function renderCitas(){
       <div><h2 class="scr-title">Citas y visitas</h2><p class="scr-sub">Seguimiento comercial de tu portafolio propio · no afecta tus cifras reales</p></div>
     </div>
     <button class="addpipe" onclick="openCita()">＋  Nueva cita</button>
+    <button class="rvbig" style="margin:0 0 12px" onclick="rvOpen()">◷ Registrar visita</button>
     ${periodBarHTML()}
     <div class="citatop">
       <div class="cdonutwrap">${citaDonut(s.cierres,s.vivas,s.rojas)}<div class="cdleg"><span><i style="background:#15805A"></i>Cerró</span><span><i style="background:#C99A33"></i>Vivas</span><span><i style="background:#C75A3C"></i>No concretó</span></div></div>
@@ -7865,7 +7881,7 @@ function saveCita(){
     historial:citaHist.slice(),
     resumen:document.getElementById('citaResumen').value.trim(),
     motivo:(CITA_COL[document.getElementById('citaEstado').value]==='r')?document.getElementById('citaMotivo').value.trim():'' };
-  { const pf=document.getElementById('citaPerfil').value.trim(), ex=citaEditId?CITAS.find(x=>x.id===citaEditId):null; if(pf) rec.perfil=pf; if(ex&&ex.web) rec.web=ex.web; }
+  { const pf=document.getElementById('citaPerfil').value.trim(), ex=citaEditId?CITAS.find(x=>x.id===citaEditId):null; if(pf) rec.perfil=pf; if(ex&&ex.web) rec.web=ex.web; if(ex&&ex.vis) rec.vis=ex.vis; if(ex&&ex.sg) rec.sg=ex.sg; }
   if(citaEditId){ const i=CITAS.findIndex(x=>x.id===citaEditId); rec.motivo=rec.motivo||(CITAS[i]||{}).motivo||''; CITAS[i]=rec; } else CITAS.push(rec);
   persist();closeCita();render();toast('✓ Cita guardada');
 }
@@ -10906,6 +10922,181 @@ renderAjustes=function(){ _syAjustes(); const v=document.getElementById('view');
   const vw=document.getElementById('vwSec'); if(vw) d.appendChild(vw);
   const ses=sec.find(x=>/^Sesión/.test((x.querySelector('h3')||{}).textContent||'')); if(ses) ses.insertAdjacentElement('beforebegin',d); else v.appendChild(d);
   syPinta(); };
+
+
+/* ===================== Registrar visita y seguimiento (desde 2026.12.26-d) =====================
+   Cita: c.vis={r,mot,f} (resultado de la visita: cerro|interesa|nocerro|nollego) y c.sg={b,n,pos,fin,wa} (avisos a los 2, 7 y 30 días desde b).
+   Reglas: un aviso por cliente; nunca más de uno a la vez (los atrasados se saltan al crear); el teléfono (últimos 8 números) identifica al cliente.
+   Lo que se calcula al leer (no se guarda): avisos detenidos porque el cliente cerró. Textos en SET.sgTxt (la firma se agrega sola). */
+const SG_DIAS=[2,7,30], SG_POS=3;
+const SG_TXT={calza:'Hola, [nombre]. Me quedé pensando en lo que buscaba y tengo esta opción:\n\n*[propiedad]*\n[zona] · [precio]\n[enlace]\n\n¿Le gustaría verla?',
+  sigue:'Hola, [nombre]. ¿Sigue buscando o ya encontró? Con un número me ayuda:\n1. Sigo buscando\n2. Ya encontré\n3. Lo dejé para después'};
+const RV_MOT=['Tamaño','Condominio','Zona','Precio','Ruido o construcción','Costo del agua o cuotas','Parqueo','Mascotas','Requisitos','No respondió','Otro'];
+const RV_EST={cerro:'cerro',interesa:'espera',nocerro:'nocontinua',nollego:'noshow'};
+let RV=null;
+(function(){ const s=document.createElement('style'); s.textContent=`
+.rvbig{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:14px;padding:14px;margin:12px 0 4px;background:#1C3D60;color:#fff;font:700 15.5px inherit;font-family:inherit;cursor:pointer;box-shadow:0 2px 8px rgba(28,61,96,.25)}
+html[data-theme="dark"] .rvbig{background:#2B5A8A}
+.rvlist{display:flex;flex-direction:column;gap:8px;margin:6px 0 12px}
+.rvcita{display:flex;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:13px;padding:11px 12px;background:var(--surface);cursor:pointer;text-align:left;font-family:inherit;color:inherit;width:100%}
+.rvcita b{display:block;font-size:14px}.rvcita small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.rvcita .rvd{margin-left:auto;text-align:right;font-size:11.5px;color:var(--muted);white-space:nowrap}.rvcita .rvd em{display:block;font-style:normal;font-weight:800;color:#C75A3C}
+.rvlbl{font-size:11.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);margin:14px 0 7px}.rvlbl span{text-transform:none;letter-spacing:0;font-weight:600}
+.rvres{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rvres button{border:1.5px solid var(--line);background:var(--surface);border-radius:13px;padding:12px 6px;font:700 14.5px inherit;font-family:inherit;color:var(--lbl);cursor:pointer}
+.rvres button span{display:block;font-size:19px;margin-bottom:2px}
+.rvres .g.on{border-color:#15805A;background:rgba(21,128,90,.1);color:#15805A}.rvres .y.on{border-color:#C99A33;background:rgba(201,154,51,.15);color:#8A5F16}
+.rvres .r.on{border-color:#C75A3C;background:rgba(199,90,60,.1);color:#B04A2E}.rvres .n.on{border-color:#8E8E93;background:rgba(142,142,147,.14)}
+html[data-theme="dark"] .rvres .y.on{color:#E8C27A}
+.rvchips{display:flex;flex-wrap:wrap;gap:7px}
+.rvchips button{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 12px;font:600 13.5px inherit;font-family:inherit;color:var(--lbl2);cursor:pointer}
+.rvchips button.on{border-color:#C75A3C;background:rgba(199,90,60,.1);color:#B04A2E}.rvchips.p button.on{border-color:var(--tint);background:rgba(28,61,96,.08);color:var(--tint)}
+.rvsum{display:flex;gap:10px;align-items:center;padding:11px 12px;border-radius:13px;background:var(--fillg);margin:4px 0 2px}
+.rvsum b{display:block;font-size:14px}.rvsum small{display:block;font-size:12px;color:var(--muted)}.rvsum button{margin-left:auto;border:0;background:none;font:700 12.5px inherit;font-family:inherit;color:var(--tint);cursor:pointer}
+.rvopt{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border:1px solid var(--line);border-radius:12px;margin-top:8px;font-size:13px;line-height:1.4;cursor:pointer}
+.rvopt input{width:20px;height:20px;margin:1px 0 0;flex:0 0 auto;accent-color:#15805A}
+.rvopt b{display:block;font-size:13.5px}.rvopt small{color:var(--muted);font-size:12px}
+.rvdate{display:flex;gap:7px}
+.rvdate button{flex:1;border:1.5px solid var(--line);background:var(--surface);border-radius:11px;padding:10px 4px;font:700 13.5px inherit;font-family:inherit;color:var(--lbl2);cursor:pointer}
+.rvdate button.on{border-color:var(--tint);color:var(--tint);background:rgba(28,61,96,.07)}
+.rvpl{border:1px solid var(--line);border-radius:12px;margin-top:6px;overflow:hidden}.rvpl:empty{display:none}
+.rvpl button{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:var(--surface);padding:10px 12px;font:14px inherit;font-family:inherit;color:var(--lbl);cursor:pointer}.rvpl button:first-child{border-top:0}
+.rvtags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.rvtags span{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(199,90,60,.1);color:#B04A2E}.rvtags span.i{background:rgba(201,154,51,.18);color:#8A5F16}
+html[data-theme="dark"] .rvtags span.i{color:#E8C27A}
+.rvprop{display:flex;gap:9px;align-items:center;margin-top:8px;padding:8px;border-radius:11px;background:var(--fillg);font-size:12.5px;color:var(--muted)}.rvprop img{width:46px;height:38px;border-radius:8px;object-fit:cover;flex:0 0 auto}.rvprop b{display:block;font-size:13px;color:var(--lbl)}
+.rvwarn{margin-top:8px;padding:9px 11px;border-radius:11px;background:rgba(201,154,51,.16);color:#7A5212;font-size:12.5px;line-height:1.4}html[data-theme="dark"] .rvwarn{color:#E8C27A}
+.rvwarn button{border:0;background:none;padding:0;font:700 12.5px inherit;font-family:inherit;color:inherit;text-decoration:underline;cursor:pointer}
+.pacts button.wa{background:#25D366;color:#fff}.pacts button.stop{color:#B04A2E}
+.sgleg{font-size:12px;color:var(--muted);margin:14px 0 4px;font-weight:700}`; document.head.appendChild(s); })();
+function sgTel(t){ const d=String(t||'').replace(/\D/g,''); return d.length>=8?d.slice(-8):''; }
+function sgMas(f,n){ const d=new Date(f+'T12:00:00'); d.setDate(d.getDate()+n); return isoLocal(d); }
+// Avisos de una visita: el primero que todavía no pasó; si todos pasaron, uno solo hoy
+function sgNuevo(f){ const h=todayISO(); let n=SG_DIAS.findIndex(d=>sgMas(f,d)>=h); return n<0?{b:f,n:2,pos:h}:{b:f,n}; }
+function sgFecha(c){ const s=c.sg; if(!s||s.fin||s.n>=SG_DIAS.length) return ''; const d=sgMas(s.b,SG_DIAS[s.n]); return s.pos&&s.pos>d?s.pos:d; }
+// El cliente ya cerró: la misma cita o una del mismo teléfono en «Cerró», o un contrato/venta con ese teléfono desde la visita
+function sgCerro(c){ if(c.estado==='cerro') return true; const t=sgTel(c.tel); if(!t) return false; const b=(c.sg&&c.sg.b)||c.fecha||'';
+  return CITAS.some(x=>x!==c&&x.estado==='cerro'&&sgTel(x.tel)===t&&(x.fecha||'')>=b)||DATA.some(m=>m.origenPipe&&(m.fecha||'')>=b&&(sgTel(m.alquiler&&m.alquiler.tenTel)===t||sgTel(m.partes&&m.partes.comp&&m.partes.comp.tel)===t)); }
+function sgActivo(c){ return !!sgFecha(c)&&!sgCerro(c); }
+// Un aviso por cliente (el de la visita más reciente)
+function sgHoy(){ const h=todayISO(), V={}, L=[]; CITAS.filter(sgActivo).sort((a,b)=>(b.sg.b||'').localeCompare(a.sg.b||'')||b.id-a.id).forEach(c=>{ const k=sgTel(c.tel)||('id'+c.id); if(V[k]) return; V[k]=1; if(sgFecha(c)<=h) L.push(c); }); return L; }
+function sgBq(c){ const t=sgTel(c.tel); return t?bqL().find(b=>sgTel(b.tel)===t):null; }
+function sgSlugs(c){ const t=sgTel(c.tel), S=[]; CITAS.filter(x=>x===c||(t&&sgTel(x.tel)===t)).forEach(x=>{ const p=x.lid&&PIPE.find(q=>q.id===x.lid), id=p&&p.pt&&String(p.pt.id); if(id) S.push(id.slice(-4)); }); return S; }
+function sgCalza(c){ const b=sgBq(c); if(!b||b.est!=='activo'||!(b.zona||b.max)) return null; const S=sgSlugs(c);
+  const x=bqVe(b).find(x=>x.ok&&!(b.vis||{})[x.p.slug]&&S.indexOf(x.p.slug.slice(-4))<0); return x?{b,p:x.p}:null; }
+function sgTxt(k){ return (SET.sgTxt&&SET.sgTxt[k])||SG_TXT[k]; }
+function sgMsg(c){ const x=sgCalza(c), n=waNombre(c.cliente), p=x&&x.p;
+  let t=sgTxt(x?'calza':'sigue').replace(/\[nombre\]/g,n).replace(/\[propiedad\]/g,p?p.titulo:'').replace(/\[zona\]/g,p?p.zona:'').replace(/\[precio\]/g,p?bqPrecio(p):'').replace(/\[enlace\]/g,p?'https://www.mhfinancecr.com/'+p.slug+'/':'');
+  t=t.replace(/Hola,\s*\./,'Hola.').replace(/,\s*\./g,'.'); return t.trim()+'\n\n'+WA_FIRMA; }
+function sgGet(id){ return CITAS.find(c=>c.id===id); }
+function sgWa(id){ const c=sgGet(id); if(!c) return; const x=sgCalza(c); waOpen(c.tel,sgMsg(c)); c.sg.wa=todayISO(); if(x) (x.b.vis=x.b.vis||{})[x.p.slug]=todayISO(); persist(); render(); }
+function sgCopia(id){ const c=sgGet(id); if(!c) return; clipCopy(sgMsg(c)); toast('✓ Mensaje copiado'); }
+function sgHecho(id){ const c=sgGet(id); if(!c||!c.sg) return; c.sg.n++; delete c.sg.pos; delete c.sg.wa; if(c.sg.n>=SG_DIAS.length) c.sg.fin='listo'; persist(); render(); const f=sgFecha(c); toast(f?'✓ Hecho · próximo aviso el '+fmtFecha(f):'✓ Hecho · era el último aviso'); }
+function sgPos(id){ const c=sgGet(id); if(!c||!c.sg) return; c.sg.pos=sgMas(todayISO(),SG_POS); persist(); render(); toast('Pospuesto '+SG_POS+' días'); }
+function sgFin(id,r){ const c=sgGet(id); if(!c||!c.sg) return; c.sg.fin=r; c.sg.ff=todayISO(); if(r==='encontro'){ const b=sgBq(c); if(b&&b.est==='activo'){ b.est='cerrado'; b.fe=todayISO(); } } persist(); render(); toast(r==='encontro'?'✓ Anotado: ya encontró. No hay más avisos':'✓ No hay más avisos para este cliente'); }
+function sgVer(){ const s=document.getElementById('sgSec'); if(s) s.scrollIntoView({behavior:'smooth',block:'start'}); }
+function sgCard(c){ const v=c.vis||{}, d=Math.round((new Date(todayISO()+'T12:00:00')-new Date(c.sg.b+'T12:00:00'))/864e5), x=sgCalza(c), tel=waNum(c.tel), n=c.sg.n;
+  const tags=v.r==='interesa'||(!v.r&&c.estado==='espera')?'<span class="i">Le interesa</span>':'<span>No cerró</span>'+((v.mot||[]).map(m=>'<span>'+ptE(m)+'</span>').join(''));
+  return `<div class="cobrow"><div class="cobtop"><div class="cobinf" onclick="openCita(${c.id})"><b>${ptE(c.cliente||'Cliente sin nombre')}</b><small>${ptE(c.propiedad||'')} · visitó ${d===0?'hoy':d===1?'ayer':'hace '+d+' días'}</small><div class="rvtags">${tags}</div></div><span class="hchip ${n===0?'r':'y'}">Día ${SG_DIAS[n]}</span></div>
+   ${x?`<div class="rvprop">${x.p.img?`<img src="https://www.mhfinancecr.com${ptE(x.p.img)}" alt="" loading="lazy">`:''}<div><b>Calza: ${ptE(x.p.titulo)}</b>${ptE(x.p.zona)} · ${ptE(bqPrecio(x.p))}</div></div>`:''}
+   <details class="friomsg"><summary>Ver mensaje listo</summary><p>${ptE(sgMsg(c)).replace(/\n/g,'<br>')}</p></details>
+   ${tel?'':`<div class="rvwarn">⚠ No tiene teléfono anotado. Copiá el mensaje y pegalo en su chat, o <button onclick="openCita(${c.id})">agregá el teléfono</button>.</div>`}
+   ${c.sg.wa===todayISO()?`<small style="display:block;color:var(--muted);font-size:12px;margin-top:6px">WhatsApp abierto hoy · si ya lo enviaste, tocá Hecho</small>`:''}
+   <div class="pacts">${tel?`<button class="pgo wa" onclick="sgWa(${c.id})">WhatsApp</button><button onclick="sgCopia(${c.id})">Copiar mensaje</button>`:`<button class="pgo" onclick="sgCopia(${c.id})">Copiar mensaje</button>`}<button onclick="sgHecho(${c.id})">✓ Hecho</button><button onclick="sgPos(${c.id})">Posponer</button><button onclick="sgFin(${c.id},'encontro')">Ya encontró</button><button class="stop" onclick="sgFin(${c.id},'noseguir')">No seguir</button></div></div>`; }
+// Una sola lista en Hoy: visitas + citas en espera sin avisos + negocios quietos
+function sgHTML(){ const A=sgHoy(), E=CITAS.filter(c=>(c.estado==='espera'||c.estado==='poragendar')&&!c.sg).map(c=>({c,d:daysSince(c.fecha||c.ingreso)||0})).sort((a,b)=>b.d-a.d);
+  const tmp=document.createElement('div'); tmp.innerHTML=frioHTML(); const fs=tmp.querySelector('#frioSec'), F=fs?[...fs.querySelectorAll('.cobrow')]:[], fm=fs&&fs.querySelector('.pmore');
+  const n=A.length+E.length+(fs?frioLista().length:0); if(!n) return '';
+  return `<div class="section" id="sgSec"><h3>Seguimiento <span class="small">${A.length?A.length+' para hoy':n+(n===1?' pendiente':' pendientes')}</span></h3><p style="font-size:12.5px;color:var(--muted);margin:-4px 0 10px;line-height:1.5">Clientes que visitaron y negocios quietos. Cada uno sale una vez.</p>
+    ${A.map(sgCard).join('')}
+    ${E.length?`<div class="sgleg">En espera de respuesta (sin avisos)</div>`+E.slice(0,5).map(o=>`<div class="cobrow"><div class="cobtop"><div class="cobinf" onclick="openCita(${o.c.id})"><b>${ptE(o.c.propiedad||'(Sin propiedad)')}</b><small>${ptE(o.c.cliente||'')}${o.c.cliente?' · ':''}${ptE(CITA_LBL[o.c.estado])}</small></div><span class="hchip y">${o.d} días</span></div></div>`).join(''):''}
+    ${F.length?`<div class="sgleg">Negocios quietos · ${FRIO_DIAS}+ días sin movimiento</div>`+F.map(e=>e.outerHTML).join('')+(fm?fm.outerHTML:''):''}</div>`; }
+const _sgRenderHoy=renderHoy;
+renderHoy=function(){ _sgRenderHoy.apply(this,arguments); const v=document.getElementById('view'); if(!v) return; const f=v.querySelector('#frioSec'); if(f) f.remove();
+  const m=v.querySelector('.hmoney'); if(m&&!v.querySelector('.rvbig')) m.insertAdjacentHTML('afterend','<button class="rvbig" onclick="rvOpen()">◷ Registrar visita</button>');
+  const p=v.querySelector('.pend'); if(p) p.insertAdjacentHTML('afterend',sgHTML()); };
+// Pendientes: «¿Cómo salió?» abre Registrar visita; una sola línea de seguimiento; sin «Calza con…» de un cliente que ya tiene aviso hoy
+const _sgPend=pendItems;
+pendItems=function(){ const A=sgHoy(), T={}; A.forEach(c=>{ const t=sgTel(c.tel); if(t) T[t]=1; }); const P=pendCfg(), h=todayISO(), ah=new Date(), hm=String(ah.getHours()).padStart(2,'0')+':'+String(ah.getMinutes()).padStart(2,'0');
+  let L=_sgPend().filter(x=>{ if(!/^bq:/.test(x.key)) return true; const b=bqL().find(y=>y.id===+x.key.split(':')[1]); return !(b&&(T[sgTel(b.tel)]||(b.fuente==='visita'&&!b.zona&&!b.max))); });
+  L.forEach(x=>{ if(/^cit:/.test(x.key)){ const id=+x.key.slice(4); x.tit=x.tit.replace('¿Cómo salió la cita?','¿Cómo salió la visita?'); x.sub=x.sub.replace(' · marcá el resultado',' · sin resultado'); x.btn='Registrar visita'; x.act='rvOpen('+id+')'; } });
+  CITAS.filter(c=>c.estado==='agendada'&&c.fecha===h&&c.hora&&c.hora<hm).forEach(c=>{ const k='cit:'+c.id; if(L.some(x=>x.key===k)||P.ign[k]||(P.snooze[k]&&P.snooze[k]>h)) return; L.push({key:k,pr:1,ico:'◷',tit:'¿Cómo salió la visita? '+ptE(c.propiedad||''),sub:ptE(c.cliente?c.cliente+' · ':'')+'hoy '+c.hora+' · sin resultado',btn:'Registrar visita',act:'rvOpen('+c.id+')'}); });
+  if(A.length){ const k='sg:'+h; if(!P.ign[k]&&!(P.snooze[k]&&P.snooze[k]>h)){ const nm=A.slice(0,2).map(c=>ptE(waNombre(c.cliente)||'Cliente')).join(', ')+(A.length>2?' y '+(A.length-2)+' más':''); L.push({key:k,pr:0,ico:'💬',tit:'Seguimiento: '+A.length+' para hoy',sub:nm+' · mensaje listo para WhatsApp',btn:'Ver',act:"go('hoy');setTimeout(sgVer,150)"}); } }
+  return L.sort((a,b)=>a.pr-b.pr); };
+// ---------- Hoja «Registrar visita» ----------
+function rvPend(){ const h=todayISO(); return CITAS.filter(c=>(c.estado==='agendada'||c.estado==='porconfirmar')&&c.fecha&&c.fecha<=h).sort((a,b)=>(a.fecha+(a.hora||'')).localeCompare(b.fecha+(b.hora||''))); }
+function rvCuando(f){ const h=todayISO(); return f===h?'Hoy':f===sgMas(h,-1)?'Ayer':fmtFecha(f); }
+function rvOpen(id){ if(id){ const c=CITAS.find(x=>x.id===id); if(c) return rvRes(c); }
+  const L=rvPend(); if(!L.length) return rvNueva();
+  webSheet(`<h2>Registrar visita</h2><p class="webp">Elegí la cita o anotá una visita nueva.</p><div class="rvlbl">Agendadas sin resultado</div>
+    <div class="rvlist">${L.map(c=>`<button class="rvcita" onclick="rvOpen(${c.id})"><div><b>${ptE(c.propiedad||'(Sin propiedad)')}</b><small>${ptE(c.cliente||'Sin nombre')} · ${c.tipo==='venta'?'venta':'alquiler'}</small></div><div class="rvd">${c.fecha<todayISO()?'<em>'+rvCuando(c.fecha)+'</em>':rvCuando(c.fecha)+'<br>'}${ptE(c.hora||'')}</div></button>`).join('')}</div>
+    <button class="ghostbtn" style="width:100%" onclick="rvNueva()">＋ Visita nueva (no estaba agendada)</button>
+    <button class="delBtn" style="color:var(--muted);border-color:var(--line)" onclick="webClose()">Cancelar</button>`); }
+function rvRes(c){ RV={id:c.id,prop:c.propiedad||'',cli:c.cliente||'',tel:c.tel||'',fecha:c.fecha&&c.fecha<=todayISO()?c.fecha:todayISO(),hora:c.hora||'',tipo:c.tipo||'alquiler',lid:c.lid||null,r:'',mot:[],nota:'',seg:true,bq:true}; rvPinta(); }
+function rvNueva(){ RV={id:null,prop:'',cli:'',tel:'',fecha:todayISO(),hora:'',tipo:'alquiler',lid:null,r:'',mot:[],nota:'',seg:true,bq:true}; rvPinta(); }
+function rvLee(){ if(!RV) return; const g=i=>{ const e=document.getElementById(i); return e?e.value:null; }; let v;
+  if((v=g('rvProp'))!==null) RV.prop=v; if((v=g('rvCli'))!==null) RV.cli=v; if((v=g('rvTel'))!==null) RV.tel=v; if((v=g('rvNota'))!==null) RV.nota=v;
+  const s=document.getElementById('rvSeg'), b=document.getElementById('rvBq'); if(s) RV.seg=s.checked; if(b) RV.bq=b.checked; }
+function rvSet(k,v){ rvLee(); RV[k]=v; if(k==='r'&&v!=='nocerro') RV.mot=[]; rvPinta(); }
+function rvMot(m){ rvLee(); const i=RV.mot.indexOf(m); if(i<0) RV.mot.push(m); else RV.mot.splice(i,1); rvPinta(); }
+function rvFecha(){ rvLee(); openDateWheel('¿Cuándo fue la visita?',RV.fecha,v=>{ if(v>todayISO()){ toast('La visita no puede ser en el futuro'); return; } RV.fecha=v; rvPinta(); }); }
+function rvProps(){ const seen={}, L=[]; PIPE.forEach(p=>{ const n=(p.propiedad||'').trim(); if(n&&!seen[n.toLowerCase()]){ seen[n.toLowerCase()]=1; L.push({n,p}); } }); citaPropList().forEach(n=>{ if(!seen[n.toLowerCase()]){ seen[n.toLowerCase()]=1; L.push({n,p:null}); } }); return L; }
+function rvBusca(q){ const box=document.getElementById('rvPl'); if(!box) return; q=bqN(q).trim(); if(q.length<2){ box.innerHTML=''; return; }
+  const L=rvProps().filter(x=>bqN(x.n).indexOf(q)>=0).slice(0,6); box.innerHTML=L.map((x,i)=>`<button onclick="rvElige(${i})">${ptE(x.n)}<small style="color:var(--muted);margin-left:6px">${x.p?(/alquiler/i.test(x.p.concepto)?'alquiler':'venta'):''}</small></button>`).join(''); box._L=L; }
+function rvElige(i){ const box=document.getElementById('rvPl'), x=box&&box._L&&box._L[i]; if(!x) return; rvLee(); RV.prop=x.n; RV.lid=x.p?x.p.id:null; if(x.p) RV.tipo=/alquiler/i.test(x.p.concepto)?'alquiler':'venta'; rvPinta(); }
+function rvAvisos(){ const s=sgNuevo(RV.fecha), L=SG_DIAS.slice(s.n).map(d=>sgMas(RV.fecha,d)); if(s.pos) return 'Ya pasaron los 30 días: te aviso una sola vez, hoy.'; return 'Te aviso en Hoy '+L.map((f,i)=>(i?(i===L.length-1?' y ':', '):'')+'el '+fmtFecha(f).replace(/ \d{4}$/,'')).join('')+'.'+(s.n?' Los avisos que ya pasaron se saltan.':''); }
+function rvPinta(){ const o=RV, h=todayISO(), ay=sgMas(h,-1), nueva=!o.id, dt=o.fecha!==h&&o.fecha!==ay;
+  const b=sgTel(o.tel)?bqL().find(x=>sgTel(x.tel)===sgTel(o.tel)):null, bn=!b&&!sgTel(o.tel)&&o.cli?bqL().find(x=>propKey(x.nombre)===propKey(o.cli)):null;
+  const R=[['cerro','g','✓','Cerró'],['interesa','y','★','Le interesa'],['nocerro','r','✕','No cerró'],['nollego','n','∅','No llegó']];
+  webSheet(`<h2>${nueva?'Visita nueva':'¿Cómo salió la visita?'}</h2>
+    ${nueva?`<div class="rvlbl">Propiedad</div><input type="text" id="rvProp" class="miniInput" style="width:100%;font-size:16px;padding:11px 12px" autocomplete="off" placeholder="Escribí 2 o 3 letras" value="${ptE(o.prop)}" oninput="rvBusca(this.value)"><div class="rvpl" id="rvPl"></div>
+      <div class="twocol" style="margin-top:12px"><div class="formrow"><label>Cliente</label><input type="text" id="rvCli" value="${ptE(o.cli)}"></div><div class="formrow"><label>Teléfono</label><input type="tel" id="rvTel" placeholder="El de WhatsApp" value="${ptE(o.tel)}"></div></div>
+      <div class="rvchips p" style="margin-top:2px"><button class="${o.tipo==='alquiler'?'on':''}" onclick="rvSet('tipo','alquiler')">Alquiler</button><button class="${o.tipo==='venta'?'on':''}" onclick="rvSet('tipo','venta')">Venta</button></div>
+      <div class="rvlbl">¿Cuándo fue?</div><div class="rvdate"><button class="${o.fecha===h?'on':''}" onclick="rvSet('fecha','${h}')">Hoy</button><button class="${o.fecha===ay?'on':''}" onclick="rvSet('fecha','${ay}')">Ayer</button><button class="${dt?'on':''}" onclick="rvFecha()">${dt?fmtFecha(o.fecha).replace(/ \d{4}$/,''):'Otra fecha'}</button></div>`
+     :`<div class="rvsum"><div><b>${ptE(o.prop||'(Sin propiedad)')}</b><small>${ptE(o.cli||'Sin nombre')} · ${rvCuando(o.fecha).toLowerCase()}${o.hora?', '+ptE(o.hora):''}</small></div><button onclick="rvFecha()">Cambiar fecha</button></div>`}
+    <div class="rvlbl">Resultado</div><div class="rvres">${R.map(r=>`<button class="${r[1]}${o.r===r[0]?' on':''}" onclick="rvSet('r','${r[0]}')"><span>${r[2]}</span>${r[3]}</button>`).join('')}</div>
+    ${o.r==='nocerro'?`<div class="rvlbl">¿Por qué no? <span>· podés marcar varios</span></div><div class="rvchips">${RV_MOT.map(m=>`<button class="${o.mot.indexOf(m)>=0?'on':''}" onclick="rvMot('${m}')">${m}</button>`).join('')}</div>`:''}
+    <div class="formrow" style="margin-top:12px"><label>Nota (opcional) <small style="font-weight:500;text-transform:none;letter-spacing:0">· sale en el reporte al propietario</small></label><textarea id="rvNota" style="min-height:54px" placeholder="Lo que le gustó, lo que pidió…">${ptE(o.nota)}</textarea></div>
+    ${o.r==='interesa'||o.r==='nocerro'?`<label class="rvopt"><input type="checkbox" id="rvSeg"${o.seg?' checked':''}><div><b>Darle seguimiento</b><small>${rvAvisos()}</small></div></label>
+      <label class="rvopt"><input type="checkbox" id="rvBq"${o.bq?' checked':''}><div><b>Guardar en Buscan</b><small>${b?'Ese teléfono ya está en Buscan ('+ptE(b.nombre||'')+'): se actualiza, no queda doble.':bn?'Ya hay alguien llamado '+ptE(bn.nombre)+' en Buscan: te pregunto si es la misma persona.':'Después completás lo que busca.'}</small></div></label>`:''}
+    ${o.r==='cerro'?`<p class="webp" style="margin:12px 0 0">Se marca la cita como «Cerró negocio» y te ofrezco cerrar el negocio en el pipeline.</p>`:''}
+    <button class="saveBtn" style="margin-top:14px" onclick="rvGuarda()">Guardar</button>
+    <button class="delBtn" style="color:var(--muted);border-color:var(--line)" onclick="webClose()">Cancelar</button>`); }
+function rvGuarda(){ rvLee(); const o=RV; if(!o) return; o.prop=webClean(o.prop||'',120).trim(); o.cli=webClean(o.cli||'',80).trim(); o.tel=webClean(o.tel||'',30).trim(); o.nota=webClean(o.nota||'',600).trim();
+  if(!o.prop){ toast('Elegí la propiedad'); return; } if(!o.r){ toast('Marcá el resultado'); return; } if(o.fecha>todayISO()){ toast('La visita no puede ser en el futuro'); return; }
+  let c=o.id?CITAS.find(x=>x.id===o.id):null;
+  if(!c){ if(!o.lid){ const k=propKey(o.prop), p=PIPE.find(x=>propKey(x.propiedad||'')===k); if(p) o.lid=p.id; }
+    c={id:Date.now(),lid:o.lid||null,tipo:o.tipo,propiedad:o.prop,cliente:o.cli,ced:'',tel:o.tel,mail:'',ocup:'',ingMes:'',ingMon:'CRC',ingreso:o.fecha,fecha:o.fecha,hora:'',estado:'agendada',origen:'directo',corredor:'',historial:[],resumen:'',motivo:''}; CITAS.push(c); }
+  c.fecha=o.fecha; c.estado=RV_EST[o.r]; c.vis={r:o.r,mot:o.mot.slice(),f:todayISO()};
+  if(o.r==='nocerro') c.motivo=o.mot.join(', ')||c.motivo||''; else if(o.r==='nollego') c.motivo=c.motivo||'';
+  if(o.nota) c.resumen=(c.resumen?c.resumen+'\n':'')+fmtFecha(o.fecha)+': '+o.nota;
+  (c.historial=c.historial||[]).push({fecha:o.fecha,hora:c.hora||'',tipo:'visita',ts:Date.now()});
+  if((o.r==='interesa'||o.r==='nocerro')&&o.seg) c.sg=sgNuevo(o.fecha); else if(c.sg&&!c.sg.fin){ c.sg.fin=o.r==='cerro'?'cerro':'noseguir'; }
+  if(c.lid){ const p=PIPE.find(x=>x.id===c.lid); if(p) pipeMov(p); }
+  let nb=null; if((o.r==='interesa'||o.r==='nocerro')&&o.bq) nb=rvBuscan(c,o);
+  persist(); webClose(); RV=null; render();
+  if(o.r==='cerro'){ const p=c.lid&&PIPE.find(x=>x.id===c.lid); webSheet(`<h2>✓ Visita guardada</h2><p class="webp">${ptE(c.cliente||'El cliente')} cerró en ${ptE(c.propiedad)}. ¿Querés registrar el cierre en el pipeline?</p>
+      ${p?`<button class="saveBtn" onclick="webClose();openClose(${p.id})">Cerrar en pipeline</button>`:`<p class="webp">No encontré ese negocio en el pipeline.</p><button class="saveBtn" onclick="webClose();go('pipeline')">Ir al pipeline</button>`}
+      <button class="delBtn" style="color:var(--muted);border-color:var(--line)" onclick="webClose()">Ahora no</button>`); return; }
+  if(nb&&nb.nuevo){ toast('✓ Visita guardada. Completá lo que busca'); setTimeout(()=>bqForm(nb.b),350); return; }
+  toast('✓ Visita guardada'+(c.sg&&!c.sg.fin?' · próximo aviso el '+fmtFecha(sgFecha(c)):'')); }
+// Buscan sin duplicar: mismo teléfono = mismo cliente; sin teléfono y mismo nombre → pregunta
+function rvBuscan(c,o){ const t=sgTel(c.tel); let b=t?bqL().find(x=>sgTel(x.tel)===t):null;
+  if(!b&&!t&&c.cliente){ const n=bqL().find(x=>propKey(x.nombre)===propKey(c.cliente)); if(n&&confirm('Ya hay alguien llamado '+n.nombre+' en Buscan. ¿Es la misma persona?')) b=n; }
+  const nota='Visitó '+c.propiedad+' el '+fmtFecha(c.fecha)+(o.r==='nocerro'&&o.mot.length?' · no le sirvió por: '+o.mot.join(', ').toLowerCase():' · le interesó');
+  if(b){ if(b.est!=='activo'){ b.est='activo'; b.fe=todayISO(); } if(!b.tel&&c.tel) b.tel=c.tel; if(!b.nombre&&c.cliente) b.nombre=c.cliente; b.det=[b.det,nota].filter(Boolean).join('\n'); return {b,nuevo:false}; }
+  const tp=/^\s*apartamento|apto\b/i.test(c.propiedad)?'Apartamento':/^\s*casa\b/i.test(c.propiedad)?'Casa':/^\s*lote\b/i.test(c.propiedad)?'Lote':/^\s*local\b/i.test(c.propiedad)?'Local comercial':/^\s*oficina\b/i.test(c.propiedad)?'Oficina':/^\s*bodega\b/i.test(c.propiedad)?'Bodega':'';
+  b={id:Date.now()+1,f:todayISO(),est:'activo',web:'',fuente:'visita',nombre:c.cliente,tel:c.tel,op:c.tipo==='venta'?'venta':'alquiler',tipo:tp,pref:'',zona:'',max:0,mon:'USD',hab:0,ban:0,par:0,cuando:'',det:nota};
+  bqL().unshift(b); return {b,nuevo:true}; }
+// ---------- Ajustes: textos de los mensajes ----------
+function sgTxtGuarda(){ const a=document.getElementById('sgTxtCalza'), b=document.getElementById('sgTxtSigue'); if(!a||!b) return; SET.sgTxt={calza:a.value.trim()||SG_TXT.calza,sigue:b.value.trim()||SG_TXT.sigue}; persist(); toast('✓ Mensajes guardados'); }
+function sgTxtVuelve(){ delete SET.sgTxt; persist(); render(); toast('Mensajes originales'); }
+const _sgAjustes=renderAjustes;
+renderAjustes=function(){ _sgAjustes.apply(this,arguments); const v=document.getElementById('view'); if(!v) return;
+  const html=`<div class="section" id="sgAj"><h3>Mensajes de seguimiento</h3><p class="dhint" style="margin:0 0 10px">Los que se abren en WhatsApp desde «Seguimiento». Podés usar [nombre], [propiedad], [zona], [precio] y [enlace]. Tu firma se agrega sola al final.</p>
+    <div class="formrow"><label>Cuando hay una propiedad que calza</label><textarea id="sgTxtCalza" style="min-height:150px">${ptE(sgTxt('calza'))}</textarea></div>
+    <div class="formrow"><label>Cuando no hay ninguna</label><textarea id="sgTxtSigue" style="min-height:120px">${ptE(sgTxt('sigue'))}</textarea></div>
+    <button class="saveBtn" onclick="sgTxtGuarda()">Guardar mensajes</button>${SET.sgTxt?'<button class="ghostbtn" style="width:100%;margin-top:10px" onclick="sgTxtVuelve()">Volver a los originales</button>':''}</div>`;
+  const a=document.getElementById('syAdv'); if(a) a.insertAdjacentHTML('beforebegin',html); else v.insertAdjacentHTML('beforeend',html); };
 
 
 go('resumen');
