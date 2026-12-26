@@ -134,3 +134,9 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - Hoy → «Seguimiento» (`sgHTML`, `#sgSec`) reemplaza «Seguimientos pendientes» y absorbe «Se están enfriando» (`frioHTML` se sigue usando adentro). Pendientes: una línea `sg:AAAA-MM-DD`; los `bq:` de un cliente con aviso hoy, o de Buscan creado desde una visita sin zona ni presupuesto, no salen.
 - Mensajes: `sgMsg` con `SET.sgTxt` (Ajustes → «Mensajes de seguimiento», `#sgAj`) o `SG_TXT`; marcadores [nombre] [propiedad] [zona] [precio] [enlace]; siempre con `WA_FIRMA`. Propiedad que calza (`sgCalza`): Buscan del mismo teléfono con zona o presupuesto, `bqVe` sin las enviadas (`b.vis`) ni las visitadas. Posponer = `SG_POS` (3 días).
 - `rvBuscan`: mismo teléfono → actualiza; sin teléfono y mismo nombre → `confirm`; si no, crea con `fuente:'visita'` y abre `bqForm`.
+
+## Reporte de gestión: sin citas, alcance por canal, comentario y «Reportes de la semana» (desde 2026.12.26-e)
+- `reporteGestion` funciona sin citas si la propiedad está en PIPE/LOST o tiene cierre (`_alq` sale del negocio). `repTipos` da 'gestion' también para negocios propios del pipeline.
+- `repMkt(prop)`: MKT de esa propiedad desde `mktCycleStart`; `mkt` y `cons` = último dato (son acumulados, no sumar meses); `fan` = último mes con alcance (global, se aclara en el PDF). `repCanalHTML` no muestra nada sin datos. `reporteDesempeno` también usa `repMkt`.
+- `repComAuto` propone el comentario; `SET.repCom[propKey]={t,at}` guarda el editado 7 días (`repComGet`). Va en `repComHTML` como `.gstate` (repPDF ya lo dibuja). Editar en la hoja (`#repCom`) rehace el PDF (`repRearma`).
+- `repSemana` (botón en Citas): `repActivas` = PIPE propios sin `ptCerrar`. Enviado = `SET.repEnv[propKey]` al abrir WhatsApp (wrapper de `repWa`). Wrappers de `repEnviar` (comentario y «Volver») y `repBtns` («Ver el reporte»).

@@ -5876,7 +5876,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.26-d';
+const APP_VER='2026.12.26-e';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -6950,7 +6950,7 @@ function renderManual(){
       <li><b>Ocupación e ingreso mensual (opcionales):</b> si el cliente ya te los dio en las preguntas de perfil, anotalos. Cuando esa cita cierra el negocio, pasan solos al expediente de cumplimiento. Si no los tenés, los pedís al cerrar: a los leads no se les hace debida diligencia.</li>
     </ul>
     <div class="mf"><code>Efectividad de citas</code> = cierres ÷ (cierres + visitas efectuadas sin cierre)</div>
-    <p style="font-size:12px;color:var(--muted)">No cuentan canceladas, no-show, rechazos de perfil ni las vivas. <b>Dos PDF por propiedad</b> (botones en la ficha de la propiedad; el de gestión también en Citas): <b>📄 Reporte de gestión</b> (seguimiento de citas, disponible siempre) y <b>🏆 Reporte de desempeño</b> (solo cuando el negocio ya cerró: prospectos atendidos, días en el mercado, visitas hasta cerrar, % del precio pedido, exposición y bitácora). Ninguno muestra el origen del lead ni tus comisiones.</p>
+    <p style="font-size:12px;color:var(--muted)">No cuentan canceladas, no-show, rechazos de perfil ni las vivas. <b>Dos PDF por propiedad</b> (botones en la ficha de la propiedad; el de gestión también en Citas): <b>📄 Reporte de gestión</b> (seguimiento de citas, alcance por canal y un comentario; disponible siempre, aunque la propiedad no tenga citas, ver 7.5) y <b>🏆 Reporte de desempeño</b> (solo cuando el negocio ya cerró: prospectos atendidos, días en el mercado, visitas hasta cerrar, % del precio pedido, exposición y bitácora). Ninguno muestra el origen del lead ni tus comisiones.</p>
 
     <div class="mh2"><span>7.1</span> Atajo «MH → Calendario» (Más → Ajustes → Calendario de Apple)</div>
     <p>Con el atajo de Apple los eventos se crean <b>directo</b> en tu Calendario, sin tocar «Añadir». Sirve para las citas, cada contrato y el envío de todos los vencimientos y aumentos (Alquileres).</p>
@@ -6994,6 +6994,17 @@ function renderManual(){
       <li><b>Reglas para no repetir:</b> un aviso por cliente (si le calza algo de Buscan, va dentro del mismo aviso y no sale otro «Calza con…»). El <b>teléfono</b> identifica al cliente: si ese teléfono cierra (otra cita en «Cerró», o un contrato o venta con ese teléfono), sus avisos se detienen solos.</li>
       <li><b>Guardar en Buscan</b> (viene marcado): si ese teléfono ya está en Buscan, lo actualiza y anota la visita (no queda doble). Si es nuevo, lo crea y te abre la ficha para que completés lo que busca. Sin teléfono, si ya hay alguien con el mismo nombre, te pregunta si es la misma persona. Mientras no tenga zona ni presupuesto, no te sugiere propiedades.</li>
       <li><b>Privacidad:</b> el teléfono, los avisos y los mensajes se quedan en tus aparatos y en el respaldo cifrado. El reporte al propietario sigue igual que antes (nombre del cliente, estado, motivo y resumen de cada cita).</li>
+    </ul>
+
+    <div class="mh2"><span>7.5</span> Reportes de la semana (Citas → 📨 Reportes de la semana)</div>
+    <p>Una lista con las <b>propiedades activas de tu portafolio</b> (las del pipeline que no son de un colega ni están por cerrar en Portadas). Cada reporte de gestión ya viene armado: revisás, ajustás el comentario y lo enviás por WhatsApp.</p>
+    <ul class="mul">
+      <li><b>La lista:</b> primero las pendientes, después las enviadas en los últimos 7 días (con la fecha). Cada fila muestra el propietario, si falta su teléfono, y los números: prospectos, visitas, vistas en Marketplace y personas en la página web. Tocá una para abrir <b>Enviar al propietario</b>; «← Volver» te regresa a la lista.</li>
+      <li><b>Sin citas también:</b> el reporte de gestión ya no pide citas. Si la propiedad todavía no tiene, sale con sus datos, el alcance, el comentario y la nota «Todavía no hay citas registradas».</li>
+      <li><b>Alcance por canal:</b> lo que anotás en <b>Marketing</b> para esa propiedad desde que entró al pipeline: <b>vistas en Marketplace</b> y <b>consultas en Facebook</b> (el último dato, porque son acumulados) y el <b>alcance de la fan page</b> del último mes anotado (aclarado como alcance de todas tus publicaciones). Lo que no tenga dato no sale. Junto con el bloque «Página web», si hay datos.</li>
+      <li><b>Comentario para el propietario:</b> la app propone uno según los números (exposición, días sin visitas, visitas hechas, interesados, el motivo que más se repite y visitas próximas). Lo cambiás en la hoja de envío y el PDF se rehace solo. Lo que escribas queda guardado 7 días para esa propiedad; «Volver a la propuesta» trae el texto de la app.</li>
+      <li><b>👁 Ver el reporte</b> abre el PDF para revisarlo antes de enviarlo. Al abrir WhatsApp con el mensaje, la propiedad queda como <b>enviada</b> esa semana.</li>
+      <li>El reporte de desempeño también usa el último dato de Marketing (antes sumaba los meses y podía inflar el alcance).</li>
     </ul>
 
     <div class="mh2"><span>8.</span> Embudo de marketing (Negocio → Marketing)</div>
@@ -7727,7 +7738,8 @@ function renderCitas(){
       <div><h2 class="scr-title">Citas y visitas</h2><p class="scr-sub">Seguimiento comercial de tu portafolio propio · no afecta tus cifras reales</p></div>
     </div>
     <button class="addpipe" onclick="openCita()">＋  Nueva cita</button>
-    <button class="rvbig" style="margin:0 0 12px" onclick="rvOpen()">◷ Registrar visita</button>
+    <button class="rvbig" style="margin:0 0 10px" onclick="rvOpen()">◷ Registrar visita</button>
+    <button class="ghostbtn" style="width:100%;margin:0 0 12px;padding:12px" onclick="repSemana()">📨 Reportes de la semana</button>
     ${periodBarHTML()}
     <div class="citatop">
       <div class="cdonutwrap">${citaDonut(s.cierres,s.vivas,s.rojas)}<div class="cdleg"><span><i style="background:#15805A"></i>Cerró</span><span><i style="background:#C99A33"></i>Vivas</span><span><i style="background:#C75A3C"></i>No concretó</span></div></div>
@@ -8133,10 +8145,11 @@ function priceJourney(tx,pipe,isAlq){
 function reporteGestion(prop){
   prop=(prop||'').trim();
   const cs=CITAS.filter(c=>propKey(c.propiedad)===propKey(prop));
-  if(!cs.length){toast('Sin citas registradas para esta propiedad');return;}
   cs.sort((a,b)=>(a.ingreso||a.fecha||'').localeCompare(b.ingreso||b.fecha||''));
   const pipe=PIPE.concat(LOST).find(p=>propKey(p.propiedad)===propKey(prop));
   const tx=DATA.find(m=>propKey(m.propiedad)===propKey(prop) && m.origenPipe);
+  if(!cs.length&&!pipe&&!tx){toast('No encontré esa propiedad en el pipeline');return;}
+  const _alq=cs.length?cs[0].tipo==='alquiler':pipe?/alquiler/i.test(pipe.concepto||''):!!(tx&&tx.alquiler);
   const s=citaStats(cs);
   const cerro=cs.filter(c=>c.estado==='cerro').length;
   const espera=cs.filter(c=>c.estado==='espera').length;
@@ -8170,7 +8183,7 @@ function reporteGestion(prop){
   const cerrada=cs.find(c=>c.estado==='cerro');
   const estadoTxt = cerrada ? ('Negocio cerrado'+(cerrada.fecha?' el '+fmtFecha(cerrada.fecha):'')+(dias!==null?' tras '+dias+' días de gestión':'')+(realizadas>0?' y '+realizadas+' visita'+(realizadas===1?'':'s'):'')+'.') : (pipe&&LOST.indexOf(pipe)>=0 ? 'Negocio no concretado.' : 'En gestión activa'+(dias!==null?' · '+dias+' días':'')+'.');
   // Precio publicado vs. logrado
-  const _isAlq=cs[0].tipo==='alquiler';
+  const _isAlq=_alq;
   const _listP=(tx&&(tx.precioLista||(tx.origenPipe&&tx.origenPipe.precioLista)))||(pipe&&pipe.precioLista)||0;
   const _closeP=(tx&&tx.precioCierre)||0;
   const _pSuf=_isAlq?' /mes':'';
@@ -8190,7 +8203,7 @@ function reporteGestion(prop){
     +'<h4>Datos</h4><table class="ftbl big"><tbody>'
     +'<tr><td class="fl">Propiedad</td><td class="fv">'+prop+'</td></tr>'
     +(owner?'<tr><td class="fl">Propietario</td><td class="fv">'+owner+'</td></tr>':'')
-    +'<tr><td class="fl">Tipo de negocio</td><td class="fv">'+(cs[0].tipo==='alquiler'?'Alquiler':'Venta')+'</td></tr>'
+    +'<tr><td class="fl">Tipo de negocio</td><td class="fv">'+(_alq?'Alquiler':'Venta')+'</td></tr>'
     +precioRow
     +(ingreso?'<tr><td class="fl">Ingreso al portafolio</td><td class="fv">'+fmtFecha(ingreso)+'</td></tr>':'')
     +'</tbody></table>'
@@ -8204,9 +8217,12 @@ function reporteGestion(prop){
     +'</div>'
     +segHTML('Detalle de visitas realizadas',segReal)
     +segHTML('Detalle de no realizadas',segNo)
-    +vwHTML(prop,cs[0].tipo==='alquiler')
-    +'<div style="break-before:page;page-break-before:always"></div><h4 style="margin-top:0">Bitácora de citas y visitas</h4>'
+    +vwHTML(prop,_alq)
+    +repCanalHTML(prop)
+    +repComHTML(prop)
+    +(cs.length?'<div style="break-before:page;page-break-before:always"></div><h4 style="margin-top:0">Bitácora de citas y visitas</h4>'
     +'<table class="ftbl"><thead><tr><th>Ingreso del prospecto</th><th>Fecha de cita</th><th>Hora</th><th>Cliente</th><th class="r">Resultado</th></tr></thead><tbody>'+rows+'</tbody></table>'
+    :'<h4>Bitácora de citas y visitas</h4><p>Todavía no hay citas registradas para esta propiedad.</p>')
     +'<div class="gstate">Estado comercial: <b>'+estadoTxt+'</b></div>'
     +bizFoot('Reporte de gestión','Documento de respaldo de la gestión inmobiliaria')+'</div>';
   const doc='<!DOCTYPE html><html lang="es-CR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><style>'+BIZ_CSS+FICHA_CSS+GEST_CSS+'</style><title>Gestión '+prop+'</title></head><body>'+INNER+'</body></html>';
@@ -8233,8 +8249,7 @@ function reporteDesempeno(prop){
   const owner=tx.alquiler&&tx.alquiler.ownName?tx.alquiler.ownName:'';
   const totalCitas=cs.length;
   // Exposición desde el embudo de marketing (suma todos los meses de esta propiedad)
-  let expAlc=0, expCons=0; const _pk=prop.toLowerCase();
-  Object.keys(MKT).forEach(mk=>{ const p=((MKT[mk]||{}).props||{})[_pk]; if(p){ expAlc+=(+p.mkt||0); expCons+=(+p.cons||0); } });
+  const _rm=repMkt(prop), expAlc=_rm.mkt, expCons=_rm.cons;
   let expoBlock='';
   if(expAlc>0||expCons>0){
     expoBlock='<h4>Exposición y comercialización</h4><div class="dexpo">'
@@ -10270,7 +10285,7 @@ let _capPrint=null;
 const _repPrintDoc=printDoc;
 printDoc=function(doc,inner,css){ if(_capPrint){ _capPrint(inner); return; } _repPrintDoc(doc,inner,css); };
 function repHTML(tipo,prop){ let h=''; _capPrint=x=>{ h=x; }; try{ (tipo==='desempeno'?reporteDesempeno:reporteGestion)(prop); } finally{ _capPrint=null; } return h; }
-function repTipos(prop){ const k=propKey(prop); return [CITAS.some(c=>propKey(c.propiedad)===k)?'gestion':'',DATA.some(m=>m.origenPipe&&propKey(m.propiedad)===k)?'desempeno':''].filter(Boolean); }
+function repTipos(prop){ const k=propKey(prop); return [CITAS.some(c=>propKey(c.propiedad)===k)||PIPE.some(p=>propKey(p.propiedad||'')===k&&p.coloc!=='colega')?'gestion':'',DATA.some(m=>m.origenPipe&&propKey(m.propiedad)===k)?'desempeno':''].filter(Boolean); }
 const _repJs={};
 function repScript(src,ok){ if(ok()) return Promise.resolve(); return _repJs[src]||(_repJs[src]=new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=()=>ok()?res():rej(new Error('carga')); s.onerror=()=>{ s.remove(); rej(new Error('carga')); }; document.head.appendChild(s); }).catch(e=>{ delete _repJs[src]; throw e; })); }
 function repTxt(t){ return String(t||'').normalize('NFC').replace(/[\u00a0\u2009\u202f]/g,' ').replace(/[\u2212\u2011]/g,'-').replace(/→/g,'-').replace(/Ł/g,'L').replace(/ł/g,'l').replace(/[^\n\x20-\x7e\u00a1-\u00ff₡–—‘’“”•…]/g,c=>{ const b=c.normalize('NFD')[0]; return /[A-Za-z]/.test(b)?b:''; }).replace(/[ \t]+/g,' '); }
@@ -10342,10 +10357,10 @@ function repDueno(prop){ const k=propKey(prop), P=PIPE.filter(p=>propKey(p.propi
   const r=L.find(x=>x[0][x[2]])||L.find(x=>x[0][x[1]])||L[0]; return r?{n:r[0][r[1]]||'',tel:r[0][r[2]]||'',set:(n,t)=>{ const o=r[3](); if(n) o[r[1]]=n; if(t) o[r[2]]=t; }}:{n:'',tel:'',set:()=>{}}; }
 function repMsg(tipo,prop,n){ const cs=CITAS.filter(c=>propKey(c.propiedad)===propKey(prop)), v=cs.filter(c=>CITA_EFECTUADAS.indexOf(c.estado)>=0).length, nom=waNombre(n), L=[`Hola${nom?' '+nom:''}, espero que esté muy bien.`];
   if(tipo==='desempeno') L.push(`Le comparto el reporte de desempeño de *${prop}*, con el resumen de la gestión hasta el cierre del negocio.`);
-  else L.push(`Le comparto el reporte de gestión de *${prop}*, con el seguimiento de las citas y visitas hasta hoy.`,`En resumen: ${cs.length} ${cs.length===1?'prospecto atendido':'prospectos atendidos'} y ${v} ${v===1?'visita realizada':'visitas realizadas'}.`);
+  else L.push(`Le comparto el reporte de gestión de *${prop}*, con el seguimiento ${cs.length?'de las citas y visitas':'de la promoción'} hasta hoy.`,cs.length?`En resumen: ${cs.length} ${cs.length===1?'prospecto atendido':'prospectos atendidos'} y ${v} ${v===1?'visita realizada':'visitas realizadas'}.`:'Todavía no hay visitas; en el reporte le detallo el alcance y lo que propongo.');
   L.push('Si tiene alguna consulta, con gusto la conversamos.','Muchas gracias por la confianza.',WA_FIRMA); return L.join('\n\n'); }
 let REP=null;
-function repEnviar(propEnc,tipo){ const prop=decodeURIComponent(propEnc), T=repTipos(prop); if(!T.length){ toast('Todavía no hay citas para armar el reporte'); return; } tipo=T.indexOf(tipo)>=0?tipo:T[T.length-1]; const o=repDueno(prop);
+function repEnviar(propEnc,tipo){ const prop=decodeURIComponent(propEnc), T=repTipos(prop); if(!T.length){ toast('Esta propiedad no está en tu pipeline ni tiene citas'); return; } tipo=T.indexOf(tipo)>=0?tipo:T[T.length-1]; const o=repDueno(prop);
   const nom=tipo==='desempeno'?'Reporte de desempeño':'Reporte de gestión', R=REP={prop,tipo,o,file:null,err:'',comp:false,msg:repMsg(tipo,prop,o.n)};
   webSheet(`<h2>Enviar reporte al propietario</h2><p class="webp"><b>${ptE(prop)}</b></p>
     ${T.length>1?`<div class="formrow"><label>Reporte</label><div class="seg">${T.map(t=>`<button type="button" class="${t===tipo?'on':''}" onclick="repEnviar('${encodeURIComponent(prop).replace(/'/g,'%27')}','${t}')">${t==='gestion'?'Gestión':'Desempeño'}</button>`).join('')}</div></div>`:''}
@@ -11097,6 +11112,74 @@ renderAjustes=function(){ _sgAjustes.apply(this,arguments); const v=document.get
     <div class="formrow"><label>Cuando no hay ninguna</label><textarea id="sgTxtSigue" style="min-height:120px">${ptE(sgTxt('sigue'))}</textarea></div>
     <button class="saveBtn" onclick="sgTxtGuarda()">Guardar mensajes</button>${SET.sgTxt?'<button class="ghostbtn" style="width:100%;margin-top:10px" onclick="sgTxtVuelve()">Volver a los originales</button>':''}</div>`;
   const a=document.getElementById('syAdv'); if(a) a.insertAdjacentHTML('beforebegin',html); else v.insertAdjacentHTML('beforeend',html); };
+
+
+
+/* ===================== Reporte de gestión: sin citas, alcance por canal, comentario y reportes de la semana (desde 2026.12.26-e) =====================
+   Alcance (repMkt): lo anotado en Marketing para la propiedad desde su ingreso (mktCycleStart). Vistas y consultas son acumuladas: se toma el último dato, no se suman meses.
+   Comentario: repComAuto lo propone con los números; lo editado queda en SET.repCom[clave]={t,at} por 7 días. Enviado: SET.repEnv[clave]='AAAA-MM-DD' (al abrir WhatsApp). */
+function repK(prop){ return propKey(prop||''); }
+function repMkt(prop){ const k=(prop||'').trim().toLowerCase(); let cs=''; try{ cs=mktCycleStart(k)||''; }catch(e){}
+  const ms=Object.keys(MKT).filter(m=>m>=cs&&((MKT[m]||{}).props||{})[k]).sort(); let mkt=0,cons=0,mm='';
+  ms.forEach(m=>{ const p=MKT[m].props[k]; if(+p.mkt>0){ mkt=+p.mkt; mm=m; } if(+p.cons>0) cons=+p.cons; });
+  const fm=Object.keys(MKT).filter(m=>m>=cs&&(+(MKT[m]||{}).fan||0)>0).sort().pop(); return {mkt,cons,mm,fan:fm?+MKT[fm].fan:0,fm:fm||''}; }
+function repMes(m){ const M=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'], a=m.split('-'); return M[+a[1]-1]+' '+a[0]; }
+function repCanalHTML(prop){ const o=repMkt(prop); if(!o.mkt&&!o.cons&&!o.fan) return ''; const n=v=>Math.round(v).toLocaleString('es-CR'), c=(v,k)=>'<div class="gcard"><div class="v">'+n(v)+'</div><div class="k">'+k+'</div></div>';
+  const N=[o.mkt?'Marketplace: vistas acumuladas de la publicación'+(o.mm?' (último dato: '+repMes(o.mm)+')':''):'',o.cons?'consultas que llegaron por Facebook':'',o.fan?'fan page: alcance de '+repMes(o.fm)+' de todas las publicaciones de MH Finance, no solo de esta propiedad':''].filter(Boolean);
+  return '<h4>Alcance por canal</h4><div class="gcards">'+(o.mkt?c(o.mkt,'Vistas en Marketplace'):'')+(o.cons?c(o.cons,'Consultas en Facebook'):'')+(o.fan?c(o.fan,'Alcance de la fan page'):'')+'</div>'
+    +'<div style="font-size:10px;color:#6E7886;line-height:1.5;margin:2px 0 8px">Datos de Facebook anotados por MH Finance. '+N.join('; ').replace(/^./,x=>x.toUpperCase())+'.</div>'; }
+function repNums(prop){ const k=repK(prop), cs=CITAS.filter(c=>repK(c.propiedad)===k), p=PIPE.concat(LOST).find(x=>repK(x.propiedad)===k), h=todayISO();
+  const ef=cs.filter(c=>CITA_EFECTUADAS.indexOf(c.estado)>=0).length, M={};
+  cs.forEach(c=>{ const L=(c.vis&&c.vis.mot&&c.vis.mot.length)?c.vis.mot:String(c.motivo||'').split(/\s*,\s*/).filter(x=>RV_MOT.indexOf(x)>=0); L.forEach(m=>{ M[m]=(M[m]||0)+1; }); });
+  const top=Object.keys(M).filter(m=>m!=='Otro'&&m!=='No respondió').sort((a,b)=>M[b]-M[a])[0]||'';
+  let w=null; try{ w=vwRep(prop); }catch(e){}
+  return {cs:cs.length,ef,cerro:cs.filter(c=>c.estado==='cerro').length,espera:cs.filter(c=>c.estado==='espera').length,agend:cs.filter(c=>(c.estado==='agendada'||c.estado==='porconfirmar')&&(c.fecha||'')>=h).length,
+    dias:p?Math.max(0,daysSince(pipeCreado(p))||0):null,top,topN:top?M[top]:0,mk:repMkt(prop),web:w}; }
+function repComAuto(prop){ const o=repNums(prop), L=[], pl=(n,a,b)=>Math.round(n).toLocaleString('es-CR')+' '+(n===1?a:b);
+  if(o.cerro) return 'El negocio ya se cerró. Muchas gracias por la confianza; quedo a sus órdenes para lo que necesite.';
+  const ex=[o.mk.mkt?pl(o.mk.mkt,'vista','vistas')+' en Marketplace':'',o.web&&o.web.personas?pl(o.web.personas,'persona','personas')+' que vieron la ficha en la página web':''].filter(Boolean);
+  if(ex.length) L.push('La propiedad suma '+ex.join(' y ')+'.');
+  if(!o.ef&&!o.agend){ if(o.dias!=null&&o.dias>=21) L.push('Lleva '+o.dias+' días en promoción y todavía no hay visitas. Le recomiendo revisar el precio o renovar las fotos para mejorar la respuesta.');
+    else L.push('Está en su primera etapa de promoción; en los próximos días esperamos las primeras consultas.'); }
+  if(!o.ef&&o.mk.mkt>=300&&o.mk.cons<3) L.push('Se está viendo bastante, pero genera pocas consultas: el precio o la presentación pueden estar frenando el interés.');
+  if(o.ef) L.push('Se '+(o.ef===1?'ha realizado 1 visita':'han realizado '+o.ef+' visitas')+(o.espera?(o.espera===1?' y 1 cliente sigue interesado':' y '+o.espera+' clientes siguen interesados'):'')+'.');
+  if(o.top&&(o.topN>=2||(o.ef&&o.ef<=2))){ const m=o.top, n=o.topN+' de '+Math.max(o.ef,o.topN);
+    if(m==='Precio') L.push('El precio es el motivo que más se repite ('+n+' visitas). Le sugiero valorar un ajuste.');
+    else if(/^(Tamaño|Zona|Condominio|Parqueo)$/.test(m)) L.push('El motivo más común es «'+m.toLowerCase()+'» ('+n+'), que es propio del inmueble; voy a enfocar la promoción en clientes que buscan justamente eso.');
+    else if(m==='Costo del agua o cuotas') L.push('Varios clientes preguntaron por el costo del agua o de las cuotas ('+n+'); tener ese dato claro ayuda a explicarlo desde el anuncio.');
+    else if(m==='Mascotas'||m==='Requisitos') L.push('Algunos clientes no avanzaron por '+(m==='Mascotas'?'el tema de mascotas':'los requisitos')+' ('+n+'). Si usted puede flexibilizar ese punto, tendríamos más opciones.');
+    else if(m==='Ruido o construcción') L.push('Se mencionó el ruido o la construcción cercana ('+n+'); lo voy a explicar antes de cada visita para atraer clientes a quienes no les afecte.'); }
+  if(o.ef>=3&&!o.espera&&!o.agend&&!(o.top&&o.topN>=2)) L.push('Ninguna de las visitas ha avanzado todavía; le propongo que revisemos juntos el precio y las condiciones.');
+  if(o.agend) L.push(o.agend===1?'Tenemos 1 visita próxima agendada.':'Tenemos '+o.agend+' visitas próximas agendadas.');
+  L.push('Sigo atento y le mantengo informado.'); return L.join(' '); }
+function repComGet(prop){ const g=(SET.repCom||{})[repK(prop)]; return g&&g.t&&g.at>=sgMas(todayISO(),-7)?g.t:repComAuto(prop); }
+function repComHTML(prop){ const t=repComGet(prop); return t?'<h4>Comentario</h4><div class="gstate">'+ptE(t).replace(/\n+/g,' ')+'</div>':''; }
+// Hoja «Enviar al propietario»: comentario editable (rehace el PDF) y marca de enviado
+function repRearma(){ const R=REP; if(!R) return; R.file=null; R.err=''; repBtns(); const nom=R.tipo==='desempeno'?'Reporte de desempeño':'Reporte de gestión';
+  repPDF(repHTML(R.tipo,R.prop),nom+' · '+R.prop).then(b=>{ if(REP!==R) return; R.file=new File([b],(nom+' - '+R.prop+' - '+todayISO()).replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ')+'.pdf',{type:'application/pdf'}); try{ R.comp=(isIOS()||/Android/i.test(navigator.userAgent))&&!!(navigator.canShare&&navigator.canShare({files:[R.file]})); }catch(e){} repBtns(); })
+    .catch(()=>{ if(REP!==R) return; R.err='No se pudo armar el PDF. Revisá la conexión y probá de nuevo.'; repBtns(); }); }
+function repComCambia(){ const e=document.getElementById('repCom'); if(!e||!REP) return; const t=e.value.trim(); SET.repCom=SET.repCom||{};
+  if(!t||t===repComAuto(REP.prop)) delete SET.repCom[repK(REP.prop)]; else SET.repCom[repK(REP.prop)]={t:webClean(t,1200),at:todayISO()}; persist(); repRearma(); }
+function repComProp(){ const e=document.getElementById('repCom'); if(!e||!REP) return; e.value=repComAuto(REP.prop); repComCambia(); }
+function repVer(){ const R=REP; if(!R||!R.file) return; const a=document.createElement('a'); a.href=URL.createObjectURL(R.file); a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); setTimeout(()=>{ a.remove(); },500); }
+let REP_SEM=false;
+const _repEnviarC=repEnviar;
+repEnviar=function(propEnc,tipo){ const sem=REP_SEM; REP_SEM=false; _repEnviarC(propEnc,tipo); const R=REP; if(!R) return; const ov=document.getElementById('webOverlay'); if(!ov) return;
+  if(R.tipo==='gestion'){ const b=ov.querySelector('#repBtns'); if(b) b.insertAdjacentHTML('beforebegin',`<div class="formrow"><label>Comentario para el propietario <small style="font-weight:500;text-transform:none;letter-spacing:0">· sale en el reporte</small></label><textarea id="repCom" style="min-height:120px" onchange="repComCambia()">${ptE(repComGet(R.prop))}</textarea><button type="button" class="ghostbtn" style="margin-top:6px" onclick="repComProp()">Volver a la propuesta</button></div>`); }
+  const c=[...ov.querySelectorAll('.delBtn')].pop(); if(c&&sem){ c.textContent='← Volver a los reportes de la semana'; c.setAttribute('onclick','REP=null;repSemana()'); } };
+const _repBtnsC=repBtns;
+repBtns=function(){ _repBtnsC(); const e=document.getElementById('repBtns'); if(e&&REP&&REP.file) e.insertAdjacentHTML('afterbegin','<button class="ghostbtn" style="width:100%;margin-bottom:10px" onclick="repVer()">👁 Ver el reporte</button>'); };
+const _repWaC=repWa;
+repWa=function(){ const R=REP, te=document.getElementById('repTel'), t=te?te.value.trim():''; _repWaC(); if(R&&R.tipo==='gestion'&&!(t&&!waNum(t))){ SET.repEnv=SET.repEnv||{}; SET.repEnv[repK(R.prop)]=todayISO(); persist(); } };
+// Lista «Reportes de la semana»: propiedades activas de tu portafolio
+function repActivas(){ const seen={}, L=[]; PIPE.forEach(p=>{ if(p.coloc==='colega'||p.ptCerrar) return; const n=(p.propiedad||'').trim(), k=repK(n); if(!n||seen[k]) return; seen[k]=1; L.push(n); }); return L; }
+function repSemana(){ const lim=sgMas(todayISO(),-6), E=SET.repEnv||{};
+  const L=repActivas().map(n=>({n,e:E[repK(n)]||'',o:repNums(n),d:repDueno(n)})).sort((a,b)=>((a.e>=lim)-(b.e>=lim))||a.n.localeCompare(b.n,'es'));
+  const env=L.filter(x=>x.e>=lim).length;
+  webSheet(`<h2>Reportes de la semana</h2><p class="webp">${L.length?env+' de '+L.length+' enviados en los últimos 7 días. Cada reporte ya viene armado, con un comentario que podés cambiar.':'No tenés propiedades activas de tu portafolio en el pipeline.'}</p>
+    <div class="rvlist">${L.map(x=>{ const ok=x.e>=lim, nums=[x.o.cs?x.o.cs+(x.o.cs===1?' prospecto':' prospectos'):'sin citas',x.o.ef?x.o.ef+(x.o.ef===1?' visita':' visitas'):'',x.o.mk.mkt?x.o.mk.mkt.toLocaleString('es-CR')+' vistas Mkt':'',x.o.web&&x.o.web.personas?x.o.web.personas+' en la web':''].filter(Boolean).join(' · ');
+      return `<button class="rvcita" onclick="REP_SEM=true;repEnviar('${encodeURIComponent(x.n).replace(/'/g,'%27')}','gestion')"><div><b>${ptE(x.n)}</b><small>${ptE(x.d.n||'Propietario sin nombre')}${x.d.tel?'':' · sin teléfono'}</small><small>${ptE(nums)}</small></div><div class="rvd">${ok?'<span class="hchip g">Enviado</span><br>'+ptE(fmtFecha(x.e).replace(/ \d{4}$/,'')):'<span class="hchip y">Pendiente</span>'}</div></button>`; }).join('')}</div>
+    <button class="delBtn" style="color:var(--muted);border-color:var(--line)" onclick="webClose()">Cerrar</button>`); }
 
 
 go('resumen');
