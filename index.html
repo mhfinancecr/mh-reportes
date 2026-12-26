@@ -5877,7 +5877,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.26-b';
+const APP_VER='2026.12.26-c';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -10861,8 +10861,8 @@ function syTexto(){ const f=syFalta();
   if(f) return ['off','Falta conectar este aparato']; if(_syBusy) return ['va','Sincronizando…']; if(_syErr) return ['mal',_syErr];
   if(_syEst==='elegir') return ['mal','Hay datos distintos en otro aparato: tocá Sincronizar para elegir']; if(_syEst==='espera') return ['pend','Otro aparato tiene cambios más nuevos'];
   if(_syP) return ['pend','Hay cambios sin enviar']; if(!_syEst) return ['pend','Todavía no se ha revisado']; return ['ok','Todo al día']; }
-function syPinta(){ const t=syTexto(), b=document.getElementById('syBtn'); if(b){ b.className='sybtn '+t[0]; b.setAttribute('aria-label','Sincronizar. '+t[1]); b.title=t[1]; }
-  const e=document.getElementById('syEstado'); if(e){ e.className='syest '+t[0]; e.textContent=t[1]+(t[0]==='ok'&&_syVio?' · '+new Date(_syVio).toLocaleTimeString('es-CR',{hour:'numeric',minute:'2-digit'}):''); }
+function syPinta(){ const t=syTexto(), b=document.getElementById('syBtn'); if(b){ b.className='sybtn sy-'+t[0]; b.setAttribute('aria-label','Sincronizar. '+t[1]); b.title=t[1]; }
+  const e=document.getElementById('syEstado'); if(e){ e.className='syest sy-'+t[0]; e.textContent=t[1]+(t[0]==='ok'&&_syVio?' · '+new Date(_syVio).toLocaleTimeString('es-CR',{hour:'numeric',minute:'2-digit'}):''); }
   const g=document.getElementById('syGo'); if(g) g.disabled=!!_syBusy; }
 const _syPersist=persist;
 persist=function(){ const r=_syPersist.apply(this,arguments); _syP=Date.now(); syPinta(); return r; };
@@ -10874,13 +10874,13 @@ persist=function(){ const r=_syPersist.apply(this,arguments); _syP=Date.now(); s
     else if(Date.now()-_syVio>10*60000) syRun(false); },15000);
   document.addEventListener('visibilitychange',()=>{ if(!syAbierta()) return; if(document.visibilityState==='hidden'){ if(_syP&&!_syBusy) syRun(false); return; } _syToque=0; if(Date.now()-_syVio>20000) setTimeout(()=>syRun(false),300); });
   window.addEventListener('online',()=>{ if(syAbierta()) syRun(false); });
-  const h=document.querySelector('header .gearbtn'); if(h) h.insertAdjacentHTML('beforebegin','<button id="syBtn" class="sybtn pend" onclick="syRun(true)" aria-label="Sincronizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L3.5 9.2M3.5 4.5v4.7h4.7M4 13a8 8 0 0 0 14.3 4l2.2-2.2M20.5 19.5v-4.7h-4.7"/></svg><i></i></button>');
-  const c=document.createElement('style'); c.textContent=`.sybtn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;flex:0 0 auto;border:0;padding:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}
-  @media (max-width:480px){header .btxt .sub{display:none}header .brand{min-width:0;flex:1 1 auto}header .btxt .mh{font-size:17px!important;white-space:nowrap}header .sybtn{width:34px;height:34px}header>button{flex:0 0 auto!important}}
-  .sybtn svg{width:22px;height:22px}.sybtn i{position:absolute;right:0;bottom:0;width:10px;height:10px;border-radius:50%;border:2px solid #1C3D60;background:#8E8E93}
-  .sybtn.ok i{background:#34C759}.sybtn.pend i{background:#FF9F0A}.sybtn.mal i{background:#FF453A}.sybtn.va i{display:none}.sybtn.va svg{animation:sygira 1s linear infinite}@keyframes sygira{to{transform:rotate(360deg)}}
-  @media (prefers-reduced-motion:reduce){.sybtn.va svg{animation:none;opacity:.5}}
-  .syest{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:600;line-height:1.4;margin:0 0 14px}.syest::before{content:"";width:10px;height:10px;border-radius:50%;flex:0 0 10px;background:#8E8E93}.syest.ok::before{background:#34C759}.syest.pend::before,.syest.va::before{background:#FF9F0A}.syest.mal::before{background:#FF453A}
+  const h=document.querySelector('header .gearbtn'); if(h) h.insertAdjacentHTML('beforebegin','<button id="syBtn" class="sybtn sy-pend" onclick="syRun(true)" aria-label="Sincronizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L3.5 9.2M3.5 4.5v4.7h4.7M4 13a8 8 0 0 0 14.3 4l2.2-2.2M20.5 19.5v-4.7h-4.7"/></svg><i></i></button>');
+  const c=document.createElement('style'); c.textContent=`.sybtn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;flex:0 0 auto;border:0;padding:0;margin-left:6px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}
+  @media (max-width:480px){header .btxt .sub{display:none}header .brand{min-width:0;flex:1 1 auto}header .btxt .mh{font-size:17px!important;white-space:nowrap}header .sybtn{width:34px;height:34px;margin-left:0}header>button{flex:0 0 auto!important}}
+  .sybtn svg{width:19px;height:19px}.sybtn i{position:absolute;right:0;bottom:0;width:10px;height:10px;border-radius:50%;border:2px solid #1C3D60;background:#8E8E93}
+  .sybtn.sy-ok i{background:#34C759}.sybtn.sy-pend i{background:#FF9F0A}.sybtn.sy-mal i{background:#FF453A}.sybtn.sy-va i{display:none}.sybtn.sy-va svg{animation:sygira 1s linear infinite}@keyframes sygira{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.sybtn.sy-va svg{animation:none;opacity:.5}}
+  .syest{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:600;line-height:1.4;margin:0 0 14px}.syest::before{content:"";width:10px;height:10px;border-radius:50%;flex:0 0 10px;background:#8E8E93}.syest.sy-ok::before{background:#34C759}.syest.sy-pend::before,.syest.sy-va::before{background:#FF9F0A}.syest.sy-mal::before{background:#FF453A}
   .syop{display:block;width:100%;text-align:left;padding:14px 16px;margin-top:10px;border-radius:14px;border:1px solid #D5DBE3;background:#F3F5F8;color:#111;cursor:pointer;font:inherit}.syop b{display:block;font-size:16px}.syop small{display:block;font-size:13px;color:#555;margin-top:4px;line-height:1.4}
   .syk{display:block;text-align:left;margin-top:14px}.syk b{display:block;font-size:15px}.syk small{display:block;font-size:13px;color:#555;margin:2px 0 7px;line-height:1.4}.syk input{width:100%;font-size:16px;padding:12px;border-radius:11px;border:1px solid #C9D0D9;background:#fff;color:#111}
   #syAdv>summary{cursor:pointer;font-size:15px;font-weight:600;padding:14px 4px;color:var(--muted)}`; document.head.appendChild(c); syPinta();
@@ -10893,7 +10893,7 @@ renderAjustes=function(){ _syAjustes(); const v=document.getElementById('view');
     <button class="dbtn" id="syGo" style="${SY_BT};margin-top:0" onclick="syRun(true)">Sincronizar</button>
     <p class="dhint" style="margin:10px 0 18px">Deja iguales la Mac, el iPhone y el iPad.</p>
     <button class="ghostbtn" style="width:100%;padding:13px" onclick="exportJSON()">Guardar una copia en mis archivos</button>
-    <p class="dhint" style="margin:10px 0 0">Descarga un archivo .json con todo lo que hay en este aparato.${SET.lastBackupAt?' Última copia: '+syCuando(SET.lastBackupAt)+'.':''}</p>
+    <p class="dhint" style="margin:10px 0 0">Descarga un archivo .json con todo lo que hay en este aparato.${SET.lastBackupAt?' Última copia: '+syCuando(SET.lastBackupAt):''}</p>
     ${D.length?fila('Último envío de tus otros aparatos',D.map(m=>ptE(m.dev)+': '+syCuando(m.at)).join('<br>'),''):''}
     ${u?fila('Deshacer','Vuelve a los datos que este aparato tenía el '+fmtFecha(u.at.slice(0,10)),'<button class="ghostbtn" onclick="undoRestore()">Deshacer</button>'):''}</div>`;
   if(sec[0]) sec[0].insertAdjacentHTML('beforebegin',html); else v.insertAdjacentHTML('afterbegin',html);
