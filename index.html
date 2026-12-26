@@ -3018,7 +3018,8 @@ function avgBestHTML(s,nIng){
     <div class="stat"><div class="sv num">${fmtCRC(Math.round(s.n/nM))}</div><div class="sk">Saldo prom./mes</div></div>
   </div>`;
 }
-function backupOverdue(){ if(DATA.length<3) return false; const d=daysSince(SET.lastBackup); return d===null||d>=7; }
+function backupOverdue(){ if(DATA.length<3) return false; { const g=gbState(); if(g.last&&!g.err&&Date.now()-new Date(g.last)<3*864e5) return false; } // la nube está al día: no hace falta el archivo a mano
+  const d=daysSince(SET.lastBackup); return d===null||d>=7; }
 function backupBannerHTML(){ return ''; }
 /* ---------- Ahorro sugerido (regla 50/30/20 sobre el SALDO REAL del mes) ----------
    Base = saldo del mes = ingresos cobrados − todos los gastos del mes (incluye comisiones a colegas,
@@ -5876,7 +5877,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.24-d';
+const APP_VER='2026.12.26-a';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -7187,10 +7188,14 @@ function renderManual(){
     <div class="mh2"><span>12.</span> Respaldo y sincronización</div>
     <ul class="mul">
       <li><b>Sin internet:</b> la app abre aunque no haya internet, después de haberla abierto una vez con conexión en ese aparato. Sin internet se puede ver y editar todo; publicar, sincronizar y los respaldos en la nube se hacen cuando vuelve la señal. Las versiones nuevas llegan solas al abrir con internet.</li>
-      <li>Los datos viven <b>solo en el dispositivo</b>. Para sincronizar: <b>Más → Ajustes → Respaldo → Guardar</b> en tu carpeta de iCloud y <b>Restaurar</b> en los demás dispositivos.</li>
+      <li><b>Un solo botón: Sincronizar</b> (las dos flechas, arriba en todas las pantallas, y en Más → Ajustes → Mis aparatos). Trae lo último de tus otros aparatos y envía lo de este. Funciona igual en Mac, iPhone y iPad, en cualquier dirección.</li>
+      <li><b>También lo hace solo:</b> al abrir la app o volver a ella, y unos minutos después de cada cambio, con la app abierta. Regla sencilla: <b>antes de cambiar de aparato, tocá Sincronizar y esperá el punto verde</b>.</li>
+      <li><b>El punto del botón:</b> verde = todo al día · anaranjado = hay cambios sin enviar o sin traer · rojo = algo falló o tenés que elegir. En Ajustes → Mis aparatos dice qué pasa.</li>
+      <li><b>«¿Con qué datos seguimos?»</b> sale solo si cambiaste cosas en dos aparatos sin sincronizar. La app no los junta: elegí los más completos y quedan en todos. Si elegís los de otro aparato, podés <b>Deshacer</b> durante 7 días en Mis aparatos.</li>
+      <li><b>Opciones avanzadas</b> (al final de Ajustes): ahí quedaron las llaves, los respaldos por fecha y el archivo .json. No hace falta entrar en el uso diario.</li>
       <li><b>Nombre con fecha:</b> cada respaldo se llama «MH Gestion AAAA-MM-DD 00h00 Dispositivo.json», así siempre sabés cuál es el último. El archivo también guarda la fecha, el dispositivo y cuántos registros tiene.</li>
-      <li><b>Restaurar con red de seguridad:</b> antes de reemplazar, la app te muestra la fecha del respaldo y compara sus movimientos, contratos, pipeline y citas con los de este dispositivo. Si el respaldo es <b>más viejo</b> o tiene <b>menos datos</b>, avisa en rojo y pide confirmar dos veces. Además guarda una copia de lo que había: <b>Deshacer la última restauración</b> queda disponible 7 días en Ajustes → Respaldo.</li>
-      <li>Un <b>punto dorado</b> sobre el engranaje y un aviso en <b>Pendientes</b> te recuerdan a los 7 días sin respaldar.</li>
+      <li><b>Restaurar con red de seguridad:</b> antes de reemplazar, la app te muestra la fecha del respaldo y compara sus movimientos, contratos, pipeline y citas con los de este dispositivo. Si el respaldo es <b>más viejo</b> o tiene <b>menos datos</b>, avisa en rojo y pide confirmar dos veces. Además guarda una copia de lo que había: <b>Deshacer la última restauración</b> queda disponible 7 días en Ajustes → Mis aparatos.</li>
+      <li>Un <b>punto dorado</b> sobre el engranaje y un aviso en <b>Pendientes</b> te recuerdan guardar el archivo solo si el respaldo en la nube no está funcionando.</li>
       <li><span class="mno">Nunca</span> borrés los datos de Safari sin respaldar antes.</li>
       <li><b>Espacio en el dispositivo:</b> desde diciembre 2026 los datos se guardan en <b>IndexedDB</b>, el almacenamiento ampliado del navegador: ya no existe el tope de ~5 MB, así que podés seguir guardando fotos de inspección. La primera vez que abrís la versión nueva, la app traslada sola tus datos (verás «Datos trasladados…»); la copia vieja se conserva 30 días como respaldo y luego se libera. Cada dispositivo (iPhone, iPad, Mac) se traslada por su cuenta al abrir la app. Ajustes muestra los MB usados. Solo si el navegador no permitiera IndexedDB, la app vuelve al modo anterior: Ajustes muestra el % de memoria local usada. Si llega a llenarse (por ejemplo, muchas fotos de inspección de alquileres), la app te pide autorización para liberar automáticamente las fotos más antiguas (priorizando contratos ya cancelados) antes de perder un guardado — nunca borra sin que le des OK, y nunca toca la foto de portada.</li>
       <li><b>Clave de ingreso:</b> en el código solo queda una huella cifrada de la clave, no la clave. Además es la <b>llave que abre los datos cifrados</b> de cada aparato (12.2). Se cambia en Más → Ajustes → Clave de ingreso (mínimo 8 caracteres). <b>Ya no viaja con el respaldo:</b> si la cambiás, cambiala igual en cada aparato (iPhone, iPad y Mac).</li>
@@ -7203,9 +7208,9 @@ function renderManual(){
       <li><b>Qué necesita:</b> 1) la <b>clave de sincronización</b> guardada en «Conexión con MH Portadas» (es la misma frase que cifra el respaldo) y 2) la <b>llave de respaldo</b> de GitHub («MH respaldos», empieza con <code>github_pat_</code>, con permiso «Contents: Read and write» solo sobre mh-respaldos). Pegá la llave en <b>Ajustes → Respaldo automático en la nube → Guardar llave</b>; se hace el primer respaldo en ese momento. Se configura <b>una vez en cada dispositivo</b>: la llave queda solo en ese aparato, <b>guardada dentro de la bóveda cifrada</b> (12.2), y <b>no</b> viaja en el respaldo.</li>
       <li><b>La llave vence el:</b> junto a la llave hay un campo de fecha. Anotala <b>una vez</b>, con la fecha de vencimiento que muestra GitHub (Settings → Developer settings → Fine-grained tokens). Con eso la app te avisa 30 días antes.</li>
       <li><b>Aparato nuevo:</b> primero poné la <b>frase de sincronización</b> en Ajustes → «Conexión con MH Portadas» y <b>después</b> la llave de respaldo. Sin la frase, la llave no sirve (no hay con qué cifrar ni abrir).</li>
-      <li><b>Traer cambios de otro aparato:</b> cada aparato guarda su propio respaldo en la nube. Al abrir la app, si otro aparato (por ejemplo la Mac) tiene <b>cambios más nuevos</b>, la app ofrece traerlos: tocá <b>Traer los datos de la Mac</b> (o del aparato que sea) y pasa por la misma red de seguridad (compara, pide confirmar y deja deshacer). Si tocás <b>Ahora no</b>, no vuelve a preguntar hasta que ese aparato tenga cambios nuevos. También podés hacerlo a mano: <b>Ver respaldos</b> → el más reciente de «Mac» → <b>Restaurar</b>.</li>
-      <li><b>Cuándo respalda:</b> al abrir la app o volver a ella, si pasaron más de 20 horas desde el último, y también <b>solo cuando hay cambios</b> (cada 10 minutos como máximo). Además con <b>Respaldar ahora</b>. Después de subirlo, la app lo <b>comprueba</b> (lo baja y revisa que abre). El estado muestra la fecha, la hora y el tamaño del último, o el error.</li>
-      <li><b>Avisos arriba de Hoy:</b> la app te avisa si la llave de GitHub <b>vence en 30 días o menos</b> o <b>ya no sirve</b> (venció o la borraron), y si el respaldo en la nube <b>falló</b> o lleva <b>más de 3 días</b> sin hacerse. El aviso dice qué hacer; casi siempre es Ajustes → <b>Respaldar ahora</b> o pegar una llave nueva.</li>
+      <li><b>Pasar los datos entre aparatos:</b> se hace con <b>Sincronizar</b> (sección 12). Usa estas mismas copias de la nube.</li>
+      <li><b>Cuándo respalda:</b> cada vez que se sincroniza y hay cambios (con el botón o solo), y por lo menos una vez al día si abrís la app. Después de subirlo, la app lo <b>comprueba</b> (lo baja y revisa que abre).</li>
+      <li><b>Avisos arriba de Hoy:</b> la app te avisa si la llave de GitHub <b>vence en 30 días o menos</b> o <b>ya no sirve</b> (venció o la borraron), y si el respaldo en la nube <b>falló</b> o lleva <b>más de 3 días</b> sin hacerse. El aviso dice qué hacer; casi siempre es tocar <b>Sincronizar</b> o pegar una llave nueva.</li>
       <li><b>Qué se conserva:</b> por cada dispositivo, los <b>últimos 7 días</b> y el <b>primer respaldo de cada mes</b> de los últimos 6 meses. Los más viejos se borran solos para que el repositorio no crezca.</li>
       <li><b>Restaurar:</b> <b>Ver respaldos</b> → elegí la fecha y el dispositivo → <b>Restaurar</b>. Pasa por la misma red de seguridad del respaldo manual: compara, pide confirmar y deja <b>Deshacer la última restauración</b>. Con <b>Descargar</b> bajás ese respaldo como archivo .json sin tocar los datos de la app.</li>
       <li><b>La frase es la llave de todo:</b> sin la clave de sincronización nadie puede leer esos respaldos, tampoco vos. Guardala en <b>Contraseñas de Apple</b>. Si algún día la cambiás, los respaldos de la nube hechos con la frase anterior solo se abren con esa frase anterior.</li>
@@ -9306,7 +9311,7 @@ function importJSON(e){
   };
   r.readAsText(f);
 }
-function applyBackup(o){ if(typeof o.manual==='string'&&o.manual.length>100) store('cump_manual',o.manual); if(typeof o.sicConst==='string'&&o.sicConst.length>4) store('sic_const',o.sicConst); if(typeof o.cumDocs==='string'&&o.cumDocs.length>4) store('cum_docs',o.cumDocs); DATA=o.data; if(o.set) SET=o.set; if(Array.isArray(o.pipe))PIPE=o.pipe; if(Array.isArray(o.lost))LOST=o.lost; if(Array.isArray(o.citas))CITAS=o.citas; if(Array.isArray(o.coach))COACH=o.coach; if(o.mkt&&typeof o.mkt==='object'&&!Array.isArray(o.mkt))MKT=o.mkt; persist(); render(); }
+function applyBackup(o,modo){ const antes=SET; if(typeof o.manual==='string'&&o.manual.length>100) store('cump_manual',o.manual); if(typeof o.sicConst==='string'&&o.sicConst.length>4) store('sic_const',o.sicConst); if(typeof o.cumDocs==='string'&&o.cumDocs.length>4) store('cum_docs',o.cumDocs); DATA=o.data; if(o.set){ SET=o.set; syAplica(antes,modo); } if(Array.isArray(o.pipe))PIPE=o.pipe; if(Array.isArray(o.lost))LOST=o.lost; if(Array.isArray(o.citas))CITAS=o.citas; if(Array.isArray(o.coach))COACH=o.coach; if(o.mkt&&typeof o.mkt==='object'&&!Array.isArray(o.mkt))MKT=o.mkt; persist(); render(); }
 function undoInfo(){ try{ const u=JSON.parse(load('mh_undo_restore')||'null'); if(!u||!u.at) return null; if((Date.now()-new Date(u.at))/864e5>7) return null; return u; }catch(e){ return null; } }
 function undoRestore(){ const u=undoInfo(); if(!u) return; if(!confirm('¿Volver a los datos que tenías antes de restaurar (copia del '+fmtFecha(u.at.slice(0,10))+')?')) return; applyBackup(u.payload); try{ store('mh_undo_restore',''); }catch(e){} toast('✓ Restauración deshecha'); }
 
@@ -9487,6 +9492,8 @@ function ptApply(it,st){
 function ptSync(manual){
   const cfg=ptCfg();
   if(!cfg.key){ if(manual) toast('Primero guardá la clave de MH Portadas en Ajustes'); return Promise.resolve(); }
+  if(!manual&&_syBusy) return _syBusy.then(()=>ptSync(false)); // primero termina de sincronizar entre aparatos
+  if(!manual&&!_syListo) return syReady.then(()=>ptSync(false));
   if(_ptBusy) return Promise.resolve();
   _ptBusy=true; _ptLastTry=Date.now();
   return ptFetch().then(txt=>{
@@ -9618,8 +9625,8 @@ renderAjustes=function(){
   .ptbox .ptpi b{display:block;font-size:13.5px;color:var(--paper)} .ptbox .ptpi small{font-size:11.5px;color:var(--muted)}
   .ptbox select{max-width:100%;font-size:12.5px;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--paper)}`;
   document.head.appendChild(css);
-  setTimeout(()=>{ if(ptCfg().key) ptSync(false); }, 3000);
-  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&ptCfg().key&&Date.now()-_ptLastTry>60000) ptSync(false); });
+  setTimeout(()=>syReady.then(()=>{ if(ptCfg().key) ptSync(false); }), 1000); // después de poner al día este aparato
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&ptCfg().key&&Date.now()-_ptLastTry>60000) setTimeout(()=>ptSync(false),1500); });
 })();
 
 /* ===== Respaldo automático cifrado en GitHub (repositorio PRIVADO mhfinancecr/mh-respaldos) =====
@@ -9706,9 +9713,10 @@ function gbBackup(manual){
   const pass=(SET.pt&&SET.pt.key)||'', c=MHB.cfg();
   if(!pass||!c.token){ if(manual) toast(!pass?'Primero guardá la clave de MH Portadas (arriba en Ajustes)':'Falta la llave de respaldo'); return Promise.resolve(); }
   if(_gbBusy) return Promise.resolve(); _gbBusy=true; if(manual) toast('Respaldando en la nube…');
+  sySello();
   const dev=devName(), folder='gestion/'+dev+'/', path=folder+MHB.today()+'.dat';
   const json=JSON.stringify(gbPayload()), sig=SET.dataSig||'';
-  const meta={dev:dev,at:new Date().toISOString(),edit:SET.lastEdit||'',h:sig,path:path};
+  const meta={dev:dev,at:new Date().toISOString(),edit:SET.lastEdit||'',h:sig,path:path,id:syId(),s:SET.sy.s,hs:SET.sy.h,n:SET.sy.n,c:bkCounts({data:DATA,pipe:PIPE,citas:CITAS})};
   let up;
   return Promise.all([MHB.enc(new TextEncoder().encode(json),pass), MHB.enc(new TextEncoder().encode(JSON.stringify(meta)),pass)]).then(function(r){
     const data=r[0]; up=data;
@@ -9727,16 +9735,10 @@ function gbBackup(manual){
   }).catch(function(e){ const t=e&&e.verif?'El respaldo subió pero no se pudo comprobar.':MHB.errText(e); gbSetState({err:t}); if(manual) toast(t); if(CURRENT==='ajustes'||CURRENT==='hoy') render(); })
     .then(function(){ _gbBusy=false; });
 }
-function gbAuto(){
-  const s=gbState(); if(!(SET.pt&&SET.pt.key)||!MHB.cfg().token) return;
-  const age=s.last?Date.now()-new Date(s.last).getTime():1e15;
-  if(age<20*3600000&&!s.err&&(!(SET.dataSig)||s.hb===SET.dataSig||age<10*60000)) return; // al día: una vez al día o cuando cambian los datos (cada 10 min como máximo)
-  gbBackup(false);
-}
 function gbSaveToken(){
   const i=document.getElementById('gbTok'); const v=(i&&i.value||'').trim();
   if(!/^github_pat_|^ghp_/.test(v)){ toast('Pegá la llave que empieza con github_pat_'); return; }
-  MHB.save({token:v}); i.value=''; toast('Llave guardada'); gbBackup(true);
+  MHB.save({token:v}); i.value=''; toast('Llave guardada'); syRun(true);
 }
 let _gbList=null;
 function gbLoadList(){
@@ -9782,8 +9784,6 @@ renderAjustes=function(){
   const secs=v.querySelectorAll('.section'); const ref=secs[1]||secs[0];
   if(ref) ref.insertAdjacentHTML('afterend',sec); else v.insertAdjacentHTML('afterbegin',sec);
 };
-setTimeout(gbAuto, 6000);
-document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') setTimeout(gbAuto,2000); });
 
 
 /* ---------- Bóveda: cifrado en el aparato, Face ID / huella y bloqueo automático (desde 2026.12.16-j) ----------
@@ -9896,9 +9896,9 @@ function ccAlerts(){
   const out=[], tok=!!(MHB.cfg().token), key=!!(SET.pt&&SET.pt.key);
   if(tok){ const a=ccVenceTxt('respaldos','respaldos'); if(a) out.push(a); }
   if(tok&&key){ const s=gbState(); const age=s.last?(Date.now()-new Date(s.last).getTime())/86400000:null;
-    if(s.err) out.push({lvl:2,t:'El respaldo en la nube falló: '+s.err+' Abrí Ajustes y tocá «Respaldar ahora».'});
-    else if(age==null||age>3) out.push({lvl:1,t:age==null?'Todavía no hay respaldo en la nube desde este aparato. Abrí Ajustes y tocá «Respaldar ahora».':'El respaldo en la nube lleva '+Math.floor(age)+' días sin hacerse. Abrí Ajustes y tocá «Respaldar ahora».'}); }
-  else if(window.MH_IDB) out.push({lvl:1,t:'El respaldo en la nube no está activado en este aparato (Ajustes → Respaldo automático en la nube).'});
+    if(s.err) out.push({lvl:2,t:'El respaldo en la nube falló: '+s.err+' Tocá Sincronizar, arriba.'});
+    else if(age==null||age>3) out.push({lvl:1,t:age==null?'Todavía no hay respaldo en la nube desde este aparato. Tocá Sincronizar, arriba.':'El respaldo en la nube lleva '+Math.floor(age)+' días sin hacerse. Tocá Sincronizar, arriba.'}); }
+  else if(window.MH_IDB) out.push({lvl:1,t:'El respaldo en la nube no está activado en este aparato (tocá Sincronizar, arriba).'});
   return out;
 }
 const _ccRenderHoy=renderHoy;
@@ -9908,36 +9908,6 @@ renderHoy=function(){
   const html='<div id="ccAlerts" style="margin:0 0 12px">'+al.map(a=>'<div style="display:flex;gap:10px;align-items:flex-start;padding:12px 14px;margin-bottom:8px;border-radius:14px;font-size:13.5px;line-height:1.45;background:'+(a.lvl>1?'rgba(196,59,47,.12)':'rgba(201,150,42,.15)')+';color:var(--text)"><span style="font-size:17px">'+(a.lvl>1?'⛔':'⚠️')+'</span><span>'+ptE(a.t)+'</span></div>').join('')+'</div>';
   const first=v.querySelector('.subseg'); if(first) first.insertAdjacentHTML('afterend',html); else v.insertAdjacentHTML('afterbegin',html);
 };
-/* Aparatos al día */
-function ccMine(){ return {edit:SET.lastEdit||'', h:SET.dataSig||''}; }
-function ccSkip(){ try{ return JSON.parse(localStorage.getItem('mh_cc_skip_g')||'{}'); }catch(e){ return {}; } }
-let _ccBusy=false, _ccLast=0;
-function ccCheck(force){
-  const pass=(SET.pt&&SET.pt.key)||''; if(!pass||!MHB.cfg().token||_ccBusy) return; if(!force&&Date.now()-_ccLast<10*60000) return;
-  _ccBusy=true; _ccLast=Date.now(); const me=devName();
-  MHB.tree().then(function(cur){
-    const ps=Object.keys(cur).filter(p=>/^gestion\/[^/]+\/ultimo\.dat$/.test(p)&&p.split('/')[1]!==me);
-    return Promise.all(ps.map(p=>MHB.raw(p).then(b=>MHB.dec(b,pass)).then(u=>JSON.parse(new TextDecoder().decode(u))).then(m=>(m.path&&cur[m.path])?m:null).catch(()=>null)));
-  }).then(function(ms){
-    const mine=ccMine(), sk=ccSkip();
-    const best=ms.filter(Boolean).filter(m=>m.edit&&m.h&&m.h!==mine.h&&m.edit>(mine.edit||'')).sort((a,b)=>b.edit.localeCompare(a.edit))[0];
-    if(!best||(sk.dev===best.dev&&sk.edit===best.edit)) return;
-    const when=new Date(best.edit).toLocaleString('es-CR',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
-    window.__ccBest=best;
-    vaultSheet('<div style="font-size:40px;line-height:1">🔄</div><h3 style="margin:10px 0 6px">La '+ptE(best.dev)+' tiene cambios más nuevos</h3><p class="dhint" style="margin:0 0 16px">Último cambio en la '+ptE(best.dev)+': <b>'+when+'</b>. ¿Traer esos datos a este '+ptE(me)+'? Antes de reemplazar te muestra qué trae y guarda una copia para deshacer.</p><button class="dbtn" style="width:100%;display:block;padding:14px;border-radius:13px;background:var(--brand,#1C3D60);color:#fff;font-weight:700;font-size:16px" onclick="ccBring()">Traer los datos de la '+ptE(best.dev)+'</button><button class="ghostbtn" style="width:100%;margin-top:10px" onclick="ccNo()">Ahora no</button>');
-  }).catch(function(){}).then(function(){ _ccBusy=false; });
-}
-function ccNo(){ const b=window.__ccBest; if(b) try{ localStorage.setItem('mh_cc_skip_g',JSON.stringify({dev:b.dev,edit:b.edit})); }catch(e){} vaultSheet(); }
-function ccBring(){
-  const b=window.__ccBest, pass=(SET.pt&&SET.pt.key)||''; if(!b||!pass) return; vaultSheet(); toast('Descargando los datos de la '+b.dev+'…');
-  MHB.raw(b.path).then(x=>MHB.dec(x,pass)).then(function(u8){
-    importJSON({target:{files:[new File([u8],'Datos de '+b.dev+' '+String(b.path).split('/').pop().replace('.dat','')+'.json',{type:'application/json'})],value:''}});
-  }).catch(e=>toast(MHB.errText(e)));
-}
-setTimeout(function(){ ccCheck(true); }, 9000);
-document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') setTimeout(()=>ccCheck(false),4000); });
-setInterval(function(){ if(document.visibilityState==='visible') gbAuto(); }, 10*60000);
-
 /* ===================== Solicitudes de la página web =====================
    Lee el mensaje del formulario «Solicitar visita» (formato en el CLAUDE.md de mh-portadas), muestra una tarjeta para revisar
    y recién al guardar crea la cita «Por confirmar» ligada al negocio del pipeline (o crea el negocio si no existe).
@@ -10833,6 +10803,143 @@ NAVGROUPS.find(g=>g[0]==='negocio')[2].push('buscan','estudios'); NAVGROUPS.find
 const _g3Render=render;
 render=function(){ const F={buscan:renderBuscan,estudios:renderEstudios,viaje:renderViaje}[CURRENT]; if(!F) return _g3Render(); setTimeout(pendBadge,0); F(); };
 (function(){ const s=document.createElement('style'); s.textContent='.bqp{display:flex;gap:12px;margin-top:10px;padding:10px;border-radius:12px;background:var(--fillg,rgba(128,128,128,.1))}.bqp img{width:74px;height:74px;object-fit:cover;border-radius:10px;flex:none}.bqp>div{min-width:0;flex:1}.bqp b{display:block;font-size:14px}.bqp small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.35}.bqck{display:flex;gap:11px;align-items:flex-start;font-size:14px;line-height:1.4;margin:4px 0 12px;cursor:pointer}.bqck input{width:21px;height:21px;flex:none;margin:1px 0 0;accent-color:var(--tint,#1C3D60)}.bqh{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:18px 0 4px}.bqav{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.4;padding:8px 0}.bqav .hchip{flex:none}.twocol>.formrow{min-width:0}.twocol input[type=date]{width:100%;min-width:0;box-sizing:border-box}.bqk{display:flex;gap:10px;text-align:center;margin-bottom:10px}.bqk>div{flex:1;min-width:0}.bqk b{display:block;font-size:17px;overflow-wrap:anywhere}.bqk small{font-size:11.5px;color:var(--muted)}'; document.head.appendChild(s); })();
+
+/* ===================== Sincronizar: un solo botón para Mac, iPhone y iPad (desde 2026.12.26-a) =====================
+   Cada aparato guarda sus datos y sube una copia cifrada a mh-respaldos (gestion/<aparato>/AAAA-MM-DD.dat + ultimo.dat), como siempre.
+   syRun() mira las copias de los demás aparatos y decide: si otro tiene lo último, lo trae; si lo tiene este, lo sube; si los dos cambiaron por separado, pregunta (syElige).
+   Para saber quién va adelante no se usa el reloj, sino la historia: SET.sy = {n, s, h, at}
+     s = huella completa de los datos (sySig) · h = huellas por las que ya pasaron estos datos · n = número de versión.
+   Un aparato va adelante de otro si su historia contiene la huella del otro. Nunca se reemplaza algo que no esté en la historia del que gana sin preguntar.
+   ultimo.dat agrega {id, s, hs, n, c}; los campos de antes {dev, at, edit, h, path} siguen igual. */
+const SY_FUERA=new Set(['sy','lastEdit','dataSig','lastBackup','lastBackupAt','lastBackupDev','theme','themeAuto','themeAuto2','notif','notifLastDay','passH','rsec','pendOpen','cmp','cmpMode','citasCmp','vw','fichas']); // no cuentan como cambio
+const SY_PROPIO=['theme','themeAuto','themeAuto2','notif','notifLastDay','passH']; // gustos de cada aparato: no se pisan al traer
+var _syBusy=null, _syP=0, _syUp=0, _syVio=0, _syToque=0, _syEst='', _syErr='', _syOtros=[], _syLuego='', _syAdv=false, _syOkListo, _syListo=false;
+var syReady=new Promise(r=>{ _syOkListo=()=>{ _syListo=true; r(); }; });
+function syId(){ let i=''; try{ i=localStorage.getItem('mh_sy_id')||''; if(!i){ i=Math.random().toString(36).slice(2,10)+Date.now().toString(36); localStorage.setItem('mh_sy_id',i); } }catch(e){} return i; }
+function syTxt(v){ if(v===null||typeof v!=='object') return JSON.stringify(v===undefined?null:v); if(Array.isArray(v)) return '['+v.map(syTxt).join(',')+']'; return '{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+syTxt(v[k])).join(',')+'}'; }
+function syHash(t){ let a=0xdeadbeef, b=0x41c6ce57; for(let i=0;i<t.length;i++){ const c=t.charCodeAt(i); a=Math.imul(a^c,2654435761); b=Math.imul(b^c,1597334677); } a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909); b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909); return (4294967296*(2097151&b)+(a>>>0)).toString(36)+'.'+t.length.toString(36); }
+function sySig(){
+  const S={}; Object.keys(SET).forEach(k=>{ if(!SY_FUERA.has(k)) S[k]=SET[k]; });
+  if(S.pt){ S.pt=Object.assign({},S.pt); ['key','last','err','ord'].forEach(k=>delete S.pt[k]); }
+  const d=(k,n)=>{ const x=load(k); return x&&x.length>n?x:''; };
+  return syHash(syTxt([DATA,PIPE,LOST,CITAS,COACH,MKT,S])+d('cump_manual',100)+'|'+d('sic_const',4)+'|'+d('cum_docs',4));
+}
+function syH(L){ const o=[], v=new Set(); for(let i=L.length-1;i>=0;i--) if(L[i]&&!v.has(L[i])){ v.add(L[i]); o.push(L[i]); } return o.slice(0,400).reverse(); }
+function sySello(){ // anota la huella actual en la historia; devuelve true si había cambios
+  const s=sySig(), y=SET.sy; if(y&&y.s===s) return false;
+  SET.sy={n:((y&&y.n)||0)+1,s,h:syH(((y&&y.h)||[]).concat(['L'+(SET.dataSig||''),s])),at:new Date().toISOString(),nu:y?0:1}; trySaveOnce(); return true; }
+function syVacio(){ return !DATA.length&&!PIPE.length&&!CITAS.length&&!LOST.length; }
+function syYo(){ const y=SET.sy; return {yo:true,dev:devName(),s:y.s,h:y.h,n:y.n,nu:y.nu,L:SET.dataSig||'',at:y.at,c:bkCounts({data:DATA,pipe:PIPE,citas:CITAS})}; }
+function syMeta(m){ return m.s?{dev:m.dev,id:m.id,s:m.s,h:m.hs||[],n:m.n||0,at:m.at,path:m.path,c:m.c}:{dev:m.dev,s:'L'+m.h,h:['L'+m.h],n:0,at:m.edit||m.at,path:m.path,leg:true}; }
+function syTiene(a,b){ return a.s===b.s||a.h.includes(b.s)||!!(b.yo&&b.nu&&a.h.includes('X'+b.L)); }
+function syGana(a,b){ return a.s!==b.s&&syTiene(a,b)&&(!syTiene(b,a)||a.n>b.n); }
+function syPuntas(L){ const p=L.filter(x=>!L.some(y=>y!==x&&syGana(y,x))), v=new Set(); return (p.length?p:L).sort((a,b)=>(b.yo?1:0)-(a.yo?1:0)).filter(x=>!v.has(x.s)&&v.add(x.s)); }
+function syUne(L){ // estos datos ganan por decisión de Mario: heredan la historia de todos
+  const y=SET.sy; let h=[], n=y.n; L.forEach(x=>{ h=h.concat(x.h,[x.s]); if(x.leg) h.push('X'+x.s.slice(1)); n=Math.max(n,x.n); });
+  SET.sy={n:n+1,s:y.s,h:syH(h.concat(y.h,[y.s])),at:y.at}; trySaveOnce(); }
+function syAplica(prev,modo){ // la llama applyBackup justo después de cambiar SET
+  SY_PROPIO.forEach(k=>{ if(prev[k]!==undefined) SET[k]=prev[k]; else delete SET[k]; });
+  if(prev.pt&&prev.pt.key&&!(SET.pt&&SET.pt.key)){ SET.pt=SET.pt||{}; SET.pt.key=prev.pt.key; }
+  if(modo!=='sy'){ const a=prev.sy||{n:0,h:[]}, b=SET.sy||{n:0,h:[]}; SET.sy={n:Math.max(a.n,b.n)+1,s:'',h:syH(a.h.concat([a.s],b.h,[b.s])),at:''}; } // restaurar o deshacer a mano: esta decisión pasa a ser lo último
+}
+let _syC={};
+function syLee(pass){ return MHB.tree().then(cur=>Promise.all(Object.keys(cur).filter(p=>/^gestion\/[^/]+\/ultimo\.dat$/.test(p)).map(p=>{ const sha=cur[p];
+    return (_syC[sha]?Promise.resolve(_syC[sha]):MHB.raw(p).then(b=>MHB.dec(b,pass)).then(u=>_syC[sha]=JSON.parse(new TextDecoder().decode(u))).catch(e=>{ if(e&&(e.clave||e.message==='formato')) return null; throw e; }))
+      .then(m=>m&&m.path&&cur[m.path]?syMeta(Object.assign({},m,{dev:p.split('/')[1]})):null); })).then(L=>L.filter(Boolean))); }
+function syMia(m){ return m.dev===devName()&&(!m.id||m.id===syId()); }
+function syBaja(x,pass){ return MHB.raw(x.path).then(b=>MHB.dec(b,pass)).then(u=>{ const o=JSON.parse(new TextDecoder().decode(u)); if(!Array.isArray(o.data)||(!x.leg&&!(o.set&&o.set.sy&&o.set.sy.s===x.s))) throw new Error('copia'); return o; }); }
+function syEl(d){ return (d==='Mac'||d==='PC'?'la ':'el ')+d; }
+function syDel(d){ return syEl(d).replace(/^el /,'del ').replace(/^la /,'de la '); }
+function syCuando(i){ return i?new Date(i).toLocaleString('es-CR',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'sin fecha'; }
+function syFalta(){ return !(SET.pt&&SET.pt.key)?'frase':!MHB.cfg().token?'llave':''; }
+function syAbierta(){ const l=document.getElementById('lock'); return !l||l.style.display==='none'; }
+function syOcupado(){ const a=document.activeElement; return !!(_syToque||document.getElementById('vSheet')||document.querySelector('.overlay.open')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.id!=='passInput')); }
+async function sySube(){ for(let i=0;i<60&&_gbBusy;i++) await new Promise(r=>setTimeout(r,500)); await gbBackup(false); const e=gbState().err; if(e){ const x=new Error(e); x.txt=e; throw x; } _syUp=Date.now(); }
+function syGuardaCopia(){ try{ store('mh_undo_restore',JSON.stringify({at:new Date().toISOString(),dev:devName(),payload:{data:DATA,set:SET,pipe:PIPE,lost:LOST,citas:CITAS,coach:COACH,mkt:MKT}})); }catch(e){} }
+function syPone(o,x,copia){ if(copia||!undoInfo()) syGuardaCopia(); applyBackup(o,'sy'); sySello(); _syP=0; }
+async function syPaso(manual,forzar){
+  const pass=SET.pt.key, todos=await syLee(pass), otros=todos.filter(m=>!syMia(m)&&!(m.c&&!m.c.mov&&!m.c.pipe&&!m.c.citas)); _syOtros=todos;
+  sySello(); const vac=syVacio(), yo=syYo(), p=syPuntas((vac?[]:[yo]).concat(otros));
+  if(!p.length) return 'vacio';
+  const g=gbState(), subir=!vac&&(!todos.some(m=>m.s===yo.s)||!g.last||Date.now()-new Date(g.last)>20*3600000);
+  if(p.length===1&&(p[0].yo||p[0].s===yo.s)){ if(subir) await sySube(); return 'ok'; }
+  if(p.length===1){ const x=p[0];
+    if(!manual&&!forzar&&syOcupado()){ if(_syLuego!==x.s&&!document.getElementById('vSheet')) syAviso(x); return 'espera'; }
+    const o=await syBaja(x,pass); if(!vac&&sySig()!==yo.s) return syPaso(manual,forzar); // cambió algo mientras bajaba
+    if(!manual&&!forzar&&syOcupado()){ syAviso(x); return 'espera'; }
+    syPone(o,x,false); toast('✓ Listo: tenés lo último '+syDel(x.dev)); return 'trajo'; }
+  if(subir&&!p.some(x=>!x.yo&&x.dev===yo.dev)) await sySube(); // antes de preguntar, lo de este aparato queda a salvo en la nube
+  const k=p.map(x=>x.s).join();
+  if(!manual&&(_syLuego===k||document.getElementById('vSheet'))) return 'elegir';
+  for(const x of p) if(!x.yo){ x.o=await syBaja(x,pass); x.c=bkCounts(x.o); }
+  syElige(p,k); return 'elegir';
+}
+function syRun(manual,forzar){
+  if(_syBusy){ if(manual) toast('Sincronizando…'); return _syBusy; }
+  const f=syFalta(); if(f){ syPinta(); _syOkListo(); if(manual) syFaltaHoja(f); return Promise.resolve(); }
+  if(navigator.onLine===false){ _syErr='Sin internet. Se sincroniza cuando vuelva la señal.'; syPinta(); _syOkListo(); if(manual) toast(_syErr); return Promise.resolve(); }
+  _syVio=Date.now(); _syErr=''; const antes=_syP;
+  _syBusy=syPaso(manual,forzar).then(r=>{ _syEst=r; if((r==='ok'||r==='trajo')&&_syP===antes) _syP=0; if(manual&&r==='ok') toast('✓ Todo al día: ya podés seguir en otro aparato'); if(manual&&r==='vacio') toast('Todavía no hay datos en la nube'); })
+    .catch(e=>{ _syErr=(e&&e.txt)||(e&&e.message==='copia'?'La copia del otro aparato no se pudo leer completa. Tocá Sincronizar en ese aparato.':MHB.errText(e)); if(manual) toast(_syErr); })
+    .then(()=>{ _syBusy=null; _syOkListo(); syPinta(); if(manual&&!_syErr&&_syEst!=='elegir') ptSync(false); });
+  syPinta(); return _syBusy;
+}
+const SY_BT='width:100%;display:block;padding:14px;border-radius:13px;background:var(--brand,#1C3D60);color:#fff;font-weight:700;font-size:16px;margin-top:10px';
+function syAviso(x){ window.__syX=x.s; vaultSheet('<h3 style="margin:4px 0 8px">Hay cambios más nuevos '+ptE(syDel(x.dev))+'</h3><p class="dhint" style="margin:0 0 14px">Se enviaron: '+syCuando(x.at)+'<br>No se pierde nada de lo que ya guardaste aquí. Si estás escribiendo algo, terminá primero.</p><button class="dbtn" style="'+SY_BT+'" onclick="vaultSheet();syRun(false,true)">Actualizar</button><button class="ghostbtn" style="width:100%;margin-top:10px" onclick="_syLuego=window.__syX;vaultSheet()">Después</button>'); }
+function syElige(p,k){ window.__syP=p; window.__syK=k;
+  const c=x=>x.c?[x.c.mov+' movimientos',x.c.con+' contratos',x.c.pipe+' negocios',x.c.citas+' citas'].join(' · '):'';
+  vaultSheet('<h3 style="margin:4px 0 8px">¿Con qué datos seguimos?</h3><p class="dhint" style="margin:0 0 14px;text-align:left">Hay datos distintos en tus aparatos y no se pueden juntar solos. Elegí los más completos: van a quedar en todos.</p>'
+    +p.map((x,i)=>'<button class="syop" onclick="syEligio('+i+')"><b>'+(x.yo?'Los de '+(devName()==='Mac'?'esta Mac':'este '+devName()):'Los '+ptE(syDel(x.dev)))+'</b><small>'+c(x)+'</small><small>Último cambio: '+syCuando(x.yo?(SET.lastEdit||x.at):(x.o&&x.o.set&&x.o.set.lastEdit)||x.at)+'</small></button>').join('')
+    +'<button class="ghostbtn" style="width:100%;margin-top:12px" onclick="_syLuego=window.__syK;vaultSheet()">Decidir después</button>'); }
+function syEligio(i){ const p=window.__syP, x=p&&p[i]; if(!x||_syBusy) return;
+  if(!confirm('Vas a seguir con los datos '+(x.yo?'de este aparato':syDel(x.dev))+' en todos tus aparatos.\n\nLo que solo esté en los otros deja de verse.'+(x.yo?'':' Si te equivocás, en Ajustes podés deshacerlo durante 7 días.')+'\n\n¿Seguimos?')) return;
+  vaultSheet(); _syErr='';
+  _syBusy=(async()=>{ sySello(); const yo=syYo(); if(!x.yo) syPone(x.o,x,!syVacio()); syUne(p.filter(y=>!y.yo).concat(syTiene({s:'',h:[],n:0},yo)?[]:[yo])); await sySube(); })()
+    .then(()=>{ _syEst='ok'; _syP=0; toast('✓ Listo: todos van a quedar iguales'); }).catch(e=>{ _syErr=(e&&e.txt)||MHB.errText(e); _syP=Date.now(); toast(_syErr); }).then(()=>{ _syBusy=null; _syOkListo(); syPinta(); try{ render(); }catch(e){} });
+  syPinta(); }
+function syFaltaHoja(f){ vaultSheet('<h3 style="margin:4px 0 8px">Falta conectar este aparato</h3><p class="dhint" style="margin:0 0 14px">Se hace una sola vez. '+(f==='frase'?'Primero pegá la <b>clave de sincronización</b> y después la <b>llave de respaldo</b>.':'Solo falta la <b>llave de respaldo</b>.')+' Las tenés guardadas en Contraseñas de Apple.</p><button class="dbtn" style="'+SY_BT+'" onclick="vaultSheet();_syAdv=true;go(\'ajustes\');setTimeout(()=>{const i=document.getElementById(\''+(f==='frase'?'ptKeyIn':'gbTok')+'\');if(i){i.scrollIntoView({block:\'center\'});i.focus();}},150)">Ir a conectarlo</button><button class="ghostbtn" style="width:100%;margin-top:10px" onclick="vaultSheet()">Ahora no</button>'); }
+function syTexto(){ const f=syFalta();
+  if(f) return ['off','Falta conectar este aparato']; if(_syBusy) return ['va','Sincronizando…']; if(_syErr) return ['mal',_syErr];
+  if(_syEst==='elegir') return ['mal','Hay datos distintos en otro aparato: tocá Sincronizar para elegir']; if(_syEst==='espera') return ['pend','Otro aparato tiene cambios más nuevos'];
+  if(_syP) return ['pend','Hay cambios sin enviar']; if(!_syEst) return ['pend','Todavía no se ha revisado']; return ['ok','Todo al día']; }
+function syPinta(){ const t=syTexto(), b=document.getElementById('syBtn'); if(b){ b.className='sybtn '+t[0]; b.setAttribute('aria-label','Sincronizar. '+t[1]); b.title=t[1]; }
+  const e=document.getElementById('syEstado'); if(e){ e.className='syest '+t[0]; e.textContent=t[1]+(t[0]==='ok'&&_syVio?' · '+new Date(_syVio).toLocaleTimeString('es-CR',{hour:'numeric',minute:'2-digit'}):''); }
+  const g=document.getElementById('syGo'); if(g) g.disabled=!!_syBusy; }
+const _syPersist=persist;
+persist=function(){ const r=_syPersist.apply(this,arguments); _syP=Date.now(); syPinta(); return r; };
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{ if(syAbierta()) _syToque=Date.now(); },{passive:true,capture:true}));
+(function(){ // al entrar: primero se pone al día este aparato y después se lee MH Portadas
+  const t=setInterval(()=>{ if(!syAbierta()) return; clearInterval(t); _syToque=0; syRun(false); setTimeout(_syOkListo,15000); },300);
+  setInterval(()=>{ if(document.visibilityState!=='visible'||!syAbierta()||_syBusy||syFalta()) return;
+    if(_syP&&Date.now()-_syP>20000&&Date.now()-_syUp>120000){ if(SET.sy&&SET.sy.s===sySig()){ _syP=0; syPinta(); return; } syRun(false); }
+    else if(Date.now()-_syVio>10*60000) syRun(false); },15000);
+  document.addEventListener('visibilitychange',()=>{ if(!syAbierta()) return; if(document.visibilityState==='hidden'){ if(_syP&&!_syBusy) syRun(false); return; } _syToque=0; if(Date.now()-_syVio>20000) setTimeout(()=>syRun(false),300); });
+  window.addEventListener('online',()=>{ if(syAbierta()) syRun(false); });
+  const h=document.querySelector('header .gearbtn'); if(h) h.insertAdjacentHTML('beforebegin','<button id="syBtn" class="sybtn pend" onclick="syRun(true)" aria-label="Sincronizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L3.5 9.2M3.5 4.5v4.7h4.7M4 13a8 8 0 0 0 14.3 4l2.2-2.2M20.5 19.5v-4.7h-4.7"/></svg><i></i></button>');
+  const c=document.createElement('style'); c.textContent=`.sybtn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;flex:0 0 auto;border:0;padding:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}
+  @media (max-width:480px){header .btxt .sub{display:none}header .brand{min-width:0;flex:1 1 auto}header .btxt .mh{font-size:17px!important;white-space:nowrap}header .sybtn{width:34px;height:34px}header>button{flex:0 0 auto!important}}
+  .sybtn svg{width:22px;height:22px}.sybtn i{position:absolute;right:0;bottom:0;width:10px;height:10px;border-radius:50%;border:2px solid #1C3D60;background:#8E8E93}
+  .sybtn.ok i{background:#34C759}.sybtn.pend i{background:#FF9F0A}.sybtn.mal i{background:#FF453A}.sybtn.va i{display:none}.sybtn.va svg{animation:sygira 1s linear infinite}@keyframes sygira{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.sybtn.va svg{animation:none;opacity:.5}}
+  .syest{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:600;line-height:1.4;margin:0 0 14px}.syest::before{content:"";width:10px;height:10px;border-radius:50%;flex:0 0 10px;background:#8E8E93}.syest.ok::before{background:#34C759}.syest.pend::before,.syest.va::before{background:#FF9F0A}.syest.mal::before{background:#FF453A}
+  .syop{display:block;width:100%;text-align:left;padding:14px 16px;margin-top:10px;border-radius:14px;border:1px solid #D5DBE3;background:#F3F5F8;color:#111;cursor:pointer;font:inherit}.syop b{display:block;font-size:16px}.syop small{display:block;font-size:13px;color:#555;margin-top:4px;line-height:1.4}
+  #syAdv>summary{cursor:pointer;font-size:15px;font-weight:600;padding:14px 4px;color:var(--muted)}`; document.head.appendChild(c); syPinta();
+})();
+/* Ajustes: arriba queda un solo botón; las llaves y los respaldos a mano pasan a «Opciones avanzadas» (los mismos campos de siempre) */
+const _syAjustes=renderAjustes;
+renderAjustes=function(){ _syAjustes(); const v=document.getElementById('view'); if(!v) return;
+  const sec=[...v.querySelectorAll('.section')], falta=syFalta(), u=undoInfo(), D=_syOtros.filter(m=>!syMia(m)).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  const html=`<div class="section" id="sySec"><h3>Mis aparatos</h3><div id="syEstado" class="syest"></div>
+    <button class="dbtn" id="syGo" style="${SY_BT};margin-top:0" onclick="syRun(true)">Sincronizar</button>
+    <p class="dhint" style="margin:12px 0 0">Trae lo último de tus otros aparatos y envía lo de este. También lo hace solo al abrir la app y unos minutos después de cada cambio.</p>
+    ${D.length?`<div class="setrow"><div class="l">Último envío de tus otros aparatos<small>${D.map(m=>ptE(m.dev)+': '+syCuando(m.at)).join('<br>')}</small></div></div>`:''}
+    ${u?`<div class="setrow"><div class="l">Deshacer<small>Vuelve a los datos que este aparato tenía el ${fmtFecha(u.at.slice(0,10))}</small></div><button class="ghostbtn" onclick="undoRestore()">Deshacer</button></div>`:''}</div>`;
+  const f=sec[0]; if(f) f.insertAdjacentHTML('beforebegin',html); else v.insertAdjacentHTML('afterbegin',html);
+  const d=document.createElement('details'); d.id='syAdv'; d.open=_syAdv||!!falta; d.innerHTML='<summary>Opciones avanzadas: llaves y respaldos a mano</summary>'; d.addEventListener('toggle',()=>{ _syAdv=d.open; });
+  sec.filter(s=>{ const h=s.querySelector('h3'); return h&&/^(Conexión con MH Portadas|Respaldo automático en la nube|Visitas de la página web|Respaldo)\b/.test(h.textContent.trim()); }).forEach(s=>d.appendChild(s));
+  const ses=sec.find(s=>/^Sesión/.test((s.querySelector('h3')||{}).textContent||'')); if(ses) ses.insertAdjacentElement('beforebegin',d); else v.appendChild(d);
+  syPinta(); };
+
 
 go('resumen');
 try{document.getElementById('passInput').focus();}catch(e){}

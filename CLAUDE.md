@@ -22,7 +22,7 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - `pipeRow`, `lostRow`, `savePipe`, `renderPipeline` y `renderAjustes` están envueltos (wrappers). `savePipe` conserva `pt` y `ptCerrar` al guardar.
 
 ## Respaldo automático en la nube (desde 2026.12.16-e)
-- `MHB` (misma librería que MH Portadas) + `gbBackup`/`gbRestore`/`gbAuto`, sección en Ajustes (wrapper de `renderAjustes`). Repositorio PRIVADO `mhfinancecr/mh-respaldos`, llave en localStorage `mh_bk_gh` (nunca en SET ni en el respaldo).
+- `MHB` (misma librería que MH Portadas) + `gbBackup`/`gbRestore` (cuándo se sube lo decide `syRun`, ver «Sincronizar»), sección en Ajustes (wrapper de `renderAjustes`). Repositorio PRIVADO `mhfinancecr/mh-respaldos`, llave en localStorage `mh_bk_gh` (nunca en SET ni en el respaldo).
 - Cifra con la frase `SET.pt.key` (la misma de la conexión con Portadas). Archivo `gestion/<aparato>/AAAA-MM-DD.dat` con el mismo contenido que exportJSON. Restaurar pasa por `importJSON` (compara, pide confirmación y guarda copia para deshacer).
 - Commit sin padres con `force`; retención 7 días + primero de cada mes (6 meses) por aparato.
 
@@ -42,8 +42,7 @@ Bloque al final del script principal, antes de `go('resumen')`:
 ## Llaves, alertas y aparatos al día (desde 2026.12.17-b)
 - La llave de respaldo vive en la bóveda (IDB `tok_bk`, cifrada) a través de `MHTOK`; `MHB.cfg/save` la usan. Se mudó sola desde localStorage `mh_bk_gh`, que se borra cuando las dos apps ya la mudaron (`mh_tokmig_g` y `mh_tokmig_p`).
 - Vencimiento anotado por Mario: localStorage `mh_tok_vence` {respaldos, fichas} (compartido con Portadas). Un 401 de GitHub marca `mh_tok_bad`. Avisos arriba de Hoy (`ccAlerts`, wrapper de `renderHoy`): llave por vencer/dañada, respaldo fallido o con más de 3 días.
-- `gbBackup` comprueba el archivo subido (lo baja, compara y descifra) y sube también `gestion/<aparato>/ultimo.dat` {dev,at,edit:SET.lastEdit,h:SET.dataSig,path}. `gbAuto` respalda una vez al día o cuando cambia `SET.dataSig` (mínimo 10 min entre respaldos).
-- `ccCheck`: si otro aparato tiene `edit` mayor y `h` distinto, ofrece «Traer» (pasa por `importJSON`). «Ahora no» se recuerda en `mh_cc_skip_g`.
+- `gbBackup` comprueba el archivo subido (lo baja, compara y descifra) y sube también `gestion/<aparato>/ultimo.dat` {dev,at,edit:SET.lastEdit,h:SET.dataSig,path}.
 - `MHB.commit` vuelve a armar el commit si la referencia cambió mientras tanto (para no borrar el respaldo de la otra app).
 
 ## Solicitudes de la página web (desde 2026.12.23-a)
@@ -117,3 +116,12 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - Negocio → Buscan: `webParseBusca` (formato en el CLAUDE.md de mh-portadas) → `bqForm` → `bqGuarda`. `bqCalza(b,p)` compara con `propiedades.json` (`bqLee`, cada 10 min); aviso en `pendItems` (clave `bq:`).
 - Más → Viaje: `vjItems` (entregas, citas, vencimientos hasta 30 días después, aumentos, cobros, comisiones), `vjAntes` (llaves), `vjTexto` (resumen para quien lo cubre; teléfonos solo si se pide).
 - Negocio → Estudios: `esCalc` (cuartiles 25–75 del precio por m²), `esHTML` → `repPDF` (la tabla usa `data-w` para los anchos). Texto impersonal; nunca avalúo bancario (decisión de Mario).
+
+## Sincronizar: un solo botón (desde 2026.12.26-a, no romper)
+- `syRun(manual)` reemplaza a `gbAuto` y `ccCheck`. Botón `#syBtn` en el encabezado y «Mis aparatos» en Ajustes. Corre solo al entrar, al volver a la app, al recuperar internet y tras los cambios (20 s sin cambios, mínimo 2 min entre envíos).
+- `SET.sy={n,s,h,at}`: `s` = huella completa (`sySig`: todos los datos y ajustes, menos `SY_FUERA`), `h` = huellas anteriores, `n` = versión. `syGana(a,b)`: `a` va adelante si su historia contiene la huella de `b`. No usar fechas para decidir. `dataSig`/`lastEdit` siguen solo para copias de versiones viejas.
+- `ultimo.dat` agrega `{id,s,hs,n,c}`; sin `s` es una copia vieja (`leg`). Si nadie contiene a todos → `syElige` (pregunta). Al elegir, `syUne` hereda la historia de todos.
+- Si un ajuste nuevo cambia solo (sin acción de Mario) o es gusto de cada aparato, agregarlo a `SY_FUERA`; si no, provoca preguntas falsas.
+- `applyBackup(o,modo)`: con `modo==='sy'` viene de sincronizar; sin modo (restaurar o deshacer a mano) esos datos pasan a ser lo último. `SY_PROPIO` no se pisa.
+- `ptSync` automático espera a `syReady`: primero se pone al día el aparato y después se lee MH Portadas. Formatos y llaves de Portadas, sin cambios.
+- Ajustes: las secciones de llaves y respaldos se mueven a `#syAdv` por el título de su `h3`; si se cambia un título, revisar `renderAjustes` de este bloque.
