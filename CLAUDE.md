@@ -140,3 +140,8 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - `repMkt(prop)`: MKT de esa propiedad desde `mktCycleStart`; `mkt` y `cons` = último dato (son acumulados, no sumar meses); `fan` = último mes con alcance (global, se aclara en el PDF). `repCanalHTML` no muestra nada sin datos. `reporteDesempeno` también usa `repMkt`.
 - `repComAuto` propone el comentario; `SET.repCom[propKey]={t,at}` guarda el editado 7 días (`repComGet`). Va en `repComHTML` como `.gstate` (repPDF ya lo dibuja). Editar en la hoja (`#repCom`) rehace el PDF (`repRearma`).
 - `repSemana` (botón en Citas): `repActivas` = PIPE propios sin `ptCerrar`. Enviado = `SET.repEnv[propKey]` al abrir WhatsApp (wrapper de `repWa`). Wrappers de `repEnviar` (comentario y «Volver») y `repBtns` («Ver el reporte»).
+
+## Confirmar citas (desde 2026.12.26-f)
+- Reglas de Mario en `cfDesde`: de mediodía en adelante, 3 horas antes; en la mañana, 7:00 p. m. de la noche anterior (o hora y media antes si ya pasó). `cfLista` → wrapper de `pendItems` (clave `cfm:`, de primero entre los urgentes). `cfWa` abre WhatsApp y marca `c.cfm='fecha hora'`; `saveCita` lo conserva. Solo citas `agendada` con hora.
+- `cfEvento` agrega el evento «Confirmar cita» a `addCitaToCalendar` (atajo). El atajo avisa 1 hora antes, por eso el evento empieza 1 hora después del aviso. En citas de la mañana reemplaza al evento «Mañana …».
+- La app no puede avisar cerrada (no hay servidor): el aviso con la app cerrada es el del Calendario.

@@ -2766,7 +2766,7 @@ function renderHoy(){
   const sdot=c=>c==='g'?'#15805A':c==='r'?'#C75A3C':'#C99A33';
   // Prioridades
   const prio=[];
-  if(citasHoy[0]) prio.push(['Confirmá la <b>cita de las '+(citasHoy[0].hora||'hoy')+'</b>'+(citasHoy[0].cliente?' con '+citasHoy[0].cliente:''),'cita hoy']);
+  { const c0=citasHoy.find(c=>c.estado==='agendada'&&!cfHecha(c)&&(!c.hora||cfT(c)>today)); if(c0) prio.push(['Confirmá la <b>cita de las '+(c0.hora||'hoy')+'</b>'+(c0.cliente?' con '+c0.cliente:''),'cita hoy']); }
   if(segs[0]&&segs[0].d>=5) prio.push(['Llamá a <b>'+(segs[0].c.propiedad||'un prospecto')+'</b> — '+segs[0].d+' días sin avanzar','negocio vivo enfriándose']);
   if(avisos[0]) prio.push(['Enviá aviso de vencimiento a <b>'+(avisos[0].m.propiedad||'un contrato')+'</b>',avisos[0].d<0?'vencido':'dentro de la ventana legal']);
   if(aniv[0]&&prio.length<3) prio.push(['Aplicá el aumento por IPC a <b>'+(aniv[0].m.propiedad||'un contrato')+'</b>','aniversario de contrato este mes']);
@@ -5876,7 +5876,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.26-e';
+const APP_VER='2026.12.26-f';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -6938,6 +6938,7 @@ function renderManual(){
     <p>Visitas de tu <b>portafolio propio</b>, dentro del grupo <b>Negocio</b>. No toca cifras reales.</p>
     <ul class="mul">
       <li><b>Crear:</b> desde el pipeline (“📅 Agendar cita”, queda ligada) o suelta con “＋ Nueva cita”.</li>
+      <li><b>Confirmar la cita:</b> arriba de Pendientes, en Hoy, sale <b>«Confirmá la cita»</b> con el WhatsApp listo. Las citas de mediodía en adelante avisan <b>3 horas antes</b>; las de la mañana, <b>desde las 7:00 p. m. de la noche anterior</b>. Al tocar WhatsApp queda marcada y el aviso se quita; si cambiás la fecha o la hora, vuelve a salir. Con la app cerrada, el aviso te llega por el <b>Calendario</b>: al tocar «📅 Agregar al Calendario» en la cita se crea también el evento «Confirmar cita», con el enlace al mensaje adentro. Si cambiás la hora después, borrá los eventos viejos y volvé a agregarla.</li>
       <li><b>◷ Registrar visita</b> (en Hoy y en Citas): la forma rápida de anotar cómo salió una visita, agendada o no (7.4).</li>
       <li><b>Semáforo:</b> <span class="mok">verde</span>=cerró · <b style="color:#9A6B1E">amarillo</b>=viva (agendada/por confirmar/en espera/por agendar) · <span class="mno">rojo</span>=no concretó.</li>
       <li><b>Motivo:</b> al marcar una cita en estado rojo (rechazo de perfil, cliente no continúa, etc.) se abre un campo para <b>anotar el motivo</b>; sale en la lista y en el reporte de gestión.</li>
@@ -7893,7 +7894,7 @@ function saveCita(){
     historial:citaHist.slice(),
     resumen:document.getElementById('citaResumen').value.trim(),
     motivo:(CITA_COL[document.getElementById('citaEstado').value]==='r')?document.getElementById('citaMotivo').value.trim():'' };
-  { const pf=document.getElementById('citaPerfil').value.trim(), ex=citaEditId?CITAS.find(x=>x.id===citaEditId):null; if(pf) rec.perfil=pf; if(ex&&ex.web) rec.web=ex.web; if(ex&&ex.vis) rec.vis=ex.vis; if(ex&&ex.sg) rec.sg=ex.sg; }
+  { const pf=document.getElementById('citaPerfil').value.trim(), ex=citaEditId?CITAS.find(x=>x.id===citaEditId):null; if(pf) rec.perfil=pf; if(ex&&ex.web) rec.web=ex.web; if(ex&&ex.vis) rec.vis=ex.vis; if(ex&&ex.sg) rec.sg=ex.sg; if(ex&&ex.cfm) rec.cfm=ex.cfm; }
   if(citaEditId){ const i=CITAS.findIndex(x=>x.id===citaEditId); rec.motivo=rec.motivo||(CITAS[i]||{}).motivo||''; CITAS[i]=rec; } else CITAS.push(rec);
   persist();closeCita();render();toast('✓ Cita guardada');
 }
@@ -10062,7 +10063,8 @@ addCitaToCalendar=function(){
   const ini=new Date(citaFec+'T'+citaHor.split(':').map(x=>x.padStart(2,'0')).slice(0,2).join(':')+':00'), ant=new Date(ini); ant.setDate(ant.getDate()-1);
   const notas=[cli?'Cliente: '+cli:'',tel?'Teléfono: '+tel:'','Creado desde MH Gestión'].filter(Boolean).join('\n'), hora=ini.toLocaleTimeString('es-CR',{hour:'numeric',minute:'2-digit'});
   const evs=[calEv('Cita '+(citaTipo==='alquiler'?'alquiler':'venta')+' · '+prop+(pc?' (por confirmar)':''),ini,60,prop,notas)];
-  if(ant>new Date()) evs.push(calEv('Mañana '+hora+': cita · '+prop,ant,15,'',notas));
+  if(ant>new Date()&&ini.getHours()>=12) evs.push(calEv('Mañana '+hora+': cita · '+prop,ant,15,'',notas)); // en la mañana, el recordatorio de la noche anterior es el de confirmar
+  const cf=g('citaEstado')==='agendada'?cfEvento({propiedad:prop,cliente:cli,tel,fecha:citaFec,hora:citaHor,tipo:citaTipo}):null; if(cf) evs.push(cf);
   if(!calSend(evs,_calCita)) _calCita();
 };
 const _calRent=addRentToCalendar;
@@ -11037,6 +11039,26 @@ pendItems=function(){ const A=sgHoy(), T={}; A.forEach(c=>{ const t=sgTel(c.tel)
   CITAS.filter(c=>c.estado==='agendada'&&c.fecha===h&&c.hora&&c.hora<hm).forEach(c=>{ const k='cit:'+c.id; if(L.some(x=>x.key===k)||P.ign[k]||(P.snooze[k]&&P.snooze[k]>h)) return; L.push({key:k,pr:1,ico:'◷',tit:'¿Cómo salió la visita? '+ptE(c.propiedad||''),sub:ptE(c.cliente?c.cliente+' · ':'')+'hoy '+c.hora+' · sin resultado',btn:'Registrar visita',act:'rvOpen('+c.id+')'}); });
   if(A.length){ const k='sg:'+h; if(!P.ign[k]&&!(P.snooze[k]&&P.snooze[k]>h)){ const nm=A.slice(0,2).map(c=>ptE(waNombre(c.cliente)||'Cliente')).join(', ')+(A.length>2?' y '+(A.length-2)+' más':''); L.push({key:k,pr:0,ico:'💬',tit:'Seguimiento: '+A.length+' para hoy',sub:nm+' · mensaje listo para WhatsApp',btn:'Ver',act:"go('hoy');setTimeout(sgVer,150)"}); } }
   return L.sort((a,b)=>a.pr-b.pr); };
+/* ===================== Confirmar citas (desde 2026.12.26-f) =====================
+   Reglas de Mario: cita de mediodía en adelante → se confirma 3 horas antes; cita en la mañana → la noche anterior (7:00 p. m.) o, si ya pasó, hora y media antes.
+   c.cfm='AAAA-MM-DD HH:MM' = para qué fecha y hora ya se mandó la confirmación (si la cita cambia de hora, vuelve a avisar). La app nunca envía sola. */
+function cfT(c){ const h=String(c.hora||'').split(':'); return new Date(c.fecha+'T'+String(h[0]||'0').padStart(2,'0')+':'+String(h[1]||'00').padStart(2,'0').slice(0,2)+':00'); }
+function cfHecha(c){ return !!c.cfm&&c.cfm===c.fecha+' '+c.hora; }
+function cfDesde(c){ const t=cfT(c), d=new Date(t); if(t.getHours()>=12){ d.setHours(d.getHours()-3); return d; } d.setDate(d.getDate()-1); d.setHours(19,0,0,0); return d; }
+function cfHora(t){ return t.toLocaleTimeString('es-CR',{hour:'numeric',minute:'2-digit'}); }
+function cfLista(){ const n=new Date(); return CITAS.filter(c=>c.estado==='agendada'&&c.fecha&&c.hora&&!cfHecha(c)&&cfT(c)>n&&cfDesde(c)<=n).sort((a,b)=>cfT(a)-cfT(b)); }
+function cfMsg(c,fijo){ const t=cfT(c), h=todayISO(), n=waNombre(c.cliente), f=t.toLocaleDateString('es-CR',{weekday:'long',day:'numeric',month:'long'}).replace(',',''), k=isoLocal(t), cu=!fijo&&k===h?'de hoy':!fijo&&k===sgMas(h,1)?'de mañana, '+f+',':'del '+f, u=t.getHours()===1||t.getHours()===13?'a la ':'a las ';
+  return ['Hola'+(n?' '+n:'')+', espero que esté muy bien.','Le escribo para confirmar nuestra cita '+cu+' '+u+cfHora(t)+' para visitar *'+(c.propiedad||'la propiedad')+'*.','¿Me confirma si puede asistir? Si necesita cambiar la hora, con gusto la coordinamos.','Muchas gracias.',WA_FIRMA].join('\n\n'); }
+function cfWa(id){ const c=CITAS.find(x=>x.id===id); if(!c) return; waOpen(c.tel,cfMsg(c)); c.cfm=c.fecha+' '+c.hora; persist(); render(); }
+function cfEvento(c){ // evento para el Calendario: el atajo avisa 1 hora antes de cada evento, por eso empieza 1 hora después del momento en que tiene que sonar
+  const t=cfT(c), n=new Date(); let av=cfDesde(c); if(av<=n) av=new Date(t.getTime()-90*60000); if(av<=n) return null;
+  const i=new Date(av.getTime()+3600000); return calEv('Confirmar cita · '+(waNombre(c.cliente)||'cliente')+' · '+cfHora(t),i,15,'','Tocá el enlace para abrir WhatsApp con el mensaje listo:\nhttps://wa.me/'+waNum(c.tel)+'?text='+encodeURIComponent(cfMsg(c,true))+'\n\n'+c.propiedad+(c.cliente?'\nCliente: '+c.cliente:'')); }
+const _cfPend=pendItems;
+pendItems=function(){ const L=_cfPend(), P=pendCfg(), h=todayISO(), N=cfLista().map(c=>{ const t=cfT(c); return {key:'cfm:'+c.id+':'+c.fecha+' '+c.hora,pr:0,ico:'◷',tit:'Confirmá la cita de '+(c.fecha===h?'hoy':'mañana')+' '+cfHora(t)+': '+ptE(c.propiedad||''),sub:ptE(c.cliente||'Sin nombre')+(waNum(c.tel)?'':' · sin teléfono: elegís el contacto en WhatsApp')+' · mensaje listo',btn:'WhatsApp',act:'cfWa('+c.id+')'}; })
+  .filter(x=>!P.ign[x.key]&&!(P.snooze[x.key]&&P.snooze[x.key]>h)); return N.length?N.concat(L).sort((a,b)=>a.pr-b.pr):L; };
+let _cfK='';
+function cfRevisa(){ try{ if(document.visibilityState!=='visible'||!syAbierta()) return; const k=cfLista().map(c=>c.id+c.hora).join(); if(k===_cfK) return; _cfK=k; pendBadge(); if(CURRENT==='hoy'&&!document.querySelector('.overlay.open')&&!document.getElementById('vSheet')) render(); }catch(e){} }
+setInterval(cfRevisa,60000); document.addEventListener('visibilitychange',()=>setTimeout(cfRevisa,400));
 // ---------- Hoja «Registrar visita» ----------
 function rvPend(){ const h=todayISO(); return CITAS.filter(c=>(c.estado==='agendada'||c.estado==='porconfirmar')&&c.fecha&&c.fecha<=h).sort((a,b)=>(a.fecha+(a.hora||'')).localeCompare(b.fecha+(b.hora||''))); }
 function rvCuando(f){ const h=todayISO(); return f===h?'Hoy':f===sgMas(h,-1)?'Ayer':fmtFecha(f); }
