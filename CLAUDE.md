@@ -150,3 +150,9 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - `rentAudit` punto 7 (`datos`): contratos vigentes/en aviso, propios y administrados, sin cuota, inicio o vencimiento. Punto 8 (`aum`): aumentos en colones de `calItems`/`calViejos` sin enviar o viejos, aumento pasado sin IPC; `aumchk`: 45 días antes de `rentIncrease().pend`, «Está bien» guarda `SET.aumOk[id]=fecha`.
 - Colocadas: pestañas «Por publicar» (Ventas, Alquileres) y «Publicadas» (`coEnPag`: en la página, enviada o por quitar). `coRevisa` compara `colocadas.json` con las claves de aquí: mismo día y operación que un cierre → repetida (si ese cierre ya tiene otra en la página) o se adopta su clave. `coArregla`/`coArreglaOk` y `coQuitaK(claves)` (encargo `{v:1,k,quitar:true}`, pendientes en `SET.coQK`). `coGuarda` reusa la clave de una sin marcar del mismo día. `coZN` compara zonas sin letras repetidas.
 - Expediente PDF (`ddOpRows`): «Comisión percibida por MH Finance» (`m.monto`, `m.moneda`); alquiler: canon mensual (`d.monto/12`) y renta anual (`d.monto`); venta: monto de la transacción (`d.monto`).
+
+## SICVECA (rehecho 2026.12.30-b, no romper)
+- Reglas de la norma: umbral por cédula y mes calendario, ingreso y salida por separado, única/múltiple, 20 días naturales, tipo de cambio de venta BCCR del último día hábil. Códigos oficiales en `SIC_ING`/`SIC_SAL` (clase 49, archivo 4901). Solo compraventas.
+- `sicVentas` une varios cobros de la misma venta; `sicVenta` arma las transacciones con `dd.pagos`, `dd.finMonto`, `dd.fEsc`; `sicTx(mes)` agrupa; `sicMes`/`sicEstado` dan el estado. `sicFicha` = campos en el orden del formulario.
+- `dd.sicRep` = a quién se representó (`ambos|cli|con|no`). `SET.sic.insc` = mes de inscripción: no ocultar períodos vencidos. Falta un dato → «Pendiente de validar», nunca «Omisión».
+- `SET.sic.crit` y `exFin` son interpretación de la norma y la pantalla debe decirlo.

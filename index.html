@@ -3511,7 +3511,7 @@ let DDV={sel:null,y:null,f:'todas'};
 function ddCfg(){ const d=SET.dd||(SET.dd={}); if(d.umbral==null) d.umbral=10000; if(d.alq==null) d.alq=true; return d; }
 function ddOps(y){
   const c=ddCfg();
-  return DATA.filter(m=>m.tipo==='ingreso'&&!m.virt&&(m.propiedad||'').trim()&&m.coloc!=='colega'&&(!y||m.fecha.slice(0,4)===String(y))&&(/venta/i.test(m.categoria||'')||(c.alq&&(m.alquiler||isAlquilerCat(m.categoria)))))
+  return DATA.filter(m=>m.tipo==='ingreso'&&!m.virt&&(m.propiedad||'').trim()&&(m.coloc!=='colega'||(isVentaCat(m.categoria)&&!m.alquiler))&&(!y||m.fecha.slice(0,4)===String(y))&&(/venta/i.test(m.categoria||'')||(c.alq&&(m.alquiler||isAlquilerCat(m.categoria)))))
     .sort((a,b)=>b.fecha.localeCompare(a.fecha));
 }
 const DD_DOCS=[['id','Cliente: identificación vigente verificada'],['fondos','Cliente: respaldo del origen de los fondos (carta del banco, declaración ante notario o comprobante)'],['pers','Cliente: personería jurídica (si es sociedad)'],['benef','Cliente: beneficiario final identificado (si es sociedad)'],['listas','Cliente: revisado en listas de sanciones (ONU / OFAC)'],['registral','Propietario: verificación registral (es el dueño y puede vender o alquilar)'],['listasCon','Propietario: revisado en listas de sanciones (ONU / OFAC)'],['contrato','Contrato u opción firmada']];
@@ -3714,7 +3714,8 @@ function ddFaltan(m){
   if(!d.docs.registral) f.push('verificación registral del propietario'); if(!d.docs.listasCon) f.push('propietario en listas');
   const R=ddRiesgo(m); DD_FAC.forEach(([k,n])=>{ if(!R.F[k]||!R.F[k].s) f.push((R.F[k]&&R.F[k].why||n).replace(/^Falta (indicar )?/,'').replace(/^el |^la |^de /,'')); });
   if(ddV14(m)) f.push(...ddFaltan14(m,R));
-  return f;
+  if(sicContra(d)) f.push('corregir el efectivo: no calza con la forma de pago');
+  return m.coloc==='colega'&&sicRepDe(m)==='cli'?f.filter(x=>!/propietario/.test(x)):f; // venta de colega: solo el comprador es cliente
 }
 // Requisitos nuevos del Manual v1.4: solo en operaciones desde su aprobación (SET.cum.v14)
 function ddFaltan14(m,R){ const d=ddOf(m), f=[], C=ddCatProp(m), con=d.con||{}, cli=d.cli||{};
@@ -3771,7 +3772,10 @@ function ddEditorHTML(m){
       ${persona('con','Contraparte ('+(m.alquiler?'propietario':'vendedor')+')')}
       <div class="ddblk"><div class="ddbt">La operación</div>
         <div class="drow2"><label>${m.alquiler?'Renta anual del contrato (canon mensual × 12)':'Precio de la venta (monto de la transacción)'}${inp('monto',d.monto,m.alquiler?'canon mensual × 12':'precio pactado')}</label><label>Moneda${sel('mon',d.mon||'USD',[['USD','US$'],['CRC','₡']])}</label></div>
-        <div class="drow2"><label>Forma de pago${sel('forma',d.forma,[['','— elegir']].concat(Object.entries(DD_FORMAS)),true)}</label><label>Monto en efectivo (US$)${`<input value="${d.efectivo||''}" placeholder="0" inputmode="decimal" onchange="ddSetR(${id},'efectivo',this.value)">`}</label></div>
+        <div class="drow2"><label>Forma de pago${sel('forma',d.forma,[['','— elegir']].concat(Object.entries(DD_FORMAS)),true)}</label><label>Pagado en billetes (US$) · 0 si no hubo${`<input value="${d.efectivo||''}" placeholder="0" inputmode="decimal" onchange="ddSetR(${id},'efectivo',this.value)">`}</label></div>
+        ${sicContra(d)?`<p class="ddwarn">La forma de pago es «${DD_FORMAS[d.forma]}», pero hay ${fmtUSD(ddUSD(d.efectivo,'USD'))} en efectivo. Si nadie pagó con billetes, va en cero. <button class="mmquitar" onclick="ddSetR(${id},'efectivo','')">Poner en 0</button></p>`:''}
+        ${!m.alquiler?`<div class="drow2"><label>Fecha de la escritura<input type="date" value="${d.fEsc||''}" onchange="ddSetR(${id},'fEsc',this.value)"></label><label>Monto que financió el banco (misma moneda)<input inputmode="decimal" value="${d.finMonto||''}" placeholder="0" onchange="ddSetR(${id},'finMonto',ddNum(this.value)||'')"></label></div>
+        <label>¿A quién representaste?<select onchange="ddSetR(${id},'sicRep',this.value)">${SIC_REP.map(o=>`<option value="${o[0]}"${sicRepDe(m)===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></label>`:''}
         <label>Origen de los fondos${inp('origen',d.origen,'ej. venta de otra propiedad, ahorros, crédito del Banco X')}</label>
       </div>
       <div class="ddblk"><div class="ddbt">Documentos y verificaciones</div>
@@ -3802,7 +3806,7 @@ function ddEditorHTML(m){
       ${ddMedidasHTML(m,R,CP)}
       ${ddAlertasHTML(m)}
       ${ddPagosHTML(m)}
-      ${ddUSD(d.efectivo,'USD')>=c.umbral?`<p class="ddwarn">Pago en efectivo igual o mayor a ${fmtUSD(c.umbral)}: revisá con tu oficial de cumplimiento si corresponde registrarlo o reportarlo según el Acuerdo SUGEF 13-19.</p>`:''}
+      ${ddUSD(d.efectivo,'USD')>=c.umbral?`<p class="ddwarn">Pago en efectivo igual o mayor a ${fmtUSD(c.umbral)}: llená el formulario de operación única en efectivo, firmado por quien paga (art. 19 del Acuerdo SUGEF 13-19), y reportalo en SICVECA.</p>`:''}
       ${isVentaCat(m.categoria)&&!m.alquiler?`<p class="dhint">Los campos con etiqueta verde se leen solos de la ficha de venta (vendedor, comprador y precio), de la cita que cerró el negocio o del detalle. Si los corregís en la ficha, se actualizan aquí; lo que escribás en el expediente manda.</p><button class="dbtn sec" onclick="openForm(${id})">Abrir la ficha de venta</button>`:''}
       ${m.alquiler?`<p class="dhint">Los campos marcados <em class="ddauto">del contrato</em> se leen solos del contrato de alquiler: si los corregís ahí, se actualizan aquí. Lo que escribás en el expediente manda sobre lo del contrato.${(!d.cli.id||!d.con.id)?' Para no digitar dos veces, completá la cédula del inquilino y del propietario en el contrato.':''}</p><button class="dbtn sec" onclick="openForm(${id})">Abrir el contrato</button>`:''}
       <div class="drow2"><button class="dbtn" onclick="ddPDF(${id})">⎙ Expediente PDF</button><button class="dbtn sec" onclick="ddSel(${id})">Cerrar</button></div>
@@ -3858,7 +3862,7 @@ function ddCatProp(m){ const d=ddOf(m), c=d.con||{}, rv=cumRev(c)||{}, r=[];
 function ddMonAlertas(m){ const d=ddOf(m), P=(m.dd&&m.dd.pagos)||[], a=m.alquiler, out=[]; if(!P.length) return out;
   const cli=String(d.cli.nombre||'').toLowerCase(), first=String(P[0].pagador||'').toLowerCase().trim();
   P.forEach((p,i)=>{ const pg=String(p.pagador||'').toLowerCase().trim(), tag=fmtFecha(p.f)+': ';
-    if(pg&&cli&&!p.terc&&!cli.split(/\s+/).filter(w=>w.length>3).some(w=>pg.includes(w))) out.push(tag+'el pagador ('+p.pagador+') no es el cliente');
+    if(pg&&cli&&!p.terc&&p.tipo!=='banco'&&!cli.split(/\s+/).filter(w=>w.length>3).some(w=>pg.includes(w))) out.push(tag+'el pagador ('+p.pagador+') no es el cliente');
     if(a&&i>0&&pg&&first&&pg!==first) out.push(tag+'cambió el pagador');
     if(p.pais&&!ddIsCR(p.pais)) out.push(tag+'pago desde el exterior ('+p.pais+')');
     if(d.decBanco&&p.banco&&propKey(p.banco)!==propKey(d.decBanco)) out.push(tag+'banco distinto al declarado ('+p.banco+')');
@@ -3908,7 +3912,7 @@ function cumCalendario(){ const c=cumCfg(), hoy=todayISO(), y=new Date().getFull
   const erU=mx(c.er.map(e=>e.f)); row('er','Evaluación del riesgo del sujeto obligado (ER-MHF)','5 y 6',erU,erU?addM(erU,+c.erMeses||12):'',erU?null:'rojo','Cada '+(+c.erMeses||12)+' meses (según tipo; editable)');
   const ops=ddOps(y).filter(m=>ddV14(m)), inc=ops.filter(m=>ddEstado(m)==='inc').length; row('dd','Debida diligencia y clasificación de clientes','7 a 13','',' ',inc?'amar':'verde',inc?inc+' expediente'+(inc===1?'':'s')+' incompleto'+(inc===1?'':'s')+' (desde la aprobación del v1.4)':'Expedientes al día');
   const sinAp=ops.filter(m=>{ const R=ddRiesgo(m), C=ddCatProp(m); return (R.lvl===2||C.lvl===2)&&!ddOf(m).aprobRL; }).length; row('ref','Medidas reforzadas (riesgo alto, PEP, PJ extranjeras, listas)','14 a 18','',' ',sinAp?'rojo':'verde',sinAp?sinAp+' sin aprobación escrita del representante':'Sin pendientes');
-  const al=sicAlertas(), Ks=Object.values(sicConstAll()).map(k=>k.fecha), nxt=(()=>{ const Ps=[y-1,y].flatMap(sicPeriodos).filter(P=>!sicConstAll()[P.key]&&P.cierre>=sicCfg().desde); return Ps.length?Ps[0].venc:''; })();
+  const al=sicAlertas(), Ks=Object.values(sicConstAll()).map(k=>k.fecha), nxt=(()=>{ const Ps=sicTodos().filter(P=>{ const E=sicEstado(P); return E.cls!=='ok'&&!E.antes; }); return Ps.length?Ps[0].venc:''; })();
   row('sic','Registro y notificación de transacciones (SICVECA)','22',mx(Ks),nxt,al.length?(al.some(P=>sicEstado(P).dias<0)?'rojo':'amar'):sem(nxt,10),'Tipo '+tipo+' · cada '+SIC_LEN[tipo]+' meses',"DDV.tab='sic';renderCumplimiento()");
   const est=sicOps().filter(m=>{ const d=ddOf(m); return Object.values(d.al||{}).some(Boolean)&&!(d.est&&d.est.concl); }).length+c.intentos.filter(i=>!i.concl).length;
   row('inu','Estudio de inusuales y reporte de sospechosas e intentadas','23','',' ',est?'rojo':'verde',est?est+' estudio'+(est===1?'':'s')+' sin conclusión':'Sin pendientes');
@@ -4022,9 +4026,9 @@ function ddPagosHTML(m){ const d=ddOf(m), id=m.id, P=(m.dd&&m.dd.pagos)||[], A=d
   return `<div class="ddblk"><div class="ddbt">Monitoreo de pagos <span class="small">5.5 · ${a?'canon y depósito durante el contrato':'cada pago hasta la formalización'}</span></div>
     <div class="drow2"><label>Banco declarado por el cliente<input value="${String(d.decBanco||'').replace(/"/g,'&quot;')}" placeholder="ej. BAC" onchange="ddSetR(${id},'decBanco',this.value)"></label><label>País declarado de los fondos<input value="${String(d.decPais||'').replace(/"/g,'&quot;')}" placeholder="Costa Rica" onchange="ddSetR(${id},'decPais',this.value)"></label></div>
     ${A.length?`<div class="ddwarn"><b>Alertas de monitoreo:</b><ul style="margin:4px 0 0;padding-left:18px">${A.map(x=>`<li>${x}</li>`).join('')}</ul>Si no tienen justificación, marcá la señal de alerta que corresponda y hacé el estudio.</div>`:''}
-    ${P.map((p,i)=>`<div class="cumhab"><div><b>${fmtFecha(p.f)} · ${{prima:'Arras o prima',saldo:'Saldo',canon:'Canon',deposito:'Depósito',otro:'Otro'}[p.tipo]||'Pago'} · ${p.mon==='CRC'?fmtCRC(Math.round(p.monto)):fmtUSD(p.monto)}</b><small>Pagador: ${p.pagador||'—'}${p.terc?' (tercero justificado)':''} · ${p.banco||'banco —'} · ${p.pais||''}</small></div><a href="javascript:void 0" onclick="ddPagoDel(${id},${i})">quitar</a></div>`).join('')||'<p class="dhint">Sin pagos registrados.</p>'}
+    ${P.map((p,i)=>`<div class="cumhab"><div><b>${fmtFecha(p.f)} · ${{prima:'Arras o prima',saldo:'Saldo',banco:'Crédito del banco',canon:'Canon',deposito:'Depósito',otro:'Otro'}[p.tipo]||'Pago'} · ${p.mon==='CRC'?fmtCRC(Math.round(p.monto)):fmtUSD(p.monto)}</b><small>Pagador: ${p.pagador||'—'}${p.terc?' (tercero justificado)':''} · ${p.banco||'banco —'} · ${p.pais||''}</small></div><a href="javascript:void 0" onclick="ddPagoDel(${id},${i})">quitar</a></div>`).join('')||'<p class="dhint">Sin pagos registrados.</p>'}
     <details class="dcfg"><summary>+ Registrar pago</summary><div class="dform">
-      <div class="drow2"><label>Fecha<input id="ddp_f" type="date" value="${todayISO()}"></label><label>Tipo<select id="ddp_tipo">${(a?[['canon','Canon'],['deposito','Depósito'],['otro','Otro']]:[['prima','Arras o prima'],['saldo','Saldo'],['otro','Otro']]).map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select></label></div>
+      <div class="drow2"><label>Fecha<input id="ddp_f" type="date" value="${todayISO()}"></label><label>Tipo<select id="ddp_tipo">${(a?[['canon','Canon'],['deposito','Depósito'],['otro','Otro']]:[['prima','Arras o prima'],['saldo','Saldo'],['banco','Crédito girado por el banco'],['otro','Otro']]).map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select></label></div>
       <div class="drow2"><label>Monto<input id="ddp_monto" inputmode="decimal"></label><label>Moneda<select id="ddp_mon"><option value="USD">US$</option><option value="CRC"${a&&a.cuotaMon==='CRC'?' selected':''}>₡</option></select></label></div>
       <div class="drow2"><label>Pagador<input id="ddp_pagador" value="${String(d.cli.nombre||'').replace(/"/g,'&quot;')}"></label><label>Banco<input id="ddp_banco" value="${String(d.decBanco||'').replace(/"/g,'&quot;')}"></label></div>
       <div class="drow2"><label>País<input id="ddp_pais" value="${String(d.decPais||'Costa Rica').replace(/"/g,'&quot;')}"></label><label class="dck" style="align-self:end"><input id="ddp_terc" type="checkbox"> Tercero con vínculo justificado</label></div>
@@ -4047,91 +4051,166 @@ function cmBloque(){ const m=cmManual();
      :`<p class="dhint" style="margin-top:0">Subí el PDF de tu manual vigente para tenerlo a mano mientras llenás expedientes. Queda guardado en este dispositivo y viaja en tu respaldo; no se publica en GitHub.</p>
       <label class="dbtn" style="display:block;text-align:center;cursor:pointer">Subir manual (PDF)<input type="file" accept="application/pdf,.pdf" style="display:none" onchange="cmSubir(this.files[0])"></label>`}
   </div>`; }
-/* ---------- SICVECA: transacciones de un mismo cliente ≥ umbral en un mes (Acuerdo SUGEF 13-19 art. 22; Circular SGF-3341-2021) ----------
-   SET.sic = {tipo:1|2|3, umbral, tc, vence (día del mes siguiente al cierre del período), dep (meses de depósito al firmar), canones (incluir cánones mensuales)}
-   Constancias de carga: clave 'sic_const' = {periodo:{nombre,fecha,size,type,b64}}, solo en el dispositivo y en el respaldo. */
-const SIC_LEN={1:2,2:3,3:4};
-function sicCfg(){ const c=SET.sic||(SET.sic={}); if(!c.tipo) c.tipo=3; if(c.umbral==null) c.umbral=10000; if(c.vence==null) c.vence=10; if(c.dep==null) c.dep=1; if(c.canones==null) c.canones=false;
-  if(!c.desde){ const n=new Date(), L=SIC_LEN[c.tipo]||4, a=Math.floor(n.getMonth()/L)*L+1; c.desde=n.getFullYear()+'-'+String(a).padStart(2,'0'); try{ persist(); }catch(e){} } // control desde el período en curso: lo anterior no genera alertas
-  return c; }
-function sicTC(){ const c=sicCfg(); return +c.tc||+SET.tc||0; }
-function sicSet(k,v){ const c=sicCfg(); if(k==='tipo') c.tipo=+v; else if(k==='canones') c.canones=!!v; else if(k==='tc') c.tc=distNum(v)||null; else c[k]=distNum(v); persist(); renderCumplimiento(); }
+/* ---------- SICVECA (rehecho 2026.12.30-b) · Acuerdo SUGEF 13-19 art. 22 y lineamiento 22.2; Manual operativo XML y tablas de SICVECA (clase 49, archivo 4901) ----------
+   SET.sic = {tipo:1|2|3, umbral, crit:'precio'|'comision', exFin (false = también lo que gira el banco), insc:'AAAA-MM' (inscripción en SUGEF), tcm:{'AAAA-MM':₡}, pres:{'AAAA-MM':{f,r}}}
+   - Solo compraventas. El catálogo oficial de inmuebles no tiene código de arrendamiento.
+   - Ingreso y salida se suman por separado (validaciones 29 y 30): comprador = ingreso, vendedor = salida, comisión = ingreso de quien la paga.
+   - Única = cada transacción ≥ umbral; múltiple = las menores, solo si juntas llegan al umbral.
+   - Plazo: 20 días naturales desde el cierre del período. Tipo de cambio: venta de referencia BCCR del último día hábil del mes.
+   Constancias: clave 'sic_const' = {periodo:{nombre,fecha,size,type,b64}}, solo en el dispositivo y en el respaldo. */
+const SIC_LEN={1:2,2:3,3:4}, SIC_PLAZO=20;
+const SIC_ING={prima:['50','Pago de prima'],saldo:['51','Pago parcial'],otro:['51','Pago parcial'],banco:['51','Pago parcial'],total:['52','Pago total'],com:['49','Comisión']};
+const SIC_SAL={prima:['39','Pago prima'],saldo:['40','Pago parcial'],otro:['40','Pago parcial'],banco:['40','Pago parcial'],total:['42','Pago total']};
+const SIC_REP=[['ambos','Comprador y vendedor'],['cli','Solo al comprador'],['con','Solo al vendedor'],['no','A ninguno: no intervine']];
+const sicEsc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+function sicCfg(){ const c=SET.sic||(SET.sic={}); if(!c.tipo) c.tipo=3; if(c.umbral==null) c.umbral=10000; if(!c.crit) c.crit='precio'; if(!c.tcm) c.tcm={}; if(!c.pres) c.pres={}; return c; }
+function sicDesde(){ return sicCfg().insc||'2026-01'; }
+function sicSet(k,v){ const c=sicCfg(); if(k==='tipo') c.tipo=+v; else if(k==='exFin') c.exFin=!!v; else if(k==='crit'||k==='insc') c[k]=v; else if(k==='umbral') c.umbral=distNum(v)||10000; else c[k]=distNum(v); persist(); renderCumplimiento(); }
+function sicTcSet(mk,v){ const c=sicCfg(), n=distNum(v); if(n>0) c.tcm[mk]=n; else delete c.tcm[mk]; persist(); renderCumplimiento(); }
 function sicConstAll(){ try{ const v=load('sic_const'); return v?JSON.parse(v):{}; }catch(e){ return {}; } }
 function sicPeriodos(y){ const L=SIC_LEN[sicCfg().tipo]||4, out=[];
   for(let a=1;a<=12;a+=L){ const ms=[]; for(let i=a;i<a+L&&i<=12;i++) ms.push(y+'-'+String(i).padStart(2,'0'));
-    const fin=new Date(y,a-1+L,1), venc=new Date(fin.getFullYear(),fin.getMonth(),Math.min(28,+sicCfg().vence||10));
-    out.push({key:y+'-'+String(a).padStart(2,'0')+'_'+L,ms,lbl:MES[a-1]+'–'+MES[Math.min(12,a+L-1)-1]+' '+y,venc:venc.getFullYear()+'-'+String(venc.getMonth()+1).padStart(2,'0')+'-'+String(venc.getDate()).padStart(2,'0'),cierre:ms[ms.length-1]}); }
+    const v=new Date(y,a-1+L,SIC_PLAZO,12); // 20 días naturales después del cierre
+    out.push({key:y+'-'+String(a).padStart(2,'0')+'_'+L,ms,lbl:MES[a-1]+'–'+MES[Math.min(12,a+L-1)-1]+' '+y,venc:v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0'),cierre:ms[ms.length-1]}); }
   return out; }
 function sicCed(x){ return String(x||'').replace(/[^0-9A-Za-z]/g,'').toUpperCase(); }
-// operaciones en que interviene: ventas y alquileres propios o compartidos (no las de colega)
+// operaciones propias o compartidas (ventas y alquileres): las usan habituales, cartera y calendario
 function sicOps(){ return DATA.filter(m=>m.tipo==='ingreso'&&!m.virt&&(m.propiedad||'').trim()&&m.coloc!=='colega'&&(isVentaCat(m.categoria)||m.alquiler||isAlquilerCat(m.categoria))); }
-function sicTx(mk){ const c=sicCfg(), tc=sicTC(), T=[], aviso=[];
-  const usd=(v,mon)=>mon==='USD'?+v:(tc?+v/tc:0);
-  const push=(m,p,rol,monto,mon,fecha,conc,forma)=>{ if(!(+monto>0)) return; const ced=sicCed(p.id);
-    T.push({ced,nombre:p.nombre||'',key:ced||('N:'+String(p.nombre||'').toLowerCase().trim()),rol,op:m.id,prop:m.propiedad,conc,fecha,monto:+monto,mon:mon||'USD',usd:usd(monto,mon||'USD'),forma:forma||''});
-  };
-  sicOps().forEach(m=>{ const d=ddOf(m), a=m.alquiler;
-    if(a){ const ini=a.inicio||m.fecha; const cu=+a.cuota||0, mon=a.cuotaMon||'CRC';
-      if(mkey(ini)===mk){ const v=cu*(1+(+c.dep||0)); if(!cu) aviso.push(m.propiedad+' (contrato sin canon)');
-        push(m,d.cli,'pagó',v,mon,ini,'Canon del primer mes'+(+c.dep?' + depósito de garantía':'')+' (firma del contrato)',d.forma);
-        push(m,d.con,'recibió',v,mon,ini,'Canon del primer mes'+(+c.dep?' + depósito de garantía':'')+' (firma del contrato)',d.forma); }
-      else if(c.canones&&cu&&mk>mkey(ini)&&(!a.vencimiento||mk<=mkey(a.vencimiento))&&!(a.cancelado&&a.salida&&mk>mkey(a.salida))&&a.estado!=='cancelado'){
-        push(m,d.cli,'pagó',cu,mon,mk+'-01','Canon mensual',d.forma); push(m,d.con,'recibió',cu,mon,mk+'-01','Canon mensual',d.forma); }
-    } else if(isVentaCat(m.categoria)&&mkey(m.fecha)===mk){ if(!(+d.monto>0)) aviso.push(m.propiedad+' (venta sin precio en el expediente)');
-      push(m,d.cli,'pagó',d.monto,d.mon,m.fecha,'Precio de compraventa',d.forma); push(m,d.con,'recibió',d.monto,d.mon,m.fecha,'Precio de compraventa',d.forma); }
+function sicRepDe(m){ return (m.dd&&m.dd.sicRep)||(m.coloc==='colega'?'cli':'ambos'); }
+function sicContra(d){ return ddUSD(d.efectivo,'USD')>0&&d.forma&&d.forma!=='efectivo'&&d.forma!=='mixto'; }
+/* Una venta = una operación, aunque la comisión haya entrado en varios cobros (misma propiedad, mismo comprador, 180 días) */
+function sicVentas(){ const G=[];
+  DATA.filter(m=>m.tipo==='ingreso'&&!m.virt&&!m.alquiler&&(m.propiedad||'').trim()&&isVentaCat(m.categoria)&&!isAlquilerCat(m.categoria)).sort((a,b)=>a.fecha.localeCompare(b.fecha)).forEach(m=>{
+    const k=propKey(m.propiedad), cl=sicCed(ddOf(m).cli.id);
+    const g=G.find(x=>x.k===k&&(x.cl===cl||!x.cl||!cl)&&Math.abs(new Date(m.fecha)-new Date(x.L[x.L.length-1].fecha))<=180*864e5);
+    if(g){ g.L.push(m); if(cl) g.cl=cl; } else G.push({k,cl,L:[m]}); });
+  return G.map(g=>{ const pts=m=>{ const d=ddOf(m); return (+d.monto?4:0)+(m.dd?2:0)+(d.cli.id?1:0)+(d.con.id?1:0)+(((m.dd||{}).pagos||[]).length?4:0); };
+    const m=g.L.slice().sort((a,b)=>pts(b)-pts(a))[0]; return {m,L:g.L,d:ddOf(m),f0:g.L[0].fecha}; }); }
+/* Transacciones de una venta: los pagos registrados; lo que falte para llegar al precio va a la fecha de la escritura */
+function sicVenta(V){ const m=V.m, d=V.d, rep=sicRepDe(m), mon=d.mon||'USD', precio=+d.monto||0, T=[], av=[], base=d.fEsc||V.f0, n=m.propiedad;
+  if(rep==='no') return {T,av,base,rep};
+  const P=V.L.flatMap(x=>(x.dd&&x.dd.pagos)||[]).filter(p=>+p.monto>0), ref=(v,mo)=>mo===mon?+v:(mon==='USD'?ddUSD(v,mo):(+v)*(+SET.tc||1));
+  P.forEach(p=>T.push({f:p.f,tipo:p.tipo||'otro',monto:+p.monto,mon:p.mon||'USD',pais:p.pais||'',banco:p.banco||''}));
+  if(!precio) av.push(n+': falta el precio de la venta');
+  let falta=precio-T.reduce((s,t)=>s+ref(t.monto,t.mon),0); const hayB=T.some(t=>t.tipo==='banco'), fin=+d.finMonto||0;
+  if(!hayB&&fin>0){ const x=Math.min(fin,Math.max(0,falta)); if(x>0){ T.push({f:base,tipo:'banco',monto:x,mon}); falta-=x; } }
+  if(d.forma==='fin'&&!hayB&&!fin) av.push(n+': falta cuánto financió el banco');
+  if(precio&&falta>precio*.01) T.push({f:base,tipo:T.length?'saldo':'total',monto:falta,mon});
+  if(!d.fEsc&&(!P.length||falta>precio*.01||(!hayB&&fin>0))) av.push(n+': falta la fecha de la escritura (se usó la de la comisión)');
+  if(!d.forma) av.push(n+': falta la forma de pago');
+  if(sicContra(d)) av.push(n+': dice transferencia, crédito u otro medio, pero tiene monto en efectivo');
+  [['cli','comprador'],['con','vendedor']].forEach(([r,l])=>{ if((rep==='ambos'||rep===r)&&!sicCed(d[r].id)) av.push(n+': falta la cédula del '+l); });
+  return {T,av,base,rep}; }
+function sicTx(mk){ const c=sicCfg(), umb=+c.umbral||10000, B={}, aviso=[], excl=[]; let crc=false;
+  const usd=(v,mon)=>{ if(mon!=='CRC') return +v; crc=true; const t=c.tcm[mk]||+SET.tc||0; return t?+v/t:0; };
+  const push=(p,rol,mov,t,cod,V,extra)=>{ const ced=sicCed(p.id), key=(ced||('N:'+String(p.nombre||'').toLowerCase().trim()))+'|'+mov;
+    const g=B[key]||(B[key]={ced,nombre:p.nombre||'',mov,rol,tx:[]}); if(g.rol.indexOf(rol)<0) g.rol+=' y '+rol;
+    g.tx.push(Object.assign({p,rol,mov,cod,op:V.m.id,prop:V.m.propiedad,fecha:t.f,monto:t.monto,mon:t.mon,usd:usd(t.monto,t.mon),tipo:t.tipo,pais:t.pais||'',d:V.d},extra||{})); };
+  sicVentas().forEach(V=>{ const X=sicVenta(V), d=V.d;
+    if(X.rep==='no') return;
+    if(c.crit!=='comision'){
+      if(mkey(X.base)===mk||X.T.some(t=>mkey(t.f)===mk)) aviso.push(...X.av);
+      X.T.filter(t=>mkey(t.f)===mk).forEach(t=>{
+        if(t.tipo==='banco'&&c.exFin!==false){ excl.push({prop:V.m.propiedad,usd:usd(t.monto,t.mon)}); return; }
+        if(X.rep!=='con') push(d.cli,'Comprador',1,t,SIC_ING[t.tipo]||SIC_ING.otro,V);
+        if(X.rep!=='cli') push(d.con,'Vendedor',2,t,SIC_SAL[t.tipo]||SIC_SAL.otro,V); }); }
+    // la comisión recibida también es un ingreso (código 49)
+    V.L.filter(x=>x.cobro!=='pend'&&mkey(x.fecha)===mk&&+x.monto>0).forEach(x=>{ const col=x.coloc==='colega', p=col?{nombre:x.corredor||'Corredor colega',id:''}:Object.assign({},d.con); push(p,'Paga la comisión',1,{f:x.fecha,monto:+x.monto,mon:x.moneda||'USD',tipo:'com'},SIC_ING.com,V,{com:true}); });
   });
-  const G={}; T.forEach(t=>{ const g=G[t.key]||(G[t.key]={ced:t.ced,nombre:t.nombre,tot:0,tx:[]}); g.tot+=t.usd; g.tx.push(t); if(!g.nombre&&t.nombre) g.nombre=t.nombre; });
-  const L=Object.values(G).sort((a,b)=>b.tot-a.tot);
-  return {all:L,rep:L.filter(g=>g.tot>=(+c.umbral||10000)-0.005),aviso:[...new Set(aviso)]}; }
-function sicEstado(P){ const K=sicConstAll()[P.key], hoy=todayISO(), dias=Math.round((new Date(P.venc+'T12:00:00')-new Date(hoy+'T12:00:00'))/864e5), curso=thisMonth()<=P.cierre;
-  if(K) return {cls:'ok',t:'✓ Cargado el '+fmtFecha(K.fecha),dias};
-  if(P.cierre<sicCfg().desde) return {cls:'nd',t:'Antes del control en la app',dias,antes:true};
-  if(curso) return {cls:'nd',t:'En curso · se presenta al cierre de '+fmtMesAno(P.cierre),dias};
-  if(dias<0) return {cls:'falta',t:'Vencido hace '+(-dias)+' días',dias};
+  if(crc&&!c.tcm[mk]) aviso.push('Falta el tipo de cambio de '+fmtMesAno(mk));
+  const f1=DATA.reduce((a,m)=>m.fecha&&(!a||m.fecha<a)?m.fecha:a,''); if(!f1||mk<mkey(f1)) aviso.push('La app no tiene datos de este mes: revisá tus registros de esa época');
+  const rep=[]; Object.values(B).forEach(g=>{ const U=g.tx.filter(t=>t.usd>=umb-.005), M=g.tx.filter(t=>t.usd<umb-.005), sm=M.reduce((s,t)=>s+t.usd,0);
+    U.forEach(t=>t.op1=1); M.forEach(t=>t.op1=2); const tx=U.concat(sm>=umb-.005?M:[]); if(!tx.length) return;
+    const cm=tx.find(t=>t.com); if(cm&&!g.ced) aviso.push('Falta la cédula de quien pagó la comisión de '+cm.prop);
+    tx.forEach(t=>{ if(!t.com&&t.rol==='Comprador'&&String(t.d.origen||'').trim().length<10) aviso.push(t.prop+': falta detallar el origen de los fondos'); });
+    rep.push(Object.assign(g,{tx,tot:tx.reduce((s,t)=>s+t.usd,0)})); });
+  return {rep:rep.sort((a,b)=>b.tot-a.tot),excl,aviso:[...new Set(aviso)],crc,n:rep.reduce((s,g)=>s+g.tx.length,0)}; }
+/* Estado de cada mes: aún no · en curso · pendiente de validar · reportable · omisión · presentado */
+function sicMes(mk){ const hoy=thisMonth(), c=sicCfg(); if(mk>hoy) return {st:'fut',t:'Aún no',cls:'nd'};
+  const R=sicTx(mk), pr=c.pres[mk]; if(pr) return {st:'pres',t:'✓ Presentado el '+fmtFecha(pr.f),cls:'ok',R};
+  if(R.aviso.length) return {st:'pend',t:'Pendiente de validar',cls:'falta',R};
+  if(R.n) return {st:'rep',t:R.n+' registro'+(R.n===1?'':'s')+' por reportar',cls:'falta',R};
+  if(mk===hoy) return {st:'curso',t:'En curso',cls:'nd',R};
+  return {st:'omi',t:'Omisión por presentar',cls:'sobra',R}; }
+function sicEstado(P){ const K=sicConstAll()[P.key], c=sicCfg(), hoy=todayISO(), dias=Math.round((new Date(P.venc+'T12:00:00')-new Date(hoy+'T12:00:00'))/864e5), ds=sicDesde();
+  if(P.cierre<ds) return {cls:'nd',t:'Antes de tu inscripción',dias,antes:true};
+  const oblig=P.ms.filter(k=>k>=ds);
+  if(K) return {cls:'ok',t:'✓ Presentado el '+fmtFecha(K.fecha),dias};
+  if(oblig.every(k=>c.pres[k])) return {cls:'ok',t:'✓ Presentado · falta adjuntar la constancia',dias};
+  if(thisMonth()<=P.cierre) return {cls:'nd',t:'En curso · vence el '+fmtFecha(P.venc),dias};
+  if(dias<0) return {cls:'falta',t:'Vencido sin presentar',dias};
   return {cls:dias<=10?'falta':'sobra',t:'Vence el '+fmtFecha(P.venc)+(dias===0?' (hoy)':' · faltan '+dias+' días'),dias}; }
-function sicExport(pk){ const y=+pk.slice(0,4), P=sicPeriodos(y).find(x=>x.key===pk); if(!P) return; const c=sicCfg(), tc=sicTC(), q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"', n=v=>(Math.round(v*100)/100).toFixed(2);
-  const rows=[['Mes','Resultado','Cédula','Nombre','Rol','Concepto','Propiedad','Fecha','Monto','Moneda','Monto US$','Total del cliente en el mes US$','Forma de pago'].map(q).join(',')];
-  P.ms.forEach(mk=>{ const R=sicTx(mk); if(!R.rep.length){ rows.push([fmtMesAno(mk),'Omisión'].map(q).join(',')); return; }
-    R.rep.forEach(g=>g.tx.forEach(t=>rows.push([fmtMesAno(mk),'Reportable',g.ced,g.nombre,t.rol,t.conc,t.prop,t.fecha,n(t.monto),t.mon,n(t.usd),n(g.tot),DD_FORMAS[t.forma]||''].map(q).join(',')))); });
-  rows.push(''); rows.push([q('Tipo SUGEF '+c.tipo+' · umbral US$'+c.umbral+' · tipo de cambio ₡'+tc+' · generado '+todayISO())].join(','));
-  dl('SICVECA '+P.lbl.replace('–','-')+'.csv','﻿'+rows.join('\n'),'text/csv'); toast('✓ Datos del período exportados'); }
+function sicTodos(){ const y=new Date().getFullYear(), a=Math.min(+sicDesde().slice(0,4)||y,y), out=[]; for(let i=a;i<=y;i++) out.push(...sicPeriodos(i)); return out; }
+function sicAlertas(){ try{ return sicTodos().filter(P=>{ const E=sicEstado(P); return E.cls!=='ok'&&!E.antes&&thisMonth()>P.cierre&&E.dias<=10; }); }catch(e){ return []; } }
+function sicMarca(mk){ const c=sicCfg(); if(c.pres[mk]){ if(!confirm('¿Quitar la marca de presentado de '+fmtMesAno(mk)+'?')) return; delete c.pres[mk]; }
+  else { const M=sicMes(mk); if(!confirm((M.st==='pend'?'Este mes todavía tiene datos por validar. ':'')+'¿Ya lo presentaste en SICVECA ('+(M.R&&M.R.n?'reporte':'omisión')+' de '+fmtMesAno(mk)+')?')) return; c.pres[mk]={f:todayISO(),r:M.R&&M.R.n?'rep':'omi'}; }
+  persist(); renderCumplimiento(); }
+/* Ficha con los campos y códigos oficiales, en el orden del formulario */
+function sicTxt(v,max){ return String(v||'').replace(/[\r\n"|\\#%<>]+/g,' ').replace(/\s+/g,' ').trim().slice(0,max||250); }
+function sicSinT(v){ return String(v||'').replace(/ñ/g,'\u0001').replace(/Ñ/g,'\u0002').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\u0001/g,'ñ').replace(/\u0002/g,'Ñ').replace(/[."\/\\|#%]/g,'').replace(/\s+/g,' ').trim(); }
+function sicTipoId(p){ const t=String(p.id||'').replace(/[\s-]/g,''); const inf=ddIdInfo(p.id,p.nombre), jur=(p.tipo||inf.tipo)==='jur';
+  if(jur) return (p.pjExt||(p.pais&&!ddIsCR(p.pais)))?['6','Empresa extranjera no financiera']:['2','Persona jurídica nacional'];
+  if(/^\d{9}$/.test(t)) return ['1','Persona física nacional']; if(/^\d{11,12}$/.test(t)) return ['3','Extranjero residente']; return ['5','Otra persona extranjera (pasaporte o DIDI)']; }
+function sicFicha(t){ const p=t.p, ti=sicTipoId(p), jur=ti[0]==='2'||ti[0]==='6', w=sicSinT(p.nombre).split(' ').filter(Boolean), ap=w.length>=3?2:w.length-1, d=t.d, ing=t.mov!==2;
+  const f=d.forma||'', tr=t.com||t.tipo==='banco'?['2','Otros medios de pago']:f==='efectivo'?['1','Efectivo']:f==='mixto'?['3','Efectivo y otros medios de pago']:['2','Otros medios de pago'];
+  const pais=x=>ddIsCR(x)?'CR':String(x).trim()+' (buscá su código ISO)';
+  const med=t.com?'transferencia':t.tipo==='banco'?'crédito bancario':(DD_FORMAS[f]||'').toLowerCase()||'medio de pago por confirmar';
+  const mot=t.com?'Comisión por correduría en la venta de '+t.prop:(t.cod[1]+' de compraventa de inmueble '+t.prop+'. Medio: '+med);
+  const ori=t.com?'Comisión pagada con el producto de la venta de '+t.prop:t.rol==='Vendedor'?'Precio de venta del inmueble '+t.prop+', pagado por el comprador':d.origen;
+  return [['NumeroIdentificacion','Número de identificación',sicCed(p.id)],['TipoIdentificacion','Tipo de identificación',ti[0],ti[1]],
+    ['NombreCliente','Nombre',jur?'':w.slice(0,Math.max(1,w.length-ap)).join(' ')],['PrimerApellidoCliente','Primer apellido',jur?'':(ap>0?w[w.length-ap]:'')],['SegundoApellidoCliente','Segundo apellido',jur?'':(ap>1?w[w.length-1]:'')],
+    ['NombreEmpresa','Nombre de la empresa',jur?w.join(' '):''],['TipoReporte','Tipo de reporte',tr[0],tr[1]],['TipoOperacion','Tipo de operación',String(t.op1),t.op1===1?'Operación única':'Operación múltiple'],
+    ['TipoMovimiento','Tipo de movimiento',ing?'1':'2',ing?'Ingreso':'Salida'],['TipoIngreso','Tipo de ingreso',ing?t.cod[0]:'0',ing?t.cod[1]:'No aplica'],['TipoSalida','Tipo de salida',ing?'0':t.cod[0],ing?'No aplica':t.cod[1]],
+    ['TipoMonedaMovimiento','Moneda',t.mon==='CRC'?'1':'2',t.mon==='CRC'?'Colón':'Dólar estadounidense'],['MontoMovimiento','Monto',(Math.round(t.monto*100)/100).toFixed(2)],['FechaTransaccion','Fecha',t.fecha.split('-').reverse().join('/')],
+    ['MotivoTransaccion','Motivo de la transacción',sicTxt(mot)],['OrigenRecursos','Origen de los recursos',sicTxt(ori)],
+    ['UbicacionCompradorVendedor','Ubicación del comprador o vendedor',p.nores?'(poné su país de residencia)':'CR'],['PaisOrigenRecursos','País de origen de los recursos',pais(t.pais||d.decPais||'')],['PaisDestinoRecursos','País de destino de los recursos','CR']]; }
+function sicExport(pk){ const y=+pk.slice(0,4), P=sicPeriodos(y).find(x=>x.key===pk); if(!P) return; const c=sicCfg(), q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"', rows=[];
+  P.ms.filter(mk=>mk>=sicDesde()&&mk<=thisMonth()).forEach(mk=>{ const M=sicMes(mk), R=M.R; if(!R.n){ rows.push([fmtMesAno(mk),M.st==='pend'?'Pendiente de validar':'Omisión']); return; }
+    R.rep.forEach(g=>g.tx.forEach(t=>rows.push([fmtMesAno(mk),M.st==='pend'?'Pendiente de validar':'Reportar'].concat(sicFicha(t).map(f=>f[2]))))); });
+  const head=['Mes','Resultado','NumeroIdentificacion','TipoIdentificacion','NombreCliente','PrimerApellidoCliente','SegundoApellidoCliente','NombreEmpresa','TipoReporte','TipoOperacion','TipoMovimiento','TipoIngreso','TipoSalida','TipoMonedaMovimiento','MontoMovimiento','FechaTransaccion','MotivoTransaccion','OrigenRecursos','UbicacionCompradorVendedor','PaisOrigenRecursos','PaisDestinoRecursos'];
+  const pie='Guía para llenar el formulario web de SICVECA (este archivo no se sube). Tipo '+c.tipo+' · umbral US$'+c.umbral+' · generado '+todayISO();
+  dl('SICVECA '+P.lbl.replace('–','-')+'.csv','\ufeff'+[head].concat(rows,[[],[pie]]).map(r=>r.map(q).join(',')).join('\n'),'text/csv'); toast('✓ Guía del período descargada'); }
 function sicSubir(pk,f){ if(!f) return; if(f.size>8*1024*1024){ toast('El archivo pesa más de 8 MB'); return; }
   const r=new FileReader(); r.onload=()=>{ const A=sicConstAll(); A[pk]={nombre:f.name,fecha:todayISO(),size:f.size,type:f.type||'application/pdf',b64:String(r.result).split(',')[1]}; store('sic_const',JSON.stringify(A)); toast('✓ Constancia guardada'); renderCumplimiento(); }; r.readAsDataURL(f); }
 function sicVer(pk){ const K=sicConstAll()[pk]; if(!K) return; const bin=atob(K.b64), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
   const url=URL.createObjectURL(new Blob([u],{type:K.type})); const a=document.createElement('a'); a.href=url; a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000); }
 function sicQuitar(pk){ if(!confirm('¿Quitar la constancia de este período?')) return; const A=sicConstAll(); delete A[pk]; store('sic_const',JSON.stringify(A)); renderCumplimiento(); }
-function sicAlertas(){ try{ const y=new Date().getFullYear(); return [y-1,y].flatMap(sicPeriodos).filter(P=>{ const E=sicEstado(P); return E.cls!=='ok'&&!E.antes&&!(thisMonth()<=P.cierre)&&E.dias<=10; }); }catch(e){ return []; } }
-function sicHTML(){ const c=sicCfg(), tc=sicTC(), yNow=new Date().getFullYear(); if(DDV.sy==null){ const al=sicAlertas(); DDV.sy=al.length?+al[0].ms[0].slice(0,4):yNow; }
-  const y=DDV.sy, Ps=sicPeriodos(y), u=v=>fmtUSD(Math.round(v*100)/100);
+function sicHTML(){ const c=sicCfg(), yNow=new Date().getFullYear(), al=sicAlertas(); if(DDV.sy==null) DDV.sy=al.length?+al[al.length-1].ms[0].slice(0,4):yNow;
+  const y=DDV.sy, Ps=sicPeriodos(y), u=v=>fmtUSD(Math.round(v*100)/100), ds=sicDesde();
+  const reg=t=>`<details class="dcfg"><summary>${t.cod[1]} · ${fmtFecha(t.fecha)} · ${t.mon==='CRC'?fmtCRC(Math.round(t.monto)):u(t.monto)}</summary><table class="ftbl" style="width:100%;font-size:12px">${sicFicha(t).map(f=>`<tr><td style="opacity:.7;padding:3px 8px 3px 0;vertical-align:top">${f[1]}</td><td style="padding:3px 0;overflow-wrap:anywhere"><b>${f[2]===''?'—':sicEsc(f[2])}</b>${f[3]?' · '+sicEsc(f[3]):''}</td></tr>`).join('')}</table></details>`;
+  const mes=mk=>{ if(mk<ds) return `<div class="sicmes"><div class="sicmh"><b>${fmtMesAno(mk)}</b><em class="gce nd">Antes de tu inscripción</em></div></div>`;
+    const M=sicMes(mk), R=M.R; return `<div class="sicmes"><div class="sicmh"><b>${fmtMesAno(mk)}</b><em class="gce ${M.cls}">${M.t}</em></div>
+      ${R?R.rep.map(g=>`<div class="sicc"><div><b>${sicEsc(g.nombre||'Sin nombre')}</b><small>${g.ced||'⚠ sin cédula'} · ${g.rol} · ${g.mov===2?'salida':'ingreso'} · ${sicEsc([...new Set(g.tx.map(t=>t.prop))].join(', '))}</small></div><span class="num">${u(g.tot)}</span></div>${g.tx.map(reg).join('')}`).join(''):''}
+      ${R&&R.excl.length?`<p class="dhint">No se suma lo girado directamente por un banco (numeral 22.2 b): ${R.excl.map(e=>sicEsc(e.prop)+' '+u(e.usd)).join(' · ')}.</p>`:''}
+      ${R&&R.aviso.length?`<p class="dhint sicav">⚠ ${R.aviso.map(sicEsc).join('<br>⚠ ')}</p>`:''}
+      ${R&&R.crc?`<label class="dhint" style="display:block">Tipo de cambio de venta del BCCR, último día hábil del mes (₡)<input class="num" inputmode="decimal" value="${c.tcm[mk]||''}" placeholder="ej. ${+SET.tc||''}" onchange="sicTcSet('${mk}',this.value)"></label>`:''}
+      ${mk<thisMonth()?`<a href="javascript:void 0" class="dhint" onclick="sicMarca('${mk}')">${c.pres[mk]?'Quitar la marca de presentado':'Ya lo presenté'}</a>`:''}</div>`; };
   const per=P=>{ const E=sicEstado(P), K=sicConstAll()[P.key];
-    const meses=P.ms.map(mk=>{ const fut=mk>thisMonth(), R=fut?null:sicTx(mk);
-      return `<div class="sicmes"><div class="sicmh"><b>${fmtMesAno(mk)}</b>${fut?'<em class="gce nd">Aún no</em>':R.rep.length?`<em class="gce falta">${R.rep.length} reportable${R.rep.length===1?'':'s'}</em>`:'<em class="gce ok">Omisión</em>'}</div>
-        ${R&&R.rep.length?R.rep.map(g=>`<div class="sicc"><div><b>${String(g.nombre||'Sin nombre').replace(/</g,'&lt;')}</b><small>${g.ced||'⚠ sin cédula'} · ${g.tx.map(t=>t.rol+' '+(t.mon==='USD'?u(t.monto):fmtCRC(Math.round(t.monto)))+' ('+t.prop+')').join(' · ')}</small></div><span class="num">${u(g.tot)}</span></div>`).join(''):''}
-        ${R&&R.aviso.length?`<p class="dhint sicav">⚠ No se pudo sumar: ${R.aviso.join(', ')}. Completalo para confirmar que no llega al umbral.</p>`:''}</div>`; }).join('');
-    return `<div class="section dd sicper"><div class="sicph"><div><b>${P.lbl}</b><small>Período Tipo ${c.tipo} · se presenta mes por mes</small></div><em class="gce ${E.cls}">${E.t}</em></div>
-      ${meses}
-      <div class="drow2" style="margin-top:8px"><button class="dbtn sec" onclick="sicExport('${P.key}')">Exportar datos del período</button>
+    return `<div class="section dd sicper"><div class="sicph"><div><b>${P.lbl}</b><small>Período Tipo ${c.tipo} · venc${E.dias<0?'ió':'e'} el ${fmtFecha(P.venc)} · cada mes se presenta por aparte</small></div><em class="gce ${E.cls}">${E.t}</em></div>
+      ${P.ms.map(mes).join('')}
+      <div class="drow2" style="margin-top:8px"><button class="dbtn sec" onclick="sicExport('${P.key}')">Descargar la guía del período</button>
       ${K?`<button class="dbtn sec" onclick="sicVer('${P.key}')">Ver constancia</button>`:`<label class="dbtn" style="text-align:center;cursor:pointer">Adjuntar constancia de carga<input type="file" accept="application/pdf,image/*" style="display:none" onchange="sicSubir('${P.key}',this.files[0])"></label>`}</div>
-      ${K?`<p class="dhint">${String(K.nombre).replace(/</g,'&lt;')} · <a href="javascript:void 0" onclick="sicQuitar('${P.key}')">quitar</a></p>`:''}</div>`; };
-  const years=[...new Set([yNow,yNow-1].concat(DATA.filter(m=>m.tipo==='ingreso').map(m=>+m.fecha.slice(0,4))))].sort((a,b)=>b-a);
+      ${K?`<p class="dhint">${sicEsc(K.nombre)} · <a href="javascript:void 0" onclick="sicQuitar('${P.key}')">quitar</a></p>`:''}</div>`; };
+  const years=[]; for(let i=yNow;i>=Math.min(+ds.slice(0,4)||yNow,yNow);i--) years.push(i); if(!years.includes(y)) years.push(y);
+  const venc=al.filter(P=>sicEstado(P).dias<0);
   return `<div class="section dd">
-    <h3>SICVECA <span class="small">transacciones ≥ US$${(+c.umbral).toLocaleString('es-CR')} por cliente al mes</span></h3>
+    <h3>SICVECA <span class="small">US$${(+c.umbral).toLocaleString('es-CR')} o más por cliente al mes</span></h3>
     <div class="dmes"><select onchange="DDV.sy=+this.value;renderCumplimiento()">${years.map(x=>`<option value="${x}"${x===y?' selected':''}>${x}</option>`).join('')}</select></div>
-    <p class="dhint" style="margin-top:6px">Cada mes la app suma por cédula lo que cada cliente pagó o recibió en tus operaciones (precio de ventas; canon y depósito al firmar alquileres${c.canones?'; cánones mensuales':''}), en dólares. Los que llegan a US$${(+c.umbral).toLocaleString('es-CR')} se reportan; un mes sin ninguno se presenta como <b>Omisión</b>.</p>
+    ${venc.length?`<p class="ddwarn"><b>${venc.length} período${venc.length===1?'':'s'} vencido${venc.length===1?'':'s'} sin presentar:</b> ${venc.map(P=>P.lbl).join(', ')}.</p>`:''}
+    ${c.insc?'':'<p class="ddwarn">Poné el mes de tu inscripción en SUGEF (abajo, en Configuración). Mientras tanto, la app solo controla desde enero de 2026.</p>'}
+    <p class="dhint" style="margin-top:6px">${c.crit==='comision'?'Se toma solo la comisión que recibís en cada venta.':'En cada compraventa se toma lo que pagó el comprador (ingreso), lo que recibió el vendedor (salida) y tu comisión.'} Cada uno se suma por aparte, por cédula y por mes. Los alquileres no entran. «Por reportar» depende del monto: no significa que la operación sea sospechosa.</p>
   </div>
-  ${Ps.slice().reverse().filter(P=>P.ms[0]<=thisMonth()).map(per).join('')||'<div class="section dd"><div class="empty">Todavía no empezó ningún período de este año.</div></div>'}
+  ${Ps.slice().reverse().filter(P=>P.ms[0]<=thisMonth()&&P.cierre>=ds).map(per).join('')||'<div class="section dd"><div class="empty">No hay períodos para este año.</div></div>'}
   <div class="section dd">
-    <details class="dcfg" style="margin-top:0;border-top:none;padding-top:0"><summary>Configuración SICVECA</summary>
+    <details class="dcfg" style="margin-top:0;border-top:none;padding-top:0"${c.insc?'':' open'}><summary>Configuración SICVECA</summary>
       <div class="dform">
-        <div class="drow2"><label>Tipo SUGEF<select onchange="sicSet('tipo',this.value)">${[1,2,3].map(t=>`<option value="${t}"${c.tipo===t?' selected':''}>Tipo ${t} · cada ${SIC_LEN[t]} meses</option>`).join('')}</select></label>
-        <label>Umbral (US$)<input class="num" inputmode="decimal" value="${c.umbral}" onchange="sicSet('umbral',this.value)"></label></div>
-        <div class="drow2"><label>Tipo de cambio (₡ por US$)<input class="num" inputmode="decimal" value="${c.tc||''}" placeholder="${+SET.tc||''}" onchange="sicSet('tc',this.value)"></label>
-        <label>Vence el día (del mes siguiente al cierre)<input class="num" inputmode="decimal" value="${c.vence}" onchange="sicSet('vence',this.value)"></label></div>
-        <div class="drow2"><label>Meses de depósito al firmar un alquiler<input class="num" inputmode="decimal" value="${c.dep}" onchange="sicSet('dep',this.value)"></label>
-        <label>Controlar desde (mes)<input type="month" value="${c.desde}" onchange="sicCfg().desde=this.value||sicCfg().desde;persist();renderCumplimiento()"></label></div>
-        <div class="drow2"><label>¿Cánones mensuales?<select onchange="sicSet('canones',this.value==='si')"><option value="no"${c.canones?'':' selected'}>No: solo la firma</option><option value="si"${c.canones?' selected':''}>Sí: todos los meses del contrato</option></select></label><span></span></div>
+        <div class="drow2"><label>Tipo SUGEF (el que dice IPO)<select onchange="sicSet('tipo',this.value)">${[1,2,3].map(t=>`<option value="${t}"${c.tipo===t?' selected':''}>Tipo ${t} · cada ${SIC_LEN[t]} meses</option>`).join('')}</select></label>
+        <label>Mes de inscripción en SUGEF<input type="month" value="${c.insc||''}" onchange="sicSet('insc',this.value)"></label></div>
+        <div class="drow2"><label>Umbral (US$)<input class="num" inputmode="decimal" value="${c.umbral}" onchange="sicSet('umbral',this.value)"></label>
+        <label>Qué se reporta en una venta<select onchange="sicSet('crit',this.value)"><option value="precio"${c.crit==='comision'?'':' selected'}>Precio y comisión (más prudente)</option><option value="comision"${c.crit==='comision'?' selected':''}>Solo mi comisión</option></select></label></div>
+        <label>Lo que el banco le gira al vendedor por un crédito<select onchange="sicSet('exFin',this.value==='si')"><option value="si"${c.exFin===false?'':' selected'}>No se suma (numeral 22.2 b)</option><option value="no"${c.exFin===false?' selected':''}>Sí se suma</option></select></label>
       </div>
-      <p class="dhint">Activá «cánones mensuales» solo si los pagos mensuales del inquilino pasan por vos. Confirmá el día de vencimiento con tu calendario de la SUGEF. La constancia de carga queda guardada solo en tus dispositivos y en tus respaldos; conservala 10 años.</p>
+      <p class="dhint">La norma no aclara qué reporta un corredor que no recibe el precio, ni menciona el caso en que el banco le paga al vendedor y no a vos. Estas dos opciones son interpretación, no un criterio confirmado por SUGEF. El plazo es de 20 días naturales desde el cierre del período. Conservá las constancias 10 años.</p>
     </details>
   </div>`; }
 function renderCumplimiento(){
@@ -4334,7 +4413,9 @@ function pendItems(){
   // Cumplimiento v1.4: obligaciones vencidas del calendario (Anexo 3)
   try{ cumAlertas().forEach(r=>add('cum:'+r.k+':'+(r.ult||'x'),r.k==='man'||r.k==='ref'||r.k==='inu'?0:1,'§','Cumplimiento: '+r.ob,r.nota||'Vencida','Abrir',"DDV.tab='emp';go('cumplimiento')")); }catch(e){}
   // SICVECA: 10 días antes del vencimiento, o vencido
-  try{ sicAlertas().forEach(P=>{ const E=sicEstado(P); add('sic:'+P.key,E.dias<0?0:1,'§','SICVECA '+P.lbl+(E.dias<0?': vencido':': vence pronto'),E.t+' · presentá cada mes (o la omisión) y adjuntá la constancia','Abrir',"DDV.tab='sic';DDV.sy="+P.ms[0].slice(0,4)+";go('cumplimiento')"); }); }catch(e){}
+  try{ const A=sicAlertas(), V=A.filter(P=>sicEstado(P).dias<0), ir=P=>"DDV.tab='sic';DDV.sy="+P.ms[0].slice(0,4)+";go('cumplimiento')";
+    if(V.length) add('sic:venc',0,'§','SICVECA: '+V.length+' período'+(V.length===1?'':'s')+' sin presentar',V.slice(-3).map(P=>P.lbl).join(', ')+(V.length>3?' y anteriores':''),'Abrir',ir(V[V.length-1]));
+    A.filter(P=>sicEstado(P).dias>=0).forEach(P=>add('sic:'+P.key,1,'§','SICVECA '+P.lbl+': vence pronto',sicEstado(P).t+' · presentá cada mes (o la omisión)','Abrir',ir(P))); }catch(e){}
   const P=pendCfg();
   return out.filter(x=>!P.ign[x.key]&&!(P.snooze[x.key]&&P.snooze[x.key]>hoy)).sort((a,b)=>a.pr-b.pr);
 }
@@ -5883,7 +5964,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.30-a';
+const APP_VER='2026.12.30-b';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -7194,12 +7275,16 @@ function renderManual(){
     <p><b>Reporte SICVECA</b> (Más → Cumplimiento → pestaña <b>SICVECA</b>):</p>
     <div class="mtip"><b>7.1 Reporte SICVECA.</b> La empresa no acepta efectivo, pero reporta a la SUGEF por SICVECA las transacciones en efectivo u otros medios de pago (incluidas transferencias) de un mismo cliente, únicas o sumadas en un mes calendario, iguales o mayores a US$10,000, en las operaciones en que interviene. Se presenta cada 2, 3 o 4 meses según el Tipo asignado (1, 2 o 3), mes por mes; si un mes no tiene transacciones reportables, se presenta como omisión. La app hace el cálculo mensual y se conserva la constancia de carga por 10 años (Acuerdo SUGEF 13-19 art. 22; Circular SGF-3341-2021).</div>
     <ul class="mul">
-      <li><b>Cálculo mensual:</b> cada mes la app suma por cédula lo que cada cliente pagó o recibió en tus operaciones (ventas y alquileres propios o compartidos; no las de colega), convertido a dólares: en ventas, el precio (lo pagó el comprador y lo recibió el vendedor); en alquileres, el canon del primer mes más el depósito al firmar (lo pagó el inquilino y lo recibió el propietario) y, si lo activás, los cánones de cada mes. Marca a quien llega al umbral.</li>
-      <li><b>Pantalla por período:</b> Tipo 1 = cada 2 meses, Tipo 2 = cada 3, Tipo 3 = cada 4. Cada período muestra sus meses, mes por mes, con los clientes reportables o <b>Omisión</b> si no hubo ninguno. Los datos salen del expediente de cada operación (partes, cédulas, precio) y del contrato (canon); si falta una cédula o un precio, la app te avisa en ese mes.</li>
-      <li><b>Vencimiento:</b> el día que configurés del mes siguiente al cierre del período (10 por defecto; confirmalo con tu calendario SUGEF). Desde 10 días antes aparece en Pendientes y con un punto en la pestaña SICVECA, hasta que adjuntés la constancia. Los períodos anteriores a «Controlar desde» (por defecto, el período en curso cuando empezaste a usar SICVECA en la app) se pueden revisar y exportar, pero no generan alertas.</li>
-      <li><b>Exportar datos del período:</b> descarga un archivo CSV (se abre en Excel o Numbers) con cada mes, cédula, nombre, rol, concepto, propiedad, fecha, monto, moneda y monto en US$, o «Omisión», para cargarlo en SICVECA.</li>
-      <li><b>Constancia de carga:</b> al presentar, adjuntá la constancia (PDF o captura). Queda guardada solo en tus dispositivos y viaja en tu respaldo; el período queda marcado como cargado.</li>
-      <li><b>Configuración:</b> Tipo SUGEF (1, 2 o 3), umbral (US$10 000), tipo de cambio para convertir colones, día de vencimiento, meses de depósito y si se incluyen los cánones mensuales. Todo editable.</li>
+      <li><b>Qué cuenta:</b> solo compraventas, propias, compartidas o de colega si representaste a una de las partes. Cada venta cuenta una vez, aunque la comisión entre en varios cobros. Los alquileres no entran: el catálogo oficial de inmuebles no tiene código de arrendamiento.</li>
+      <li><b>Cómo suma:</b> por cédula y por mes, separando ingreso (lo que pagó el comprador y tu comisión) y salida (lo que recibió el vendedor). Una transacción de US$10 000 o más es «única»; las menores son «múltiples» y se reportan solo si juntas llegan al umbral.</li>
+      <li><b>Fechas y montos:</b> salen de los pagos registrados en el expediente. Lo que falte para completar el precio va a la fecha de la escritura.</li>
+      <li><b>Crédito bancario:</b> anotá en el expediente cuánto financió el banco. Eso no se suma (numeral 22.2 b), pero siempre queda a la vista. Se puede cambiar en Configuración.</li>
+      <li><b>Colones:</b> se convierten con el tipo de cambio de venta del BCCR del último día hábil de ese mes. La app te lo pide solo cuando hace falta.</li>
+      <li><b>Estado de cada mes:</b> En curso, Pendiente de validar (falta un dato), Por reportar, Omisión por presentar o Presentado. Al presentarlo, tocá «Ya lo presenté».</li>
+      <li><b>Vencimiento:</b> 20 días naturales después del cierre del período. Los períodos sin presentar desde tu inscripción en SUGEF salen como vencidos y en Pendientes.</li>
+      <li><b>Ficha de cada registro:</b> tocá la transacción para ver los campos y códigos oficiales, en el orden del formulario web. «Descargar la guía del período» los baja en una tabla: es para copiar, ese archivo no se sube a SICVECA. Revisá los apellidos y los países.</li>
+      <li><b>Constancia de carga:</b> adjuntá el PDF o la captura. Queda solo en tus dispositivos y en tu respaldo.</li>
+      <li><b>Lo que es interpretación:</b> la norma no aclara qué reporta un corredor que no recibe el precio. La app usa la opción más prudente (precio y comisión) y se puede cambiar a «Solo mi comisión».</li>
     </ul>
 
 <div class="mh2"><span>10.5</span> Cierre de año y arranque (Más → Cierre de año)</div>
