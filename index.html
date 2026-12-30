@@ -1379,6 +1379,10 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
   .raudchip.datos{background:rgba(184,81,56,.12);color:#B85138}
   .raudchip.aum{background:rgba(184,81,56,.12);color:#B85138}
   .raudchip.aumchk{background:rgba(185,138,47,.16);color:#8A6420}
+  .aumbox{margin:8px 0 2px;border-top:1px solid var(--line);padding-top:8px}.aumrow{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:13px;padding:4px 0}
+  .aumrow small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}.aumbtns{display:flex;gap:6px;flex:none}
+  .aumbtns button{border:1px solid var(--line);background:var(--surface);color:var(--lbl2);border-radius:999px;padding:6px 11px;font:600 12.5px inherit;font-family:inherit;cursor:pointer}
+  .aumbtns button.on{background:#15805A;border-color:#15805A;color:#fff}.aumbtns button.on:last-child{background:#8E8E93;border-color:#8E8E93}
   .raudbtns{display:flex;gap:6px;flex:0 0 auto;flex-wrap:wrap}
   .raudrow .raudbtns button.sec{background:var(--tint-soft,rgba(28,61,96,.10));color:var(--tint)}
   .raudrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--sep)}
@@ -2787,7 +2791,7 @@ function renderHoy(){
    ${pendientesHTML()}
    ${citasHoy.length?`<div class="hsec">Citas de hoy <span class="hcnt">${citasHoy.length}</span></div>`+citasHoy.map(c=>row('#C99A33',c.propiedad||'(Sin propiedad)',c.cliente||'',`<span class="htime">${c.hora||'—'}</span>`)).join(''):''}
    ${avisos.length?`<div class="hsec warn">Contratos · ventana de aviso <span class="hcnt">${avisos.length}</span></div>`+avisos.map(o=>row('#C75A3C',o.m.propiedad||'(Sin propiedad)','Vence '+fmtFecha(o.m.alquiler.vencimiento),`<span class="hchip r">${o.d<0?'vencido':o.d+' días'}</span>`)).join(''):''}
-   ${aniv.length?`<div class="hsec gold">Aniversario de contrato · aplicar IPC <span class="hcnt">${aniv.length}</span></div>`+aniv.map(o=>row('#B98A2F',o.m.propiedad||'(Sin propiedad)','Cuota '+fmtCRC(o.hit.from)+' → '+fmtCRC(o.hit.to)+(o.hit.pct!=null?' · IPC '+o.hit.pct+'%':' · falta cargar IPC'),`<span class="hchip y">${fmtFecha(o.hit.date)}</span>`)).join(''):''}
+   ${aniv.length?`<div class="hsec gold">Aniversario de contrato · aplicar IPC <span class="hcnt">${aniv.length}</span></div>`+aniv.map(o=>row('#B98A2F',o.m.propiedad||'(Sin propiedad)','Cuota '+fmtCRC(o.hit.from)+' → '+fmtCRC(o.hit.nuevo)+(o.hit.pct!=null?' · IPC '+o.hit.pct+'%':' · falta cargar IPC')+(o.hit.dec==='si'?' · se aplica':o.hit.dec==='no'?' · no se aplica':' · ¿lo aplica el propietario?'),`<span class="hchip y">${fmtFecha(o.hit.date)}</span>`)).join(''):''}
    ${cierres.length?`<div class="hsec gold">Probable cierre este mes <span class="hcnt">${cierres.length}</span></div>`+cierres.map(p=>row('#15805A',p.propiedad||p.concepto,(/alquiler/i.test(p.concepto)?'Alquiler':'Venta')+' · '+(p.prob??100)+'%',`<span style="color:var(--ingreso);font-weight:700">${fmtC(crc(p))}</span>`)).join(''):''}
    ${!hasAny?`<div class="empty"><div class="big">◈</div>Sin pendientes para hoy.<br>Agregá citas, pipeline o alquileres y acá verás tu día de un vistazo.</div>`:''}
    <div class="hprio"><h3>✦ Tus 3 prioridades</h3>${prio.slice(0,3).map((p,i)=>`<div class="hptask"><div class="hpn">${i+1}</div><div><div class="hpt">${p[0]}</div><div class="hpwhy">${p[1]}</div></div></div>`).join('')}</div>
@@ -5964,7 +5968,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.30-b';
+const APP_VER='2026.12.30-c';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -6029,20 +6033,20 @@ function rentIncrease(m){
   const start=new Date(a.inicio+'T00:00:00'); if(isNaN(start)) return {applies:false};
   const today=new Date(); today.setHours(0,0,0,0);
   const venc=a.vencimiento?new Date(a.vencimiento+'T00:00:00'):null;
-  let cur=a.cuota, steps=[], y=1, pend=null, futuros=[];
+  let cur=a.cuota, steps=[], y=1, pend=null, futuros=[]; const D=m.aum||{};
   while(y<=30){
     const ann=new Date(start); ann.setFullYear(start.getFullYear()+y);
     if(venc && !isNaN(venc) && ann>=venc) break; // el aniversario que coincide con el fin del contrato no cuenta como ajuste (es renovación)
     const annStr=ann.toISOString().slice(0,10), mk=annStr.slice(0,7);
     if(ann>today){ // próximo(s) aniversario(s) pendientes dentro de la vigencia
-      const e=ipcForMonth(mk); const f={date:annStr, pct:e?e.pct:null, from:cur, to:e?Math.round(cur*(1+e.pct/100)):cur};
-      futuros.push(f); if(!pend) pend=f;
+      const e=ipcForMonth(mk), nv=e?Math.round(cur*(1+e.pct/100)):cur, dec=D[annStr]||''; const f={date:annStr, pct:e?e.pct:null, from:cur, nuevo:nv, dec, to:dec==='si'?nv:cur};
+      futuros.push(f); if(!pend) pend=f; if(dec==='si') cur=nv;
       if(!venc || isNaN(venc)){ break; } // sin fecha de vencimiento conocida, solo mostramos el próximo
       y++; continue;
     }
-    const e=ipcForMonth(mk);
-    if(e){ const from=cur; cur=Math.round(cur*(1+e.pct/100)); steps.push({date:annStr,pct:e.pct,from,to:cur,mesIpc:e.mes}); }
-    else steps.push({date:annStr,pct:null,from:cur,to:cur});
+    const e=ipcForMonth(mk), dec=D[annStr]||'';
+    if(e){ const from=cur, nv=Math.round(cur*(1+e.pct/100)); if(dec==='si') cur=nv; steps.push({date:annStr,pct:e.pct,from,nuevo:nv,dec,to:cur,mesIpc:e.mes}); }
+    else steps.push({date:annStr,pct:null,from:cur,nuevo:cur,dec,to:cur});
     y++;
   }
   return {applies:steps.length>0||!!pend, years:steps.length, base:a.cuota, current:cur, steps, pend, futuros};
@@ -6139,11 +6143,19 @@ function rentAudit(){
     CI.filter(x=>x.id===m.id&&x.t==='a').forEach(x=>out.push({t:'aum',ord:9,tit,txt:'Aumento de cuota el '+fmtFecha(x.f)+' sin enviar al Calendario: no tenés los avisos de 60 días, 30 días y el mismo día.',btn:cal}));
     CV.filter(x=>x.id===m.id&&x.t==='a').forEach(x=>out.push({t:'aum',ord:9,tit,txt:'En tu Calendario quedó un aumento del '+fmtFecha(x.f)+' que ya no corresponde (cambió el contrato). Borralo del Calendario.',btn:cal}));
     (inc.steps||[]).filter(x=>x.pct==null&&x.date>=sgMas(hoyA,-120)).forEach(x=>out.push({t:'aum',ord:9,tit,txt:'El aumento del '+fmtFecha(x.date)+' ya pasó, pero falta el IPC de ese mes: la cuota sigue igual en Cobros del mes. Cargá el IPC en Alquileres → Índice de aumento.',btn:''}));
-    const p=inc.pend; if(p&&p.date<=lim&&aok[m.id]!==p.date) out.push({t:'aumchk',ord:10,tit,txt:'Aumenta el '+fmtFecha(p.date)+': de '+fmtCuotaVal(a,p.from)+(p.pct!=null?' a '+fmtCuotaVal(a,p.to)+' (estimado con el IPC de '+String(p.pct).replace('.',',')+' %)':'')+'. Confirmá el porcentaje cuando salga el IPC y avisale al inquilino. Si ya está, tocá «Está bien».',btn:`<span class="raudbtns"><button onclick="openForm(${m.id})">Abrir contrato</button><button class="sec" onclick="aumOk(${m.id},'${p.date}')">Está bien</button></span>`});
+    (inc.steps||[]).concat(inc.futuros||[]).filter(x=>!x.dec&&x.date<=lim&&x.date>=sgMas(hoyA,-365)).forEach(x=>out.push({t:'aumchk',ord:10,tit,txt:(x.date<hoyA?'Aumentó el ':'Aumenta el ')+fmtFecha(x.date)+': de '+fmtCuotaVal(a,x.from)+(x.pct!=null?' a '+fmtCuotaVal(a,x.nuevo)+' (IPC de '+String(x.pct).replace('.',',')+' %)':' (falta el IPC)')+'. ¿El propietario lo aplica? Mientras no elijás, la cuota sigue en '+fmtCuotaVal(a,x.from)+'.',btn:`<span class="raudbtns"><button onclick="aumDec(${m.id},'${x.date}','si')">Sí aplica</button><button class="sec" onclick="aumDec(${m.id},'${x.date}','no')">No aplica</button></span>`}));
   });
   return out.sort((a,b)=>a.ord-b.ord||a.tit.localeCompare(b.tit,'es'));
 }
-function aumOk(id,f){ (SET.aumOk=SET.aumOk||{})[id]=f; persist(); toast('✓ Aumento revisado'); renderAlquileres(); }
+function aumOk(id,f){ aumDec(id,f,'si'); }
+function aumDec(id,f,v){ const m=DATA.find(x=>x.id===id); if(!m) return; m.aum=m.aum||{}; if(v) m.aum[f]=v; else delete m.aum[f]; if(!Object.keys(m.aum).length) delete m.aum; persist();
+  toast(v==='si'?'✓ Se aplica el aumento desde el '+fmtFecha(f):v==='no'?'✓ No se aplica: la cuota sigue igual':'Aumento sin decidir'); if(CURRENT==='alquileres') renderAlquileres(); else render(); }
+// En la tarjeta del contrato: aumentos del último año y de los próximos 60 días, con la decisión
+function aumHTML(m){ const a=m.alquiler||{}; if(cuotaMonOf(a)!=='CRC'||!a.cuota||!(a.estado==='vigente'||a.estado==='aviso')||m.coloc==='colega') return ''; const inc=rentIncrease(m); if(!inc.applies) return ''; const h=todayISO();
+  const L=(inc.steps||[]).concat(inc.futuros||[]).filter(x=>x.date>=sgMas(h,-365)&&x.date<=sgMas(h,60)); if(!L.length) return '';
+  const b=(x,v,t)=>'<button class="'+(x.dec===v?'on':'')+'" onclick="aumDec('+m.id+",'"+x.date+"','"+(x.dec===v?'':v)+"')"+'">'+t+'</button>';
+  return '<div class="aumbox" onclick="event.stopPropagation()">'+L.map(x=>{ const t=(x.date<h?'Aumento del ':'Aumento el ')+fmtFecha(x.date)+': '+fmtCuotaVal(a,x.from)+' → '+(x.pct!=null?fmtCuotaVal(a,x.nuevo)+' (IPC '+String(x.pct).replace('.',',')+' %)':'falta el IPC');
+    return '<div class="aumrow"><span>'+t+'<small>'+(x.dec==='si'?'✓ El propietario lo aplica':x.dec==='no'?'No se aplica: la cuota sigue igual':'Sin decidir: la cuota sigue igual')+'</small></span><span class="aumbtns">'+b(x,'si','Aplica')+b(x,'no','No aplica')+'</span></div>'; }).join('')+'</div>'; }
 function pagoOk(id){ const m=DATA.find(x=>x.id===id); if(!m||!m.alquiler) return; let x=String(m.alquiler.pago||''); if(x.indexOf('-')>=0) x=x.split('-')[2]||''; const d=parseInt(x,10); if(!d) return;
   (SET.pagoOk=SET.pagoOk||{})[id]=d; persist(); toast('✓ Día de pago confirmado'); renderAlquileres(); }
 function rentUnify(oldsEnc,newEnc){
@@ -6275,6 +6287,7 @@ function renderAlquileres(keepFocus){
       <div class="rent-grid" style="grid-template-columns:1fr">
         <div><span>Cuota de alquiler ${cuotaMonOf(a)==='USD'?'($)':'(₡)'}</span><b>${cuotaTxt}</b></div>
       </div>
+      ${aumHTML(m)}
       ${ppl?`<div class="rent-det">${ppl}</div>`:''}
       ${m.detalle?`<div class="rent-det">${m.detalle}</div>`:''}
       ${enaviso?`<button class="recibibtn" onclick="event.stopPropagation();recibirApto(${m.id})">✓ Recibí el apartamento · reactivar gestión</button>`:''}
@@ -6341,7 +6354,7 @@ function fichaPDF(id){
   let incBlock='';
   if(cuotaMonOf(a)==='CRC' && a.cuota){
     if(inc.years>0){
-      const stepRows=inc.steps.filter(s=>s.pct!=null).map(s=>'<tr><td>'+fmtFecha(s.date)+'</td><td class="r">'+s.pct.toFixed(2)+'%</td><td class="r">'+fmtCRC(s.from)+'</td><td class="r">'+fmtCRC(s.to)+'</td></tr>').join('');
+      const stepRows=inc.steps.filter(s=>s.pct!=null&&s.dec==='si').map(s=>'<tr><td>'+fmtFecha(s.date)+'</td><td class="r">'+s.pct.toFixed(2)+'%</td><td class="r">'+fmtCRC(s.from)+'</td><td class="r">'+fmtCRC(s.to)+'</td></tr>').join('');
       incBlock='<h4>Ajuste anual por IPC (Ley de Arrendamientos)</h4>'
         +'<table class="ftbl"><thead><tr><th>Aniversario</th><th class="r">% IPC</th><th class="r">Cuota anterior</th><th class="r">Cuota ajustada</th></tr></thead><tbody>'+(stepRows||'<tr><td colspan="4">Sin índices IPC registrados para los aniversarios</td></tr>')+'</tbody></table>'
         +'<div class="fcuota">Cuota vigente: <b>'+fmtCRC(inc.current)+'</b> <span>(cuota base '+fmtCRC(inc.base)+')</span></div>';
@@ -6681,7 +6694,7 @@ function saveMov(){
   if(rec.tipo==='ingreso'&&!rec.lid) rec.lid=rec.id;
   const _wasCanc=editId?((DATA.find(x=>x.id===editId)||{}).alquiler||{}).estado==='cancelado':false;
   if(editId){ const old=DATA.find(x=>x.id===editId)||{};
-    ['dd','partes','precioLista','precioListaMon','precioHist','precioCierre','precioCierreMon','citaId','cal','cob','colo'].forEach(k=>{ if(old[k]!=null&&rec[k]==null) rec[k]=old[k]; }); }
+    ['dd','partes','precioLista','precioListaMon','precioHist','precioCierre','precioCierreMon','citaId','cal','cob','colo','aum'].forEach(k=>{ if(old[k]!=null&&rec[k]==null) rec[k]=old[k]; }); }
   if(fTipo==='ingreso'&&isVentaCat(cat)){ const V=ventaRead(); const has=o=>Object.values(o).some(Boolean);
     if(has(V.partes.vend)||has(V.partes.comp)) rec.partes=V.partes; else delete rec.partes;
     if(V.precio>0){ rec.precioCierre=V.precio; rec.precioCierreMon=V.precioMon; } }
@@ -6979,15 +6992,16 @@ function renderManual(){
       <li><b>Estado del contrato:</b> <span class="mok">Vigente</span> · <b style="color:#B5651D">En aviso de salida</b> (el inquilino avisó la salida — ponés la <b>fecha de entrega</b>; sigue contando como activo y sale del semáforo de vencimientos) · <span class="mno">Cancelado</span>. Un recuadro <b>En aviso</b> en la cejilla cuenta y filtra esos contratos.</li>
       <li><b>¿La administrás?</b> Cada propiedad tiene uno de tres estados, que se cambia en el contrato (campo «¿Administrás esta propiedad?») o con el botón de cada fila en la lista de propiedades (cada toque pasa al siguiente): <b>La administro</b> (por defecto: cuenta en tu Portafolio propio, en el semáforo de vencimientos, en «por vencer» y en «Revisar portafolio», y al cancelarse el contrato la app te pregunta si la devuelve al pipeline); <b>Solo vencimientos</b> (no la administrás, como las de J&amp;R, pero su contrato sigue en el semáforo y en «por vencer»; no cuenta en el portafolio ni vuelve al pipeline); <b>No la administro</b> (sin seguimiento: fuera del portafolio, del semáforo, de los avisos y del pipeline). Las colocadas por un colega en su portafolio nunca entran al semáforo. Las dos últimas se ven en <b>No administradas por vos</b>.</li>
 
-      <li><b>Revisar portafolio:</b> debajo de Portafolio propio, la app cruza contratos vigentes, cancelados y sin estado con el pipeline y te avisa lo que probablemente está mal cargado: <b>canceladas sin fecha de entrega</b> colocadas hace menos de un año, <b>alquileres al 100% en el pipeline sin cerrar</b>, <b>el mismo inmueble con nombres distintos</b>, <b>dos contratos activos</b> de la misma propiedad y <b>contratos sin estado ni fechas</b>. También revisa el <b>día de pago</b> de los contratos que salen en Cobros del mes: los que <b>no lo tienen anotado</b>, los que tienen un <b>día distinto al de inicio</b> y los que dicen <b>día 1</b> (para que confirmés que es así). Corregilo en el contrato («Día de pago del alquiler») y el aviso desaparece; si el día es correcto aunque no coincida, tocá <b>Está bien</b>. <b>Faltan datos</b>: contratos vigentes o en aviso sin <b>cuota</b>, <b>fecha de inicio</b> o <b>vencimiento</b>; te dice qué deja de funcionar (Cobros del mes sin monto, aumentos sin calcular ni enviar al Calendario, sin recordatorios de vencimiento) y, si la comisión se cobró en colones, te pide revisar si el alquiler también lo es. <b>Aumentos en colones</b>: avisa si un aumento de los próximos 12 meses <b>no está en tu Calendario</b> (botón para enviarlo), si en el Calendario quedó uno que ya no corresponde, si un aumento ya pasó y <b>falta el IPC</b> de ese mes, y 45 días antes de cada aumento te pide <b>confirmarlo</b> (de cuánto a cuánto, con el IPC estimado) para avisarle al inquilino; tocá <b>Está bien</b> cuando esté listo. Cada aviso trae un botón para abrir el contrato o la ficha del pipeline. <b>Unificar nombre</b> renombra el inmueble en contratos, movimientos, pipeline y citas, y te pide confirmación antes. La app no cambia nada por su cuenta.</li>
+      <li><b>Revisar portafolio:</b> debajo de Portafolio propio, la app cruza contratos vigentes, cancelados y sin estado con el pipeline y te avisa lo que probablemente está mal cargado: <b>canceladas sin fecha de entrega</b> colocadas hace menos de un año, <b>alquileres al 100% en el pipeline sin cerrar</b>, <b>el mismo inmueble con nombres distintos</b>, <b>dos contratos activos</b> de la misma propiedad y <b>contratos sin estado ni fechas</b>. También revisa el <b>día de pago</b> de los contratos que salen en Cobros del mes: los que <b>no lo tienen anotado</b>, los que tienen un <b>día distinto al de inicio</b> y los que dicen <b>día 1</b> (para que confirmés que es así). Corregilo en el contrato («Día de pago del alquiler») y el aviso desaparece; si el día es correcto aunque no coincida, tocá <b>Está bien</b>. <b>Faltan datos</b>: contratos vigentes o en aviso sin <b>cuota</b>, <b>fecha de inicio</b> o <b>vencimiento</b>; te dice qué deja de funcionar (Cobros del mes sin monto, aumentos sin calcular ni enviar al Calendario, sin recordatorios de vencimiento) y, si la comisión se cobró en colones, te pide revisar si el alquiler también lo es. <b>Aumentos en colones</b>: avisa si un aumento de los próximos 12 meses <b>no está en tu Calendario</b> (botón para enviarlo), si en el Calendario quedó uno que ya no corresponde, si un aumento ya pasó y <b>falta el IPC</b> de ese mes, y 45 días antes de cada aumento te pregunta si el propietario lo aplica (de cuánto a cuánto, con el IPC): <b>Sí aplica</b> o <b>No aplica</b>. Mientras no elijás, la cuota sigue igual. Cada aviso trae un botón para abrir el contrato o la ficha del pipeline. <b>Unificar nombre</b> renombra el inmueble en contratos, movimientos, pipeline y citas, y te pide confirmación antes. La app no cambia nada por su cuenta.</li>
       <li><b>Nombres tolerantes:</b> en toda la app (fichas de propiedad, reportes de gestión y desempeño, citas, pipeline, gastos ligados a un cierre) «Condominio Fuentes del Sol 88» y «Fuentes del Sol 88», o «Malaga 51D» y «Malaga D51», se tratan como el mismo inmueble: no distingue mayúsculas, tildes, signos ni palabras como Condominio, Residencial, Torre o Apto. El embudo de marketing mantiene sus propios nombres.</li>
       <li><b>Recuadros como filtros:</b> todos los recuadros de Alquileres se pueden tocar. <b>Propiedades</b>, <b>Alquileres vigentes</b> y <b>Desocupadas</b> (Portafolio propio) muestran la lista de esas propiedades con su estado, moneda e inquilino o fecha del último contrato; tocá una para abrir su contrato o su ficha del pipeline. <b>Vigentes</b>, <b>En aviso</b> y <b>Cancelados</b> filtran las tarjetas de contratos; <b>Contratos</b> o <b>✕ Ver todos</b> quitan el filtro. Volvé a tocar el mismo recuadro para quitarlo.</li>
       <li><b>Recibí el apartamento:</b> en un contrato «En aviso» tocás <b>✓ Recibí el apartamento</b> (antes o después de la fecha) → el contrato pasa a <b>Cancelado</b> y la propiedad <b>vuelve sola al Pipeline</b> para volver a gestionarla, heredando corredor, colocación y precio. El historial se conserva. Si el dueño no te da la correduría de nuevo, la <b>borrás del Pipeline</b>.</li>
       <li><b>Botones de cada tarjeta:</b> ⎙ Ficha resumen · 📄 Gestión · 🏆 Desempeño (los de reporte aparecen según haya citas o cierre) · menú <b>⋯</b> con ⌂ Historial y 🧾 Recibo de pago.</li>
-      <li><b>Ficha PDF:</b> contrato, cuota, cédulas, IBAN, aumento por IPC, fotos de inspección (6 por página) y checklist. Solo para tu portafolio (no en "De colega").</li>
+      <li><b>Aumentos en colones: vos decidís.</b> La app calcula el aumento anual con el IPC, pero <b>no lo aplica sola</b>. En la tarjeta del contrato salen los aumentos del último año y de los próximos 60 días con dos botones: <b>Aplica</b> (el propietario cobra el aumento: la cuota nueva se usa desde esa fecha en Cobros del mes, la ficha y los reportes) y <b>No aplica</b> (la cuota sigue igual). Tocá otra vez el botón marcado para dejarlo sin decidir. Mientras no elijás, la cuota no cambia, y Revisar portafolio te lo recuerda 45 días antes con los mismos botones.</li>
+      <li><b>Ficha PDF:</b> contrato, cuota, cédulas, IBAN, aumentos por IPC aplicados, fotos de inspección (6 por página) y checklist. Solo para tu portafolio (no en "De colega").</li>
       <li><b>Vencimientos:</b> semáforo según la ventana legal de aviso de 3 meses + botón para agregar a tu Calendario de Apple.</li>
       <li><b>📅 Enviar vencimientos y aumentos</b> (arriba en Alquileres): manda de una vez al Calendario las fechas de tus contratos <b>vigentes</b>, con el atajo «MH → Calendario». Por cada <b>vencimiento</b>: 3 meses antes, 1 mes antes y el día. Por cada <b>aumento anual de cuota</b> de los próximos 12 meses (contratos en colones que administrás): 60 días antes, 30 días antes y el día. Antes de enviar ves la lista y elegís <b>Enviar</b>, <b>Ya lo tengo</b> o <b>Ahora no</b>. Si son muchos van por partes: después de cada una confirmás que quedaron, y así no se repiten. Cuando haya fechas nuevas, o eventos por borrar porque un contrato cambió o terminó, aparece en Pendientes. La app no borra eventos del Calendario: te dice cuáles borrar.</li>
-      <li><b>Cobros del mes</b> (arriba de todo en Alquileres): la lista de tus inquilinos con contrato vigente o en aviso, ordenada por día de pago. <b>WhatsApp</b> abre el chat del inquilino con el recordatorio ya escrito: mes, monto (con los aumentos por IPC que ya corresponden), día de pago, cuenta IBAN y los servicios de electricidad y agua con su NISE y NIS. Vos lo revisás y lo enviás. Si ya pasó la fecha, el mensaje cambia solo. <b>✓ Ya pagó</b> lo marca (volvé a tocarlo para quitar la marca), <b>Copiar</b> copia el texto y <b>Sacar</b> (de la lista) es para los que pagan sin que les recordés. Con las flechas ves meses anteriores o preparás el siguiente. El teléfono sale del contrato; si falta, WhatsApp te deja elegir el contacto. Es solo un control: no registra ingresos ni cambia tus cifras. No aparecen los contratos de colegas ni los que marcaste que no administrás.</li>
+      <li><b>Cobros del mes</b> (arriba de todo en Alquileres): la lista de tus inquilinos con contrato vigente o en aviso, ordenada por día de pago. <b>WhatsApp</b> abre el chat del inquilino con el recordatorio ya escrito: mes, monto (con los aumentos por IPC que el propietario decidió aplicar), día de pago, cuenta IBAN y los servicios de electricidad y agua con su NISE y NIS. Vos lo revisás y lo enviás. Si ya pasó la fecha, el mensaje cambia solo. <b>✓ Ya pagó</b> lo marca (volvé a tocarlo para quitar la marca), <b>Copiar</b> copia el texto y <b>Sacar</b> (de la lista) es para los que pagan sin que les recordés. Con las flechas ves meses anteriores o preparás el siguiente. El teléfono sale del contrato; si falta, WhatsApp te deja elegir el contacto. Es solo un control: no registra ingresos ni cambia tus cifras. No aparecen los contratos de colegas ni los que marcaste que no administrás.</li>
       <li>Buscá por propiedad, propietario o inquilino; filtrá por mes/año. El portafolio muestra vigentes, desocupadas y reparto colones/dólares.</li>
     </ul>
 
@@ -8759,7 +8773,7 @@ function buildRentReport(o){
   if(ups.length){
     html+=SEC('Próximos aumentos por IPC','aniversarios en los próximos 12 meses · contratos en colones');
     html+='<table class="rep-tbl"><thead><tr><th>Propiedad</th><th>Aniversario</th><th class="r">Cuota actual</th><th class="r">IPC</th><th class="r">Cuota nueva</th></tr></thead><tbody>'
-      +ups.map(u=>'<tr><td>'+(u.m.propiedad||'—')+'</td><td>'+fmtFecha(u.f.date)+'</td><td class="r">'+fmtCRC(u.f.from)+'</td><td class="r">'+(u.f.pct!=null?(+u.f.pct).toFixed(2)+'%':'<span class="bz-chip y">falta índice</span>')+'</td><td class="r"><b>'+(u.f.pct!=null?fmtCRC(u.f.to):'—')+'</b></td></tr>').join('')
+      +ups.map(u=>'<tr><td>'+(u.m.propiedad||'—')+'</td><td>'+fmtFecha(u.f.date)+'</td><td class="r">'+fmtCRC(u.f.from)+'</td><td class="r">'+(u.f.pct!=null?(+u.f.pct).toFixed(2)+'%':'<span class="bz-chip y">falta índice</span>')+'</td><td class="r"><b>'+(u.f.pct!=null?fmtCRC(u.f.nuevo):'—')+'</b>'+(u.f.dec==='si'?'':u.f.dec==='no'?' <span class="bz-chip y">no se aplica</span>':' <span class="bz-chip y">sin decidir</span>')+'</td></tr>').join('')
       +'</tbody></table>';
   }
   if(o.can&&can.length){ html+=SEC('Cancelados','histórico'); html+=tbl(can.map(row).join(''),'Cancelado'); }
@@ -10208,7 +10222,7 @@ function calDia(f,men,dias){ const y=f.split('-').map(Number); if(dias) return n
 function calArma(L,prop,nota){ const now=new Date(); return L.filter(x=>x[0]>now).map(x=>calEv(x[1]+prop,x[0],30,prop,nota)); }
 function calVencEvs(prop,f){ return calArma([[calDia(f,3),'Faltan 3 meses: vence contrato · '],[calDia(f,1),'Falta 1 mes: vence contrato · '],[calDia(f,0),'Vence contrato de alquiler · ']],prop,'Vence el '+fmtFecha(f)+'. Creado desde MH Gestión'); }
 function calAumEvs(m,x){ const a=m.alquiler, prop=m.propiedad||'Alquiler';
-  const nota='Aumento anual el '+fmtFecha(x.date)+'. Cuota antes del aumento: '+fmtCuotaVal(a,x.from)+'. '+(x.pct!=null?'Estimado con el último IPC cargado ('+String(x.pct).replace('.',',')+' %): '+fmtCuotaVal(a,x.to)+'. Confirmalo ese mes en MH Gestión.':'El monto nuevo lo calcula MH Gestión cuando esté el IPC de ese mes.')+' Creado desde MH Gestión';
+  const nota='Aumento anual el '+fmtFecha(x.date)+'. Cuota antes del aumento: '+fmtCuotaVal(a,x.from)+'. '+(x.pct!=null?'Con el último IPC cargado ('+String(x.pct).replace('.',',')+' %) sería '+fmtCuotaVal(a,x.nuevo)+'. Preguntale al propietario si lo aplica y marcalo en MH Gestión (Alquileres).':'El monto nuevo lo calcula MH Gestión cuando esté el IPC de ese mes.')+' Creado desde MH Gestión';
   return calArma([[calDia(x.date,0,60),'Faltan 60 días: aumento de cuota · '],[calDia(x.date,0,30),'Faltan 30 días: aumento de cuota · '],[calDia(x.date,0),'Hoy aumenta la cuota · ']],prop,nota); }
 function calMarcado(m,t,f){ return !!(m.cal&&m.cal[t]&&m.cal[t][f]); }
 function calItems(){ // lo que falta enviar, por fecha
@@ -10306,7 +10320,7 @@ function cobMsg(m,mk){ const a=m.alquiler||{}, v=cobVence(a,mk), q=cobCuota(m,mk
   const L=[`Hola${n?' '+n:''}, espero que esté muy bien.`];
   L.push(v&&v<hoy?`Le escribo por el pago del alquiler de *${m.propiedad||'la propiedad'}* de ${mes}${monto}. La fecha de pago era el ${dia}. Si ya lo realizó, le agradezco enviarme el comprobante.`
     :`Le recuerdo el pago del alquiler de *${m.propiedad||'la propiedad'}* de ${mes}${monto}${v?(v===hoy?', con fecha de pago hoy':', con fecha de pago el '+dia):''}.`);
-  if(q.aum&&q.aum.pct!=null&&q.aum.date.slice(0,7)===mk) L.push('El monto ya incluye el aumento anual del contrato.');
+  if(q.aum&&q.aum.pct!=null&&q.aum.dec==='si'&&q.aum.date.slice(0,7)===mk) L.push('El monto ya incluye el aumento anual del contrato.');
   if(a.iban) L.push('Cuenta IBAN: '+distIbanShow(a.iban)+(tit[0]?nl+'A nombre de: '+tit[0]+(tit[1]?', cédula '+tit[1]:''):''));
   L.push(`También le pido revisar que los servicios estén al día: ${nis}.`);
   if(!(v&&v<hoy)) L.push('Cuando haga el pago, por favor me envía el comprobante por este medio.');
@@ -10322,7 +10336,7 @@ function cobVer(k){ COB[k]=!COB[k]; cobPinta(); }
 function cobRow(x){ const m=x.m, a=x.a, c=x.c, id=m.id, pag=!!c.pag;
   const chip=pag?'<span class="hchip g">Pagó</span>':x.d==null?'<span class="hchip y">Sin día</span>':x.d<0?`<span class="hchip r">Atrasado ${-x.d} d</span>`:x.d===0?'<span class="hchip y">Hoy</span>':x.d<=5?`<span class="hchip y">En ${x.d} d</span>`:'';
   const sub=[a.tenName||'Sin inquilino anotado',x.v?'día '+(+x.v.slice(8)):'',x.q.v?fmtCuotaVal(a,x.q.v):'sin cuota'].filter(Boolean).map(ptE).join(' · ');
-  const nota=[pag?'Marcado el '+fmtFecha(c.pag):c.msg?'Mensaje abierto el '+fmtFecha(c.msg):'',!pag&&x.q.aum?(x.q.aum.pct==null?'⚠ Hay un aumento anual sin IPC cargado: revisá el monto':x.q.aum.date.slice(0,7)===cobMk()?'Incluye el aumento anual con el último IPC cargado ('+String(x.q.aum.pct).replace('.',',')+' %): revisá el monto':''):'',!pag&&!waNum(a.tenTel)?'Sin teléfono: en WhatsApp elegís el contacto':''].filter(Boolean).join(' · ');
+  const nota=[pag?'Marcado el '+fmtFecha(c.pag):c.msg?'Mensaje abierto el '+fmtFecha(c.msg):'',!pag&&x.q.aum?(x.q.aum.pct==null?'⚠ Hay un aumento anual sin IPC cargado: revisá el monto':x.q.aum.date.slice(0,7)===cobMk()?(x.q.aum.dec==='si'?'Incluye el aumento anual (IPC '+String(x.q.aum.pct).replace('.',',')+' %)':x.q.aum.dec==='no'?'El propietario no aplica el aumento: cuota sin cambio':'⚠ Aumento anual sin decidir: la cuota sigue igual hasta que marqués si el propietario lo aplica'):''):'',!pag&&!waNum(a.tenTel)?'Sin teléfono: en WhatsApp elegís el contacto':''].filter(Boolean).join(' · ');
   return `<div class="cobrow${pag?' pag':''}"><div class="cobtop"><div class="cobinf" onclick="openForm(${id})"><b>${ptE(m.propiedad||'(Sin propiedad)')}</b><small>${sub}</small>${nota?`<small class="cobnota">${nota}</small>`:''}</div>${chip}</div>
     <div class="pacts">${pag?'':`<button class="pgo" onclick="cobWa(${id})">WhatsApp</button>`}<button onclick="cobPago(${id})">${pag?'Quitar marca':'✓ Ya pagó'}</button>${pag?'':`<button onclick="cobCopia(${id})">Copiar</button><button onclick="cobOff(${id},true)">Sacar</button>`}</div></div>`; }
 function cobHTML(){ const mk=cobMk(), T=cobLista(mk), L=T.filter(x=>!x.off), F=T.filter(x=>x.off), n=L.filter(x=>x.c.pag).length, fin=mk>thisMonth(), lim=COB.open?999:4;
@@ -10835,7 +10849,7 @@ function vjItems(){ const c=vjC(), a=c.s, b=c.r, o=[], fin=vjMas(b,30), add=(g,k
   DATA.forEach(m=>{ const x=m.alquiler; if(!(m.tipo==='ingreso'&&x&&(x.estado==='vigente'||x.estado==='aviso')&&vencVisible(m))) return; const p=m.propiedad||'Alquiler';
     if(x.estado==='aviso'&&x.salida&&x.salida>=a&&x.salida<=b) add('entrega','e:'+m.id+':'+x.salida,x.salida,p,'Entrega del apartamento'+(x.tenName?' · '+x.tenName:''),'',m.id);
     if(x.estado==='vigente'&&x.vencimiento&&x.vencimiento>=a&&x.vencimiento<=fin) add('vence','v:'+m.id+':'+x.vencimiento,x.vencimiento,p,'Vence el contrato'+(x.vencimiento>b?', después del regreso':'')+(x.tenName?' · '+x.tenName:''),'',m.id);
-    if(propAdmin(m.propiedad)) (rentIncrease(m).futuros||[]).filter(i=>i.date>=a&&i.date<=b).forEach(i=>add('aumento','a:'+m.id+':'+i.date,i.date,p,'Aumento anual: '+(i.pct==null?'falta cargar el IPC':fmtCuotaVal(x,i.from)+' → '+fmtCuotaVal(x,i.to)),'',m.id)); });
+    if(propAdmin(m.propiedad)) (rentIncrease(m).futuros||[]).filter(i=>i.date>=a&&i.date<=b).forEach(i=>add('aumento','a:'+m.id+':'+i.date,i.date,p,'Aumento anual: '+(i.pct==null?'falta cargar el IPC':fmtCuotaVal(x,i.from)+' → '+fmtCuotaVal(x,i.nuevo)+(i.dec==='si'?' (se aplica)':i.dec==='no'?' (no se aplica)':' (sin decidir si se aplica)')),'',m.id)); });
   vjMeses(a,b).forEach(mk=>cobLista(mk).filter(x=>!x.off&&!x.c.pag&&(x.v?x.v>=a&&x.v<=b:mk>a.slice(0,7))).forEach(x=>add('cobro','c:'+x.m.id+':'+mk,x.v||mk+'-01',x.m.propiedad||'Alquiler',(x.a.tenName||'Inquilino')+(x.q.v?' · '+fmtCuotaVal(x.a,x.q.v):'')+(x.v?'':' · sin día de pago'),`<button class="pgo" onclick="vjCobro(${x.m.id},'${mk}')">WhatsApp</button><button onclick="clipCopy(cobMsg(DATA.find(z=>z.id===${x.m.id}),'${mk}'));toast('✓ Mensaje copiado')">Copiar</button>`,x.m.id)));
   CITAS.filter(x=>CITA_VIVAS.indexOf(x.estado)>=0&&x.fecha>=a&&x.fecha<=b).forEach(x=>add('cita','t:'+x.id+':'+x.fecha,x.fecha,x.propiedad||'Cita','Cita con '+(x.cliente||'cliente')+(x.hora?' · '+x.hora:''),`<button onclick="openCita(${x.id})">Abrir</button>`,null));
   DATA.filter(m=>m.tipo==='ingreso'&&m.cobro==='pend').forEach(m=>add('comis','m:'+m.id,m.fecha,m.propiedad||m.categoria,'Comisión por cobrar: '+fmtMon(+m.monto+(m.factura==='si'?+m.iva||0:0),m.moneda),'',m.id));

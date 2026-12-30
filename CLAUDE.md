@@ -156,3 +156,7 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - `sicVentas` une varios cobros de la misma venta; `sicVenta` arma las transacciones con `dd.pagos`, `dd.finMonto`, `dd.fEsc`; `sicTx(mes)` agrupa; `sicMes`/`sicEstado` dan el estado. `sicFicha` = campos en el orden del formulario.
 - `dd.sicRep` = a quién se representó (`ambos|cli|con|no`). `SET.sic.insc` = mes de inscripción: no ocultar períodos vencidos. Falta un dato → «Pendiente de validar», nunca «Omisión».
 - `SET.sic.crit` y `exFin` son interpretación de la norma y la pantalla debe decirlo.
+
+## Aumentos en colones: los decide Mario (desde 2026.12.30-c)
+- `rentIncrease` ya no aplica solo: cada aniversario lleva `nuevo` (cuota con IPC), `dec` y `to` (= `nuevo` solo si `m.aum[fecha]==='si'`; si no, igual a `from`). `current` y `cobCuota` usan solo los aplicados. Usar `nuevo` para mostrar la propuesta y `to` para la cuota que rige.
+- Decisión en el contrato: `m.aum={'AAAA-MM-DD':'si'|'no'}` (`aumDec`; `saveMov` lo conserva). Botones en la tarjeta del contrato (`aumHTML`, último año y próximos 60 días) y en Revisar portafolio (`aumchk`, 45 días antes y los pasados sin decidir).
