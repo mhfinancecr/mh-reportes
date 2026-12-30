@@ -1233,7 +1233,7 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
   header .brand .logo{height:auto!important;margin:0!important;display:flex;align-items:center}
   header .brand .btxt{display:flex;flex-direction:column;line-height:1.05}
   header .brand .mh{font-family:'Newsreader',Georgia,serif!important;font-size:20px;font-weight:600;color:#fff;letter-spacing:0;white-space:nowrap}
-  header .brand .mh b{font-family:'Newsreader',Georgia,serif!important;color:#E6C77F;font-weight:600}
+  header .brand .mh b{font-family:'Newsreader',Georgia,serif!important;color:#FFFFFF;font-weight:600}
   header .brand .sub{font-size:13px!important;font-weight:400!important;color:rgba(255,255,255,.72)!important;margin-top:3px!important;padding:0!important;border:none!important;letter-spacing:.01em!important;white-space:nowrap}
   @media (max-width:380px){ header .brand .mh{font-size:18px} header .brand .sub{font-size:12px!important} header .addbtn{padding:7px 12px!important} }
   header .addbtn .pl{color:#A8803A}
@@ -2247,7 +2247,7 @@ function persist(){
   return true;
 }
 const LOGO_PATH=`M3385 6325C3245 6805 2765 7245 2185 7245C2355 6885 2425 6465 2425 6025V5525C2425 5285 2355 5145 2245 5005L2345 4865H2835V6505C3065 6325 3215 5825 3235 5205L3315 3485H3455L3535 5205C3555 5825 3705 6325 3935 6505V4865H4425L4525 5005C4415 5145 4345 5285 4345 5525V6025C4345 6465 4415 6885 4585 7245C4005 7245 3525 6805 3385 6325ZM2425 4085H2835V3085C2835 2725 2875 2525 2965 2325L1885 1485L1705 1665C2205 2225 2425 2685 2425 3325V4085ZM4345 4085H3935V3085C3935 2725 3895 2525 3805 2325L4885 1485L5065 1665C4565 2225 4345 2685 4345 3325V4085ZM225 25V945H908V788H417V25H225ZM402 369V526H852V369H402ZM1128 25V945H1320V25H1128ZM1571 25V945H1730L2289 259H2212V945H2402V25H2244L1684 711H1761V25H1571ZM2536 25 2948 945H3138L3551 25H3350L3004 845H3080L2734 25H2536ZM2735 230 2786 378H3271L3323 230H2735ZM3685 25V945H3844L4403 259H4326V945H4516V25H4358L3798 711H3875V25H3685ZM5256 11Q5149 11 5059 46Q4968 80 4901 144Q4835 208 4798 295Q4760 381 4760 485Q4760 589 4798 675Q4835 762 4902 826Q4969 890 5060 924Q5150 959 5257 959Q5373 959 5468 919Q5563 879 5628 801L5504 686Q5456 740 5396 767Q5336 794 5266 794Q5198 794 5141 772Q5084 749 5042 708Q5000 667 4977 610Q4954 553 4954 485Q4954 417 4977 360Q5000 303 5042 262Q5084 221 5141 198Q5198 176 5266 176Q5336 176 5396 203Q5456 230 5504 285L5628 170Q5563 92 5468 52Q5373 11 5256 11ZM5844 25V945H6527V788H6035V182H6545V25H5844ZM6020 416V568H6471V416H6020Z M2075 6225 1085 5745 1165 5625H1365V2905L1005 2445L1265 2085L1955 2495C1895 2625 1865 2745 1865 2905V4265H3065V4685H1865V5685C1865 5905 1925 6065 2075 6225ZM4695 6225 5685 5745 5605 5625H5405V2905L5765 2445L5505 2085L4815 2495C4875 2625 4905 2745 4905 2905V4265H3705V4685H4905V5685C4905 5905 4845 6065 4695 6225Z`;
-function logoSVG(fill,h){var w=Math.round(h*677/727);return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 677 727" aria-label="MH Finance" style="display:block"><g transform="translate(0,727) scale(0.1,-0.1)" fill="'+fill+'"><path d="'+LOGO_PATH+'"/></g></svg>';}
+function logoSVG(fill,h){var w=Math.round(h*677/727),i=LOGO_PATH.indexOf(' M2075 6225'),g=fill==='color'&&i>0?'<path fill="#21234C" d="'+LOGO_PATH.slice(0,i)+'"/><path fill="#6E1C1E" d="'+LOGO_PATH.slice(i+1)+'"/>':'<path fill="'+(fill==='color'?'#21234C':fill)+'" d="'+LOGO_PATH+'"/>';return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 677 727" aria-label="MH Finance" style="display:block"><g transform="translate(0,727) scale(0.1,-0.1)">'+g+'</g></svg>';} /* 'color' = M y FINANCE #21234C, H #6E1C1E (colores aprobados) */
 
 
 /* ---------- Categorías ---------- */
@@ -5914,7 +5914,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.30-d';
+const APP_VER='2026.12.30-e';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -6901,7 +6901,7 @@ function renderManual(){
       <li><b>Pendientes:</b> una bandeja que junta lo que hay que resolver y que vive en otras pantallas: respaldo atrasado, entregas de apartamento de esta semana, comisiones por cobrar, citas que ya pasaron sin anotar el resultado (el botón <b>Registrar visita</b> abre directo esa cita; también las de hoy cuya hora ya pasó), una línea <b>«Seguimiento: N para hoy»</b> que te lleva a la lista, avisos de «Revisar portafolio», repartos sin registrar en tus saldos (si ya usás Saldos) y expedientes de cumplimiento incompletos. También, cuando corresponde: visitas de la página web <b>por confirmar</b>, <b>fichas sin consultas</b> (30 días), fechas de contratos sin enviar al Calendario y los avisos de MH Portadas: <b>«Falta retirar de la página»</b>, <b>«Cerrada aquí, pero sigue publicada»</b> y <b>«Volvió al pipeline, pero no está publicada»</b> (6.1). Se ordena en <b>Urgente</b>, <b>Esta semana</b> y <b>Cuando puedas</b>; cada uno trae su botón para resolverlo, <b>Posponer</b> (una semana) u <b>Ocultar</b>. La pestaña Hoy muestra un globito con los urgentes y los de esta semana. Si no queda nada, dice «Todo al día».</li>
       <li><b>Ficha sin consultas</b> (dentro de Pendientes): avisa cuando una propiedad lleva <b>30 días publicada en tu página web sin solicitudes ni citas</b>. Si ya tuvo alguna, los 30 días cuentan desde la última. La fecha de publicación la lee la app una vez al día de www.mhfinancecr.com; volver a publicar la ficha no reinicia la cuenta. Solo cuenta lo que esté anotado en Citas (incluidas las que pegás desde la web), así que registrá las consultas que terminan en cita. Aplica a las propiedades del pipeline vinculadas con MH Portadas.</li>
       <li><b>Seguimiento</b> (debajo de Pendientes): <b>una sola lista</b> con todo lo que hay que perseguir, y cada cliente o negocio sale una sola vez. Arriba, los <b>avisos de visitas</b> que tocan hoy (días 2, 7 y 30, ver 7.4), con el mensaje listo para WhatsApp. Después, las citas <b>en espera de respuesta</b> que no tienen avisos. Al final, los <b>negocios quietos</b>: los negocios activos del pipeline con <b>5 días o más sin movimiento</b>, del más frío al más reciente. Cuenta como movimiento: guardar la ficha del negocio, guardar una de sus citas, una visita hecha, un cambio de precio o tocar <b>✓ Ya le di seguimiento</b>. Si tiene una cita futura no aparece. Cada uno trae un <b>mensaje sugerido</b> para el contacto: el cliente de la cita más reciente que sigue viva; si no hay cliente, el colega del negocio o el propietario. Lo podés ver, <b>copiar</b> o abrir directo en <b>WhatsApp</b>. Copiar o abrir WhatsApp no lo quita de la lista: tocá «Ya le di seguimiento» cuando lo hayás enviado. No incluye los negocios vencidos (más de 3 meses) ni los que ya están cerrados en MH Portadas.</li>
-      <li><b>Avisos arriba de Hoy:</b> si la llave de GitHub vence en 30 días o menos o ya no sirve, o si el respaldo en la nube falló o lleva más de 3 días sin hacerse, aparece un aviso amarillo (⚠️) o rojo (⛔) arriba de todo, con qué hacer (12.1).</li>
+      <li><b>Avisos arriba de Hoy:</b> si la llave de GitHub vence en 30 días o menos o ya no sirve, o si el respaldo en la nube falló o lleva más de 3 días sin hacerse, aparece un aviso amarillo (⚠️) o rojo (⛔) arriba de todo, con qué hacer (12.1). Para que el aviso de la llave funcione, la app tiene que saber cuándo vence: se anota al pegar la llave (campo «Vence el») y, si en un aparato falta, Hoy te la pide con un recuadro para escoger la fecha. Se guarda en cada aparato: si reinstalás la app, se vuelve a pedir.</li>
       <li><b>Cambios de otro aparato:</b> al abrir la app, si otro aparato (por ejemplo la Mac) tiene cambios más nuevos, te ofrece traerlos (12.1).</li>
       <li><b>Tus 3 prioridades:</b> las tres acciones más urgentes, armadas solas.</li>
       <li><b>Scorecard balanceado</b> (al final): <b>Financiero</b> (% de meta YTD), <b>Cliente</b> (efectividad de citas), <b>Operación</b> (días promedio hasta cerrar) y <b>Crecimiento</b> (alcance en redes vs. promedio de los 2 meses previos), cada uno con su semáforo.</li>
@@ -8623,7 +8623,7 @@ const BIZ_CSS = REP_CSS + `
 const BIZ_FONTS='<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">';
 const BZ={ing:'#15805A',gas:'#B85138',net:'#1C3D60',gold:'#9A6B1E',orange:'#B5651D',muted:'#888'};
 function bizHead(eyebrow,title,sub){
-  return '<div class="bz-head">'+logoSVG('#1C3D60',46)+'<div class="bz-ht"><div class="bz-eyebrow">'+eyebrow+'</div><div class="bz-title">'+title+'</div>'+(sub?'<div class="bz-sub">'+sub+'</div>':'')+'</div><div class="bz-meta"><b>MH Finance Costa Rica</b><br>Generado '+new Date().toLocaleDateString('es-CR')+'</div></div>';
+  return '<div class="bz-head">'+logoSVG('color',46)+'<div class="bz-ht"><div class="bz-eyebrow">'+eyebrow+'</div><div class="bz-title">'+title+'</div>'+(sub?'<div class="bz-sub">'+sub+'</div>':'')+'</div><div class="bz-meta"><b>MH Finance Costa Rica</b><br>Generado '+new Date().toLocaleDateString('es-CR')+'</div></div>';
 }
 function bizSecMaker(){ var n=0; return function(t,h){ n++; return '<div class="bz-sec"><span class="n">'+String(n).padStart(2,'0')+'</span><span class="t">'+t+'</span>'+(h?'<span class="h">'+h+'</span>':'')+'</div>'; }; }
 function bizKpi(l,v,color,s){ return '<div class="bz-kpi" style="border-top-color:'+(color||'#1C3D60')+'"><div class="l">'+l+'</div><div class="v" style="color:'+(color||'#1a1a1a')+'">'+v+'</div>'+(s?'<div class="s">'+s+'</div>':'')+'</div>'; }
@@ -9945,7 +9945,7 @@ function ccVenceTxt(kind,label){
 }
 function ccAlerts(){
   const out=[], tok=!!(MHB.cfg().token), key=!!(SET.pt&&SET.pt.key);
-  if(tok){ const a=ccVenceTxt('respaldos','respaldos'); if(a) out.push(a); }
+  if(tok){ const a=ccVenceTxt('respaldos','respaldos'); if(a) out.push(a); else if(!tokVence().respaldos&&!tokBad('respaldos')) out.push({lvl:1,t:'¿Cuándo vence la llave «MH respaldos»? Anotá la fecha que muestra GitHub (en la lista de llaves, «Expires on») y te aviso 30 días antes.',h:'<input type="date" class="miniInput" style="width:auto;margin-top:8px;display:block" onchange="tokSetVence(\'respaldos\',this.value);try{render()}catch(e){}">'}); }
   if(tok&&key){ const s=gbState(); const age=s.last?(Date.now()-new Date(s.last).getTime())/86400000:null;
     if(s.err) out.push({lvl:2,t:'El respaldo en la nube falló: '+s.err+' Tocá Sincronizar, arriba.'});
     else if(age==null||age>3) out.push({lvl:1,t:age==null?'Todavía no hay respaldo en la nube desde este aparato. Tocá Sincronizar, arriba.':'El respaldo en la nube lleva '+Math.floor(age)+' días sin hacerse. Tocá Sincronizar, arriba.'}); }
@@ -9956,7 +9956,7 @@ const _ccRenderHoy=renderHoy;
 renderHoy=function(){
   _ccRenderHoy.apply(this,arguments);
   const v=document.getElementById('view'); if(!v) return; const al=ccAlerts(); if(!al.length) return;
-  const html='<div id="ccAlerts" style="margin:0 0 12px">'+al.map(a=>'<div style="display:flex;gap:10px;align-items:flex-start;padding:12px 14px;margin-bottom:8px;border-radius:14px;font-size:13.5px;line-height:1.45;background:'+(a.lvl>1?'rgba(196,59,47,.12)':'rgba(201,150,42,.15)')+';color:var(--text)"><span style="font-size:17px">'+(a.lvl>1?'⛔':'⚠️')+'</span><span>'+ptE(a.t)+'</span></div>').join('')+'</div>';
+  const html='<div id="ccAlerts" style="margin:0 0 12px">'+al.map(a=>'<div style="display:flex;gap:10px;align-items:flex-start;padding:12px 14px;margin-bottom:8px;border-radius:14px;font-size:13.5px;line-height:1.45;background:'+(a.lvl>1?'rgba(196,59,47,.12)':'rgba(201,150,42,.15)')+';color:var(--text)"><span style="font-size:17px">'+(a.lvl>1?'⛔':'⚠️')+'</span><span>'+ptE(a.t)+(a.h||'')+'</span></div>').join('')+'</div>';
   const first=v.querySelector('.subseg'); if(first) first.insertAdjacentHTML('afterend',html); else v.insertAdjacentHTML('afterbegin',html);
 };
 /* ===================== Solicitudes de la página web =====================
@@ -10359,7 +10359,7 @@ const _repJs={};
 function repScript(src,ok){ if(ok()) return Promise.resolve(); return _repJs[src]||(_repJs[src]=new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=()=>ok()?res():rej(new Error('carga')); s.onerror=()=>{ s.remove(); rej(new Error('carga')); }; document.head.appendChild(s); }).catch(e=>{ delete _repJs[src]; throw e; })); }
 function repTxt(t){ return String(t||'').normalize('NFC').replace(/[\u00a0\u2009\u202f]/g,' ').replace(/[\u2212\u2011]/g,'-').replace(/→/g,'-').replace(/Ł/g,'L').replace(/ł/g,'l').replace(/[^\n\x20-\x7e\u00a1-\u00ff₡–—‘’“”•…]/g,c=>{ const b=c.normalize('NFD')[0]; return /[A-Za-z]/.test(b)?b:''; }).replace(/[ \t]+/g,' '); }
 function repLogo(){ return new Promise(res=>{ const im=new Image(); im.onload=()=>{ try{ const c=document.createElement('canvas'); c.width=542; c.height=582; c.getContext('2d').drawImage(im,0,0,542,582); res(c.toDataURL('image/png')); }catch(e){ res(null); } }; im.onerror=()=>res(null);
-  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(logoSVG('#1C3D60',582).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ')); }); }
+  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(logoSVG('color',582).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ')); }); }
 async function repPDF(html,titulo){
   await repScript('jspdf.umd.min.js',()=>!!(window.jspdf&&window.jspdf.jsPDF)); await repScript('pdf-letras.js',()=>!!window.MHPDF_LETRAS);
   const logo=await repLogo(), D=new window.jspdf.jsPDF({unit:'mm',format:'letter',compress:true}), F=window.MHPDF_LETRAS;
@@ -10976,12 +10976,12 @@ function syEligio(i){ const p=window.__syP, x=p&&p[i]; if(!x||_syBusy) return;
   syPinta(); }
 function syFaltaHoja(f){ const k=!!(SET.pt&&SET.pt.key), t=!!MHB.cfg().token, c=(id,n,l,ok)=>'<label class="syk"><b>'+n+'</b><small>'+l+'</small><input id="'+id+'" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="'+(ok?'Ya está guardada en este aparato':'Pegala aquí')+'"></label>';
   vaultSheet('<h3 style="margin:4px 0 8px">'+(f?'Conectar este aparato':'Cambiar las llaves')+'</h3><p class="dhint" style="margin:0 0 6px;text-align:left">'+(f?'Se hace una sola vez en cada aparato. Las dos están guardadas en tu app Contraseñas de Apple.':'Solo hace falta si una venció. Dejá vacía la que no vayás a cambiar.')+'</p>'
-    +c('syK1','1. Clave de sincronización','La frase secreta que inventaste. Es la misma de MH Portadas.',k)+c('syK2','2. Llave «MH respaldos»','La que creaste en GitHub. Empieza con github_pat_',t)
+    +c('syK1','1. Clave de sincronización','La frase secreta que inventaste. Es la misma de MH Portadas.',k)+c('syK2','2. Llave «MH respaldos»','La que creaste en GitHub. Empieza con github_pat_',t)+'<label class="syk"><b>Vence el</b><small>La fecha que muestra GitHub al crear la llave. Te aviso en Hoy 30 días antes.</small><input id="syKv" type="date" class="miniInput" style="width:auto" value="'+ptE(tokVence().respaldos||'')+'"></label>'
     +'<button class="dbtn" style="'+SY_BT+'" onclick="syConecta()">'+(f?'Conectar':'Guardar')+'</button><button class="ghostbtn" style="width:100%;margin-top:10px" onclick="vaultSheet()">Ahora no</button>'); }
 function syConecta(){ const a=document.getElementById('syK1').value.trim(), b=document.getElementById('syK2').value.trim();
   if(a&&/^(github_pat_|ghp_)/.test(a)){ toast('Esa es la llave de GitHub: va en el campo 2'); return; } if(a&&a.length<10){ toast('La clave tiene al menos 10 caracteres'); return; } if(b&&!/^(github_pat_|ghp_)/.test(b)){ toast('La llave 2 empieza con github_pat_'); return; }
   if(!a&&!(SET.pt&&SET.pt.key)){ toast('Falta la clave de sincronización'); return; } if(!b&&!MHB.cfg().token){ toast('Falta la llave «MH respaldos»'); return; }
-  if(a){ ptCfg().key=a; ptCfg().err=''; _syC={}; persist(); } if(b) MHB.save({token:b}); vaultSheet(); syRun(true).then(()=>{ try{ render(); }catch(e){} }); }
+  if(a){ ptCfg().key=a; ptCfg().err=''; _syC={}; persist(); } if(b) MHB.save({token:b}); try{ const kv=(document.getElementById('syKv')||{}).value||'', o=tokVence(); if(kv) o.respaldos=kv; else if(b) delete o.respaldos; localStorage.setItem('mh_tok_vence',JSON.stringify(o)); }catch(e){} vaultSheet(); syRun(true).then(()=>{ try{ render(); }catch(e){} }); }
 function syTexto(){ const f=syFalta();
   if(f) return ['off','Falta conectar este aparato']; if(_syBusy) return ['va','Sincronizando…']; if(_syErr) return ['mal',_syErr];
   if(_syEst==='elegir') return ['mal','Hay datos distintos en otro aparato: tocá Sincronizar para elegir']; if(_syEst==='espera') return ['pend','Otro aparato tiene cambios más nuevos'];

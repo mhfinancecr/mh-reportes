@@ -164,5 +164,7 @@ Bloque al final del script principal, antes de `go('resumen')`:
 ## Logo (desde 30 dic 2026, aprobado por Mario y su diseñador)
 - Trazos nuevos en `LOGO_PATH` y `MHP` (`M` = la M con FINANCE, `H`, `WHITE` = M + espacio + H), con `viewBox="0 0 677 727"` y `translate(0,727) scale(0.1,-0.1)`. No redibujarlos, no quitarle las patas a la M ni redondear las puntas de la H.
 - Colores exactos: M y FINANCE `#21234C`, H `#6E1C1E`; en blanco, todo `#FFFFFF`. Nada dorado en el logo ni en los íconos.
+- En MH Gestión todo pasa por `logoSVG(fill,h)`: `'#FFFFFF'` en fondos oscuros (encabezado, entrada, videos, tarjetas) y `'color'` en fondo blanco (reportes PDF con `repLogo`, `bizHead`), que separa M y H en `' M2075 6225'` para pintar cada una con su color. La palabra «Finance» del encabezado va en blanco (antes dorada).
+- Vencimiento de la llave «MH respaldos» (desde 2026.12.30-e): campo «Vence el» en la hoja de llaves (`syFaltaHoja`/`syConecta`; llave nueva sin fecha borra la vieja) y aviso en Hoy con la fecha para escoger si falta (`ccAlerts`, `a.h`). Sigue en localStorage `mh_tok_vence` de cada aparato: al reinstalar se vuelve a pedir.
 - El monograma va **siempre con FINANCE**. Única excepción: `favicon.svg` (pestaña del navegador).
 - Las fichas para corredores (`-c`) no llevan marca.
