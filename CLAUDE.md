@@ -125,6 +125,7 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - `applyBackup(o,modo)`: con `modo==='sy'` viene de sincronizar; sin modo (restaurar o deshacer a mano) esos datos pasan a ser lo último. `SY_PROPIO` no se pisa.
 - `ptSync` automático espera a `syReady`: primero se pone al día el aparato y después se lee MH Portadas. Formatos y llaves de Portadas, sin cambios.
 - Ajustes (desde 2026.12.26-b): «Mis aparatos» tiene solo dos botones, Sincronizar y Guardar una copia (`exportJSON`). Todo lo demás va cerrado en `#syAdv` («Solo para emergencias»). Decisión de Mario: no agregar más botones de guardar, respaldar o sincronizar.
+- Indicador (desde 2026.12.30-h): `persist` solo marca `_syP` («Hay cambios sin enviar») si `sySig()` es distinta de `SET.sy.s`; guardar fechas internas o lo leído de Portadas/la página no pone el punto anaranjado. El reloj de 15 s lo apaga apenas vuelven a coincidir. La lógica de qué se sube o se baja no cambió.
 - Las dos llaves se ponen en una sola hoja (`syFaltaHoja` → `syConecta`). Si la clave no abre ninguna copia de los otros aparatos, `syLee` da error y no se sube nada.
 
 ## Registrar visita y seguimiento (desde 2026.12.26-d)
