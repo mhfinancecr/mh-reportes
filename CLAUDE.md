@@ -206,3 +206,8 @@ MHESTUDIO{"v":1,"tit":"","op":"venta|alquiler","mon":"CRC|USD","tipo":"","zona":
 ## Pipeline vigente, Forecast, Colegas y Prospectos en PDF (desde 2026.12.31-e; aprobado por Mario)
 - `printPipeline`, `printForecast`, `printColegas(y)`, `printProspectos(y)`: antes de `printReport`. Solo leen (mismas cuentas que las pantallas) y no guardan nada. Tarjetas en Finanzas → Reportes; botón extra en Pipeline y en Forecast. `NV_ANO` = año escogido (solo en memoria); `nvAno` usa el anterior mientras el actual no tenga datos.
 - Uso interno: no van por `repPDF` ni al propietario. La cartera de alquileres (`buildRentReport`) es el portafolio de alquileres: no duplicarla.
+- Variaciones (desde 2026.12.31-h): `pctSpan` y `vv` (pantalla de Reportes) dicen «subió 12%» / «bajó 12%», sin flechas; el color marca si es bueno o malo (en gastos, subir es rojo). Pedido de Mario: no volver a la flecha.
+
+## Cierre de mes, Comisiones por cobrar y Ganados y perdidos (desde 2026.12.31-h; pedidos por Mario)
+- `printCierreMes(mk)`, `printPorCobrar()`, `printGanados(y)`: después de los cuatro anteriores, antes de `printReport`. Solo leen. `NW_MES` = mes escogido (solo en memoria); `nwMesDef` usa el mes anterior los primeros 7 días. `printGanados` usa `nvAno`/`NV_ANO` y cuenta solo cierres con `origenPipe`.
+- Uso interno. Mario no pidió el «Resumen para el contador»: no agregarlo sin que lo pida.

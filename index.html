@@ -5430,6 +5430,7 @@ function porCobrarSectionHTML(){
     ${aging}
     ${rows}
     <div class="brk pctotal"><span class="name">Total por cobrar (${pend.length})</span><span class="amt num">${fmtCRC(tot)}</span></div>
+    <button class="ghostbtn" style="width:100%;margin:12px 0 0;padding:12px" onclick="event.stopPropagation();printPorCobrar()">⎙ PDF de comisiones por cobrar</button>
   </div>`;
 }
 function pipeAgingHTML(){
@@ -5758,8 +5759,8 @@ function renderReportes(){
   const vv=(a,b,inv)=>{ if(b===0&&a===0)return '<b style="color:var(--muted2)">— 0%</b>';
     const p=b===0?100:Math.round((a-b)/Math.abs(b)*100);
     if(p===0)return '<b style="color:var(--muted2)">— 0%</b>';
-    const good=inv?p<0:p>0; const cls=good?'up':'down'; const ar=good?'▲':'▼';
-    return `<b class="${cls}">${ar} ${Math.abs(p)}%</b>`; };
+    const good=inv?p<0:p>0; const cls=good?'up':'down';
+    return `<b class="${cls}" style="white-space:normal;display:inline-block;line-height:1.2">${p>0?'subió':'bajó'} ${Math.abs(p)}%</b>`; };
   let top='';
   if(yoy){
     // Gráfico de evolución vs. año anterior (antes pantalla aparte "Gráficos")
@@ -5827,6 +5828,16 @@ function renderReportes(){
        <button onclick="printHistorico()">⎙ Generar PDF</button>
      </div>
      <div class="rcard">
+       <div class="rct">🗓️ Cierre de mes</div>
+       <div class="rcd">Una hoja con lo que entró, lo que quedó, la meta, los cierres, las visitas y lo que viene.</div>
+       <select aria-label="Mes del cierre" onchange="NW_MES=this.value" style="border:0;border-radius:12px;padding:11px 12px;font:inherit;font-weight:600;background:rgba(120,120,128,.14);color:inherit;width:100%;margin:0 0 8px">${Array.from({length:18},(_,i)=>nwMes(thisMonth(),-i)).map(k=>`<option value="${k}" ${nwMesDef()===k?'selected':''}>${fmtMesAno(k)}</option>`).join('')}</select><button onclick="printCierreMes()">⎙ Generar PDF</button>
+     </div>
+     <div class="rcard">
+       <div class="rct">⏳ Comisiones por cobrar</div>
+       <div class="rcd">Cierres pendientes de pago, cuántos días llevan y el total. No suman todavía en los ingresos.</div>
+       <button onclick="printPorCobrar()">⎙ Generar PDF</button>
+     </div>
+     <div class="rcard">
        <div class="rct">📋 Pipeline vigente</div>
        <div class="rcd">Negocios en proceso por etapa y por asesor, comisión probable, cuándo podrían cerrar y cuáles necesitan una decisión.</div>
        <button onclick="printPipeline()">⎙ Generar PDF</button>
@@ -5836,7 +5847,7 @@ function renderReportes(){
        <div class="rcd">Los tres escenarios contra la meta, lo cobrado mes a mes y cuánto queda después de gastos e impuestos.</div>
        <button onclick="printForecast()">⎙ Generar PDF</button>
      </div>
-     <div class="rentfilt" style="flex-wrap:wrap"><span>Año de los dos reportes que siguen</span><select onchange="NV_ANO=+this.value||null" style="width:auto;min-width:120px"><option value="">Automático</option>${nvAnos().map(a=>`<option value="${a}" ${NV_ANO===a?'selected':''}>${a}</option>`).join('')}</select></div>
+     <div class="rentfilt" style="flex-wrap:wrap"><span>Año de los tres reportes que siguen</span><select onchange="NV_ANO=+this.value||null" style="border:0;border-radius:12px;padding:11px 12px;font:inherit;font-weight:600;background:rgba(120,120,128,.14);color:inherit;width:auto;min-width:130px"><option value="">Automático</option>${nvAnos().map(a=>`<option value="${a}" ${NV_ANO===a?'selected':''}>${a}</option>`).join('')}</select></div>
      <div class="rcard">
        <div class="rct">🤝 Comisiones con colegas</div>
        <div class="rcd">Cierres compartidos y negocios en proceso con cada corredor.</div>
@@ -5846,6 +5857,11 @@ function renderReportes(){
        <div class="rct">👥 Prospectos y visitas</div>
        <div class="rcd">De dónde llegan los clientes, por qué no avanzan y qué canal termina en cierre.</div>
        <button onclick="printProspectos()">⎙ Generar PDF</button>
+     </div>
+     <div class="rcard">
+       <div class="rct">⚖️ Ganados y perdidos</div>
+       <div class="rcd">Cuántos negocios se ganan, qué parte del precio publicado se logra y qué dijeron los clientes en los perdidos.</div>
+       <button onclick="printGanados()">⎙ Generar PDF</button>
      </div>
      <div class="rcard">
        <div class="rct">⇣ Exportar CSV</div>
@@ -5948,7 +5964,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.31-g';
+const APP_VER='2026.12.31-h';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -7126,13 +7142,16 @@ function renderManual(){
     <ul class="mul">
       <li><b>Comparativo (uno solo, con dos modos):</b> <b>vs. año anterior</b> — automático según el período elegido arriba, con el gráfico de evolución (Saldo / Ingresos / Gastos, línea punteada = año anterior) que antes estaba en la pantalla «Gráficos» — o <b>Libre · A vs. B</b> (dos rangos cualquiera, ej. enero 2025 vs. enero 2026). Una sola casilla decide si el comparativo va en el PDF.</li>
       <li><b>Diseño de los reportes (desde el 31 de diciembre de 2026):</b> todos llevan la letra, los colores y la franja azul con diagonal roja de la página web, y el logo horizontal (con «Costa Rica» en los formales). Los de gestión y de cierre traen gráficos: del anuncio a la visita, visitas por mes, por qué no avanzaron y los cambios de precio. <b>Si un dato no está anotado, ese bloque no sale</b>: lo que más ayuda es registrar cada visita con su motivo. Para cuidar su privacidad, cada visitante sale con nombre e inicial, por ejemplo <b>«Laura M.»</b>. El recibo, la ficha de contrato y el expediente son más sobrios y mantienen todos sus datos.</li>
-      <li><b>📄 Reporte financiero del período</b> — portada con 4 tarjetas (ingresos, gastos, saldo con margen, transacciones; cada una con su variación vs. año anterior) y secciones numeradas: <b>Cumplimiento de meta</b> (barra, brecha y si se explica por volumen de cierres o por ticket promedio) · <b>Evolución mensual</b> (gráfico + tabla mes a mes; en modo «vs. año anterior» la tabla trae el saldo del año anterior y la variación de cada mes) · <b>Comparativo</b> · <b>Composición</b> (ingresos y gastos por categoría lado a lado, con el desglose de «Otros gastos») · <b>Cierres</b> (por colocación, facturación y corredor) · <b>Fiscal</b> (IVA declarado + Forecast) · <b>Anexo</b> con el detalle de cada movimiento en página aparte.</li>
+      <li><b>📄 Reporte financiero del período</b> — portada con 4 tarjetas (ingresos, gastos, saldo con margen, transacciones; cada una con su variación vs. año anterior, en palabras: «subió 12%» o «bajó 12%»; el color dice si es bueno (verde) o malo (rojo)) y secciones numeradas: <b>Cumplimiento de meta</b> (barra, brecha y si se explica por volumen de cierres o por ticket promedio) · <b>Evolución mensual</b> (gráfico + tabla mes a mes; en modo «vs. año anterior» la tabla trae el saldo del año anterior y la variación de cada mes) · <b>Comparativo</b> · <b>Composición</b> (ingresos y gastos por categoría lado a lado, con el desglose de «Otros gastos») · <b>Cierres</b> (por colocación, facturación y corredor) · <b>Fiscal</b> (IVA declarado + Forecast) · <b>Anexo</b> con el detalle de cada movimiento en página aparte.</li>
       <li><b>🏠 Cartera de alquileres</b> — une el antiguo reporte de alquileres y el histórico de IPC: tarjetas (vigentes, en aviso, vencen ≤90 días, comisiones), contratos agrupados por estado (vigentes ordenados por vencimiento con semáforo de días, en aviso con fecha de entrega, cancelados), <b>cuota actual ya ajustada por IPC</b>, propietario e inquilino, <b>próximos aumentos por IPC</b> de los siguientes 12 meses y, como anexo, el <b>histórico de índices del MIVAH</b>. Incluye toda la cartera (no depende de los filtros de la pestaña Alquileres). También se genera desde Alquileres.</li>
       <li><b>📚 Histórico por año</b> — meta vs. alcance con barra de cumplimiento, ingresos, gastos, saldo y crecimiento de cada año (el año en curso se compara contra el mismo corte del año anterior), Forecast del año en curso y la tabla de <b>estacionalidad</b> con tus meses fuertes y flojos.</li>
       <li><b>📋 Pipeline vigente</b> (también desde Negocio → Pipeline): negocios por etapa y por asesor, comisión si todo cierra y comisión probable según la etapa, plazos y los que necesitan una decisión (dos meses o más en proceso, o tres semanas sin visitas). Los vencidos salen aparte y no suman.</li>
       <li><b>📈 Forecast del año</b> (también desde Finanzas → Forecast): los tres escenarios contra tu meta, lo cobrado mes a mes y el paso de lo que entra a lo que queda. Usa las mismas cuentas de la pantalla de Forecast.</li>
-      <li><b>🤝 Comisiones con colegas</b> (cierres compartidos y negocios en proceso con cada corredor) y <b>👥 Prospectos y visitas</b> (de dónde llegan los clientes, por qué no avanzan y qué canal termina en cierre): escogé el año en el selector que está arriba de esos dos reportes. En «Automático» usa el año actual, o el anterior mientras el actual no tenga datos.</li>
-      <li><b>Los cuatro nuevos son de uso interno</b> (Pipeline vigente, Forecast del año, Comisiones con colegas y Prospectos y visitas): llevan montos y nombres de corredores, así que no se envían al propietario. Solo leen tus datos: no cambian nada.</li>
+      <li><b>🤝 Comisiones con colegas</b> (cierres compartidos y negocios en proceso con cada corredor) y <b>👥 Prospectos y visitas</b> (de dónde llegan los clientes, por qué no avanzan y qué canal termina en cierre): escogé el año en el selector que está arriba de esos dos reportes y de «Ganados y perdidos». En «Automático» usa el año actual, o el anterior mientras el actual no tenga datos.</li>
+      <li><b>Estos siete son de uso interno</b> (Pipeline vigente, Forecast del año, Comisiones con colegas, Prospectos y visitas, Cierre de mes, Comisiones por cobrar y Ganados y perdidos): llevan montos y nombres de corredores, así que no se envían al propietario. Solo leen tus datos: no cambian nada.</li>
+      <li><b>🗓️ Cierre de mes:</b> escogé el mes y sale una hoja con ingresos, lo pagado a colegas, gastos, lo que queda, el avance contra la meta, los cierres, las visitas, los negocios que entraron y se perdieron, y lo que viene el mes siguiente. Durante los primeros 7 días del mes ya viene escogido el anterior.</li>
+      <li><b>⏳ Comisiones por cobrar</b> (también en Finanzas → Resumen): cada cierre pendiente de pago con sus días de espera; los de más de 60 días salen en rojo.</li>
+      <li><b>⚖️ Ganados y perdidos:</b> negocios cerrados desde el pipeline contra los perdidos del año, el porcentaje del precio publicado que se logró (si anotaste los dos precios) y los motivos que dejaste en las visitas. Los cierres que ingresaste directo, sin pasar por el pipeline, no se cuentan.</li>
       <li><b>⇣ Exportar CSV</b> — todos los movimientos del histórico completo, listos para Excel/Numbers.</li>
     </ul>
     <div class="mtip">Los reportes de contratos ya no se repiten: el Reporte financiero se enfoca en ingresos y gastos, y todo lo de contratos vive en la Cartera de alquileres.</div>
@@ -8977,7 +8996,7 @@ function rentAlertsHTML(){
   return `<div class="alertbar"><div class="ah">⚠︎ Contratos de alquiler por vencer</div>${rows}</div>`;
 }
 function rangeLabel(d,h){ if(d===h)return fmtMesAno(d); const[dy,dm]=d.split('-'),[hy,hm]=h.split('-'); if(dy===hy)return MES[+dm-1]+'–'+MES[+hm-1]+' '+dy; return fmtMesAno(d)+' – '+fmtMesAno(h); }
-function pctSpan(a,b,inv){ if(b===0&&a===0)return '<span style="color:#888;font-weight:700">\u2014 0%</span>'; var p=b===0?(a>0?100:-100):Math.round((a-b)/Math.abs(b)*100); if(p===0)return '<span style="color:#888;font-weight:700">\u2014 0%</span>'; var good=inv?p<0:p>0; var c=good?'#15805A':'#B85138'; var ar=good?'\u25B2':'\u25BC'; return '<span style="color:'+c+';font-weight:700">'+ar+' '+Math.abs(p)+'%</span>'; }
+function pctSpan(a,b,inv){ if(b===0&&a===0)return '<span style="color:#888;font-weight:700">\u2014 0%</span>'; var p=b===0?(a>0?100:-100):Math.round((a-b)/Math.abs(b)*100); if(p===0)return '<span style="color:#888;font-weight:700">\u2014 0%</span>'; var good=inv?p<0:p>0; var c=good?'#15805A':'#B85138'; /* con palabras: en gastos la flecha decía «peor», no «bajó» */ return '<span style="color:'+c+';font-weight:700;white-space:nowrap">'+(p>0?'subió ':'bajó ')+Math.abs(p)+'%</span>'; }
 /* ===== Pipeline vigente, Forecast, Comisiones con colegas y Prospectos (desde 2026.12.31-e) =====
    Usan las mismas cuentas de la app (crc, fcCompute, corrBreak, CITA_EFECTUADAS). No guardan nada. */
 // Año del reporte: el escogido en Reportes; si no, el actual, o el anterior mientras el actual no tenga datos (enero).
@@ -9040,6 +9059,53 @@ function printProspectos(y){
   h+='<div class="bz-sec"><span class="t">Por propiedad</span></div><table class="rep-tbl"><thead><tr><th>Propiedad</th><th class="r">Prospectos</th><th class="r">Visitas</th><th class="r">Cierres</th></tr></thead><tbody>'+Object.values(Q).sort((a,b)=>b.t-a.t).slice(0,20).map(g=>'<tr><td><b>'+ptE(g.n)+'</b></td><td class="r">'+g.t+'</td><td class="r">'+g.v+'</td><td class="r">'+g.c+'</td></tr>').join('')+'</tbody></table>';
   bizPrint('Prospectos y visitas '+y,h+bizFoot());
 }
+/* ===== Cierre de mes, Comisiones por cobrar y Ganados y perdidos (desde 2026.12.31-h) =====
+   Mismas cuentas de la app. Solo leen: no guardan nada. */
+// Mes del «Cierre de mes»: el escogido en Reportes; si no, el actual, o el anterior durante los primeros 7 días.
+let NW_MES=null;
+function nwMesDef(){ return NW_MES||(new Date().getDate()<=7?nwMes(thisMonth(),-1):thisMonth()); }
+const nwF=f=>String(f||'').slice(0,10).split('-').reverse().join('/');
+const nwT=(H,R,tot)=>'<table class="rep-tbl"><thead><tr>'+H.map(h=>'<th'+(h[1]?' class="r"':'')+(h[2]?' style="width:'+h[2]+'"':'')+'>'+h[0]+'</th>').join('')+'</tr></thead><tbody>'+R.map(r=>'<tr>'+r.map((c,i)=>'<td'+(H[i][1]?' class="r"':'')+'>'+c+'</td>').join('')+'</tr>').join('')+'</tbody>'+(tot?'<tfoot><tr>'+tot.map((c,i)=>'<td'+(H[i][1]?' class="r"':'')+'><b>'+c+'</b></td>').join('')+'</tr></tfoot>':'')+'</table>';
+const nwSec=(t,h)=>'<div class="bz-sec"><span class="t">'+t+'</span>'+(h?'<span class="h">'+h+'</span>':'')+'</div>';
+const nwMes=(mk,n)=>{ let [y,m]=mk.split('-').map(Number); m+=n; while(m<1){m+=12;y--;} while(m>12){m-=12;y++;} return y+'-'+String(m).padStart(2,'0'); };
+const nwVs=(a,b,inv)=>b?pctSpan(a,b,!!inv)+' vs. mes ant.':'sin datos del mes ant.';
+function printCierreMes(mk){
+  mk=mk||nwMesDef(); const y=+mk.slice(0,4), mi=+mk.slice(5,7)-1, pv=nwMes(mk,-1), ya=(y-1)+mk.slice(4), nx=nwMes(mk,1);
+  const de=k=>{ const o={i:0,col:0,g:0,n:0,L:[]}; DATA.forEach(m=>{ if(m.virt||mkey(m.fecha)!==k) return; if(m.tipo==='ingreso'){ if(m.cobro==='pend') return; o.i+=crc(m); o.n++; o.L.push(m); } else if(/^Pago de comisiones/.test(m.categoria||'')) o.col+=crc(m); else o.g+=crc(m); }); o.s=o.i-o.col-o.g; return o; };
+  const A=de(mk), B=de(pv), C=de(ya), meta=(+metaForYear(y)||0)*(metaShare(y)[mi]||0), ing=DATA.filter(m=>m.tipo==='ingreso'&&m.cobro!=='pend'&&+m.fecha.slice(0,4)===y&&mkey(m.fecha)<=mk).reduce((a,m)=>a+crc(m),0), mA=+metaForYear(y)||0;
+  let h=bizHead('Cierre de mes',MES[mi].replace(/^Ene$/,'Enero').replace(/^Feb$/,'Febrero').replace(/^Mar$/,'Marzo').replace(/^Abr$/,'Abril').replace(/^May$/,'Mayo').replace(/^Jun$/,'Junio').replace(/^Jul$/,'Julio').replace(/^Ago$/,'Agosto').replace(/^Set$/,'Setiembre').replace(/^Oct$/,'Octubre').replace(/^Nov$/,'Noviembre').replace(/^Dic$/,'Diciembre')+' '+y,nvN(A.n,'cierre cobrado','cierres cobrados')+(meta?' · '+Math.round(A.i/meta*100)+'% de la meta del mes':''));
+  h+='<div class="bz-kpis">'+bizKpi('Ingresos',nvM(A.i),BZ.net,nwVs(A.i,B.i))+bizKpi('Pagado a colegas',nvM(A.col),BZ.net,A.i?Math.round(A.col/A.i*100)+'% de los ingresos':'')+bizKpi('Otros gastos',nvM(A.g),BZ.net,nwVs(A.g,B.g,true))+bizKpi('Queda',nvM(A.s),BZ.net,nwVs(A.s,B.s))+'</div>';
+  const F=[['Este mes',A.i,nvM(A.i)],[fmtMesAno(pv),B.i,nvM(B.i)],[fmtMesAno(ya),C.i,nvM(C.i)]]; if(meta) F.push(['Meta del mes',meta,nvM(meta),1]);
+  h+=mrDos(mrB({t:'barras',tit:'Ingresos del mes',f:F,crema:1}),mA?mrB({t:'lista',tit:'Cómo va el año',f:[['Cobrado a la fecha',nvM(ing)],['Meta del año',nvM(mA)],['Avance',Math.round(ing/mA*100)+'%',1],[ing>=mA?'Sobre la meta':'Falta',nvM(Math.abs(mA-ing))]]}):'');
+  if(A.L.length) h+=nwSec('Cierres del mes')+nwT([['Fecha',0,'14%'],['Propiedad',0,'36%'],['Tipo'],['Corredor'],['Comisión',1]],A.L.sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(m=>[nwF(m.fecha),'<b>'+ptE(m.propiedad||'')+'</b>',/venta/i.test(m.categoria)?'Venta':/alquiler/i.test(m.categoria)?'Alquiler':'Referido',ptE(corredorOf(m)),fmtCRC(crc(m))]),['Total','','','',fmtCRC(A.i)]);
+  const cz=CITAS.filter(c=>(c.fecha||'').slice(0,7)===mk), nu=PIPE.concat(LOST).map(p=>String(pipeCreado(p)||'')).concat(DATA.filter(m=>m.origenPipe&&m.origenPipe.creado).map(m=>String(m.origenPipe.creado))).filter(f=>f.slice(0,7)===mk), pe=LOST.filter(p=>(p.perdido||'').slice(0,7)===mk);
+  const vz=cz.filter(c=>CITA_EFECTUADAS.indexOf(c.estado)>=0).length;
+  h+='<div style="height:12px"></div>'+mrB({t:'kpis',tit:'Actividad comercial',f:[['Visitas hechas',String(vz),'de '+nvN(cz.length,'cita','citas')],['Negocios nuevos',String(nu.length),'entraron en el mes'],['Perdidos',String(pe.length),'en el mes'],['Pipeline vigente',nvM(PIPE.filter(p=>!isVencido(p)).reduce((a,p)=>a+crc(p),0)),'a hoy']]});
+  const ve=DATA.filter(m=>m.alquiler&&(m.alquiler.estado||'vigente')!=='cancelado'&&(m.alquiler.vencimiento||'').slice(0,7)===nx).map(m=>[nwF(m.alquiler.vencimiento),'Vence el contrato de '+m.propiedad]), ci=CITAS.filter(c=>(c.fecha||'').slice(0,7)===nx&&CITA_VIVAS.indexOf(c.estado)>=0).map(c=>[nwF(c.fecha),'Visita en '+c.propiedad]), ma=(nx<thisMonth()?[]:PIPE).filter(p=>!isVencido(p)&&nvPr(p)>=75).map(p=>['Por firmar',(p.propiedad||p.concepto)+' · '+nvM(crc(p))]);
+  const N=ma.concat(ci,ve).slice(0,8); if(N.length) h+=mrB({t:'pasos',tit:'Lo que viene en '+fmtMesAno(nx),f:N,crema:1});
+  bizPrint('Cierre de mes '+mk,h+bizFoot());
+}
+function printPorCobrar(){
+  const L=DATA.filter(m=>m.tipo==='ingreso'&&m.cobro==='pend').map(m=>({m,d:daysSince(m.fecha)||0})).sort((a,b)=>b.d-a.d), S=X=>X.reduce((a,x)=>a+crc(x.m),0), G=[['0 a 30 días',L.filter(x=>x.d<=30)],['31 a 60 días',L.filter(x=>x.d>30&&x.d<=60)],['Más de 60 días',L.filter(x=>x.d>60)]];
+  let h=bizHead('Comisiones por cobrar','Cierres pendientes de pago',nvN(L.length,'comisión','comisiones')+' · no suman todavía en los ingresos');
+  if(!L.length) return bizPrint('Comisiones por cobrar',h+'<div class="bz-note">No hay comisiones pendientes.</div>'+bizFoot());
+  h+='<div class="bz-kpis">'+bizKpi('Total por cobrar',nvM(S(L)),BZ.net,nvN(L.length,'cierre','cierres'))+bizKpi('Con más de 60 días',nvM(S(G[2][1])),G[2][1].length?BZ.gas:BZ.net,nvN(G[2][1].length,'cierre','cierres'))+bizKpi('La más vieja',L[0].d+' días',BZ.net,ptE(L[0].m.propiedad||''))+bizKpi('Espera promedio',Math.round(L.reduce((a,x)=>a+x.d,0)/L.length)+' días',BZ.net,'desde el cierre')+'</div>';
+  h+=mrB({t:'barras',tit:'Por antigüedad',f:G.map((g,i)=>[g[0],S(g[1]),nvM(S(g[1]))+' · '+g[1].length,i===2?1:0]),crema:1});
+  h+=nwSec('Detalle','de la más vieja a la más reciente')+nwT([['Cierre',0,'14%'],['Propiedad',0,'34%'],['Tipo'],['Corredor'],['Días',1],['Comisión',1]],L.map(x=>[nwF(x.m.fecha),'<b>'+ptE(x.m.propiedad||'')+'</b>',/venta/i.test(x.m.categoria)?'Venta':/alquiler/i.test(x.m.categoria)?'Alquiler':'Referido',ptE(corredorOf(x.m)),x.d>60?mrChip(x.d,'r'):x.d>30?mrChip(x.d,'y'):String(x.d),fmtCRC(crc(x.m))+(x.m.moneda==='USD'?'<br><span class="bz-small">'+fmtUSD(x.m.monto)+'</span>':'')]),['Total','','','','',fmtCRC(S(L))]);
+  bizPrint('Comisiones por cobrar',h+bizFoot());
+}
+function printGanados(y){
+  y=y||nvAno(DATA.filter(m=>m.origenPipe).map(m=>m.fecha).concat(LOST.map(p=>p.perdido))); const W=DATA.filter(m=>m.tipo==='ingreso'&&m.origenPipe&&+m.fecha.slice(0,4)===y), X=LOST.filter(p=>+String(p.perdido||'').slice(0,4)===y), n=W.length+X.length, S=L=>L.reduce((a,p)=>a+crc(p),0), D=m=>m.origenPipe.creado?Math.max(0,Math.round((new Date(m.fecha)-new Date(m.origenPipe.creado))/864e5)):null, ds=W.map(D).filter(v=>v!=null), P=W.filter(m=>+m.precioLista>0&&+m.precioCierre>0&&(m.precioListaMon||'')===(m.precioCierreMon||'')), pl=P.map(m=>m.precioCierre/m.precioLista*100), av=L=>L.length?Math.round(L.reduce((a,b)=>a+b,0)/L.length):null, ve=t=>/venta/i.test(t||''), con=m=>m.origenPipe.concepto||m.categoria;
+  let h=bizHead('Ganados y perdidos','Qué pasó con cada negocio en '+y,nvN(W.length,'ganado','ganados')+' · '+nvN(X.length,'perdido','perdidos'));
+  if(!n) return bizPrint('Ganados y perdidos '+y,h+'<div class="bz-note">No hay negocios cerrados desde el pipeline ni perdidos en '+y+'.</div>'+bizFoot());
+  h+='<div class="bz-kpis">'+bizKpi('Se ganan',Math.round(W.length/n*100)+'%',BZ.net,W.length+' de '+n)+bizKpi('Comisión ganada',nvM(S(W)),BZ.net,'cierres del pipeline')+bizKpi('Comisión no percibida',nvM(S(X)),BZ.net,'negocios perdidos')+bizKpi(P.length?'Precio logrado':'Tiempo de cierre',P.length?av(pl)+'%':(av(ds)!=null?av(ds)+' días':'Sin datos'),BZ.net,P.length?'del precio publicado':'')+'</div>';
+  const f=(t,q)=>{ const a=W.filter(m=>ve(con(m))===q).length,b=X.filter(p=>ve(p.concepto)===q).length; return a+b?[[t+', ganados',a],[t+', perdidos',b,'',1]]:[]; };
+  const mo={}; X.forEach(p=>CITAS.filter(c=>c.lid===p.id||propKey(c.propiedad)===propKey(p.propiedad)).forEach(c=>String(c.motivo||'').split(/[,;]\s*/).forEach(m=>{ m=m.trim(); if(m) mo[m]=(mo[m]||0)+1; }))); const Mo=Object.entries(mo).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  h+=mrDos(mrB({t:'barras',tit:'Ventas y alquileres',f:f('Ventas',true).concat(f('Alquileres',false)),crema:1}),Mo.length?mrB({t:'barras',tit:'Qué dijeron en los perdidos',f:Mo.map(x=>[x[0],x[1]]),nota:'Motivos anotados en las visitas de esos negocios.'}):'');
+  if(W.length) h+=nwSec('Ganados')+nwT([['Cierre',0,'13%'],['Propiedad',0,'33%'],['Tipo'],['Días',1],['Del precio',1],['Comisión',1]],W.sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(m=>[nwF(m.fecha),'<b>'+ptE(m.propiedad||'')+'</b>',ve(con(m))?'Venta':'Alquiler',D(m)==null?'':D(m),P.includes(m)?Math.round(m.precioCierre/m.precioLista*100)+'%':'',fmtCRC(crc(m))]));
+  if(X.length) h+=nwSec('Perdidos')+nwT([['Fecha',0,'13%'],['Propiedad',0,'33%'],['Tipo'],['Días',1],['Visitas',1],['Comisión',1]],X.sort((a,b)=>b.perdido.localeCompare(a.perdido)).map(p=>[nwF(p.perdido),'<b>'+ptE(p.propiedad||p.concepto)+'</b>',ptE(p.concepto),diasEnPipe(p,p.perdido),CITAS.filter(c=>(c.lid===p.id||propKey(c.propiedad)===propKey(p.propiedad))&&CITA_EFECTUADAS.indexOf(c.estado)>=0).length,fmtCRC(crc(p))]));
+  bizPrint('Ganados y perdidos '+y,h+bizFoot());
+}
 function printReport(){
   const cur=rango(PER.desde,PER.hasta);
   const s=sum(cur);
@@ -9052,7 +9118,7 @@ function printReport(){
   const SEC=bizSecMaker();
   const incCmp=SET.cmp!==false, cd=cmpData(), yoy=incCmp&&cd.mode==='yoy';
   const pv=prevYear(PER), ps=sum(rango(pv.desde,pv.hasta));
-  const vsPrev=(a,b,inv)=>'vs. año ant. '+pctSpan(a,b,inv);
+  const vsPrev=(a,b,inv)=>pctSpan(a,b,inv)+' vs. año ant.';
   const margen=s.i?Math.round(s.n/s.i*100):0;
 
   // ---- Tarjetas clave
