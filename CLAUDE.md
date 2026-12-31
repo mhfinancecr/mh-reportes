@@ -166,6 +166,7 @@ Bloque al final del script principal, antes de `go('resumen')`:
 
 ## Verificación de identidad con IDC (desde 2026.12.30-i)
 - En el expediente (`renderCumplimiento`), debajo de `docs.id`: `d.idMed` (`DD_IDV`: fis, idc, pas, dimex, otro) y `d.idF` (`ddIdvSet` marca `docs.id` y pone la fecha de hoy si falta). `ddIdvTxt` lo escribe en el PDF como constancia. Con IDC no se guarda copia ni captura (Decreto TSE 16-2025; circular SGF-OFC-1520-2026 aplica la misma idea al CIC/CICOC). No es obligatorio: no entra en `ddFaltan`.
+- Propietario (desde 2026.12.31-b): lo mismo en `d.con.idMed` y `d.con.idF` (`ddIdvConSet`), debajo de `docs.registral`; sale en el PDF como «Verificación de identidad del propietario». No marca ninguna casilla.
 
 ## Aumentos en colones: los decide Mario (desde 2026.12.30-c)
 - `rentIncrease` ya no aplica solo: cada aniversario lleva `nuevo` (cuota con IPC), `dec` y `to` (= `nuevo` solo si `m.aum[fecha]==='si'`; si no, igual a `from`). `current` y `cobCuota` usan solo los aplicados. Usar `nuevo` para mostrar la propuesta y `to` para la cuota que rige.
