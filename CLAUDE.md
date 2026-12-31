@@ -199,3 +199,7 @@ MHESTUDIO{"v":1,"tit":"","op":"venta|alquiler","mon":"CRC|USD","tipo":"","zona":
 ```
 - `ref` = valor de mercado (de ahí salen los porcentajes de la estrategia); `lista` = publicación; `obj`–`objh` = objetivo de cierre; `piso` = precio mínimo; `aj` = ajuste en %; `hom` = precio homologado por m²; `sec[].a:1` = antes de los comparables. `marca:0` = sin logo ni nombre.
 - Reglas de Mario: solo Encuentra24 vigentes y comparables de verdad, redacción impersonal, montos como sugerencia, **nunca avalúo bancario**. Máximo 12 imágenes (se achican a 1100 px; documentos, 1400): viajan en `SET.estudios` y en cada respaldo.
+
+## Pipeline vigente, Forecast, Colegas y Prospectos en PDF (desde 2026.12.31-e; aprobado por Mario)
+- `printPipeline`, `printForecast`, `printColegas(y)`, `printProspectos(y)`: antes de `printReport`. Solo leen (mismas cuentas que las pantallas) y no guardan nada. Tarjetas en Finanzas → Reportes; botón extra en Pipeline y en Forecast. `NV_ANO` = año escogido (solo en memoria); `nvAno` usa el anterior mientras el actual no tenga datos.
+- Uso interno: no van por `repPDF` ni al propietario. La cartera de alquileres (`buildRentReport`) es el portafolio de alquileres: no duplicarla.

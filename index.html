@@ -5827,6 +5827,27 @@ function renderReportes(){
        <button onclick="printHistorico()">⎙ Generar PDF</button>
      </div>
      <div class="rcard">
+       <div class="rct">📋 Pipeline vigente</div>
+       <div class="rcd">Negocios en proceso por etapa y por asesor, comisión probable, cuándo podrían cerrar y cuáles necesitan una decisión.</div>
+       <button onclick="printPipeline()">⎙ Generar PDF</button>
+     </div>
+     <div class="rcard">
+       <div class="rct">📈 Forecast del año</div>
+       <div class="rcd">Los tres escenarios contra la meta, lo cobrado mes a mes y cuánto queda después de gastos e impuestos.</div>
+       <button onclick="printForecast()">⎙ Generar PDF</button>
+     </div>
+     <div class="rentfilt" style="flex-wrap:wrap"><span>Año de los dos reportes que siguen</span><select onchange="NV_ANO=+this.value||null" style="width:auto;min-width:120px"><option value="">Automático</option>${nvAnos().map(a=>`<option value="${a}" ${NV_ANO===a?'selected':''}>${a}</option>`).join('')}</select></div>
+     <div class="rcard">
+       <div class="rct">🤝 Comisiones con colegas</div>
+       <div class="rcd">Cierres compartidos y negocios en proceso con cada corredor.</div>
+       <button onclick="printColegas()">⎙ Generar PDF</button>
+     </div>
+     <div class="rcard">
+       <div class="rct">👥 Prospectos y visitas</div>
+       <div class="rcd">De dónde llegan los clientes, por qué no avanzan y qué canal termina en cierre.</div>
+       <button onclick="printProspectos()">⎙ Generar PDF</button>
+     </div>
+     <div class="rcard">
        <div class="rct">⇣ Exportar CSV</div>
        <div class="rcd">Todos los movimientos (histórico completo), listos para abrir en Numbers o Excel.</div>
        <button class="sec" onclick="exportCSV()">⇣ Descargar CSV</button>
@@ -5927,7 +5948,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.31-d';
+const APP_VER='2026.12.31-e';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -7108,6 +7129,9 @@ function renderManual(){
       <li><b>📄 Reporte financiero del período</b> — portada con 4 tarjetas (ingresos, gastos, saldo con margen, transacciones; cada una con su variación vs. año anterior) y secciones numeradas: <b>Cumplimiento de meta</b> (barra, brecha y si se explica por volumen de cierres o por ticket promedio) · <b>Evolución mensual</b> (gráfico + tabla mes a mes; en modo «vs. año anterior» la tabla trae el saldo del año anterior y la variación de cada mes) · <b>Comparativo</b> · <b>Composición</b> (ingresos y gastos por categoría lado a lado, con el desglose de «Otros gastos») · <b>Cierres</b> (por colocación, facturación y corredor) · <b>Fiscal</b> (IVA declarado + Forecast) · <b>Anexo</b> con el detalle de cada movimiento en página aparte.</li>
       <li><b>🏠 Cartera de alquileres</b> — une el antiguo reporte de alquileres y el histórico de IPC: tarjetas (vigentes, en aviso, vencen ≤90 días, comisiones), contratos agrupados por estado (vigentes ordenados por vencimiento con semáforo de días, en aviso con fecha de entrega, cancelados), <b>cuota actual ya ajustada por IPC</b>, propietario e inquilino, <b>próximos aumentos por IPC</b> de los siguientes 12 meses y, como anexo, el <b>histórico de índices del MIVAH</b>. Incluye toda la cartera (no depende de los filtros de la pestaña Alquileres). También se genera desde Alquileres.</li>
       <li><b>📚 Histórico por año</b> — meta vs. alcance con barra de cumplimiento, ingresos, gastos, saldo y crecimiento de cada año (el año en curso se compara contra el mismo corte del año anterior), Forecast del año en curso y la tabla de <b>estacionalidad</b> con tus meses fuertes y flojos.</li>
+      <li><b>📋 Pipeline vigente</b> (también desde Negocio → Pipeline): negocios por etapa y por asesor, comisión si todo cierra y comisión probable según la etapa, plazos y los que necesitan una decisión (dos meses o más en proceso, o tres semanas sin visitas). Los vencidos salen aparte y no suman.</li>
+      <li><b>📈 Forecast del año</b> (también desde Finanzas → Forecast): los tres escenarios contra tu meta, lo cobrado mes a mes y el paso de lo que entra a lo que queda. Usa las mismas cuentas de la pantalla de Forecast.</li>
+      <li><b>🤝 Comisiones con colegas</b> y <b>👥 Prospectos y visitas:</b> escogé el año arriba de esos dos reportes. En «Automático» usa el año actual, o el anterior mientras el actual no tenga datos. Son de uso interno: llevan nombres de corredores y montos.</li>
       <li><b>⇣ Exportar CSV</b> — todos los movimientos del histórico completo, listos para Excel/Numbers.</li>
     </ul>
     <div class="mtip">Los reportes de contratos ya no se repiten: el Reporte financiero se enfoca en ingresos y gastos, y todo lo de contratos vive en la Cartera de alquileres.</div>
@@ -7470,6 +7494,7 @@ function renderPipeline(){
         : `<div class="pjgrow"><div class="gl">Proyección de ingreso adicional</div><div class="gv">${fmtC(porCerrar)}</div></div>`) : ''}
    </div>
    <button class="addpipe" onclick="openPipe()">+  Agregar propiedad al pipeline</button>
+   ${PIPE.length?`<button class="ghostbtn" style="width:100%;margin:0 0 14px;padding:12px" onclick="printPipeline()">⎙ PDF del pipeline vigente</button>`:''}
    ${pipeAgingHTML()}
    ${pipeRiskHTML()}
    ${pipeEffHTML()}
@@ -8690,6 +8715,7 @@ const MR_CSS=`
   .biz .rep-notes{color:#5E6178;font-size:10px;break-inside:auto}
   .biz .rep-foot{border-top:1px solid #E6E0D8;color:#5E6178;font-size:10px;font-weight:600;margin-top:16px;padding-top:9px;break-before:avoid;page-break-before:avoid}
   .biz .bz-small,.biz .rep-tbl .c,.biz .rep-tbl td.sub{color:#5E6178}
+  .biz .nv-ap td{padding-top:4px;padding-bottom:4px}
   .biz .es-p{margin:0 0 6px;font-size:12px;line-height:1.55}.biz a{color:#1D1F3F;text-decoration:underline;text-decoration-color:#B3132E;text-underline-offset:2px}
   .biz .ia-card{background:#F8F5F1}.biz .ia-card h5{font-size:12px;letter-spacing:0;text-transform:none;font-weight:800;color:#1D1F3F}
   .biz .ia-big{color:#1D1F3F;font-size:22pt;font-weight:800}.biz .ia-small,.biz .ia-note,.biz .ia-leg2{color:#5E6178}
@@ -8950,6 +8976,68 @@ function rentAlertsHTML(){
 }
 function rangeLabel(d,h){ if(d===h)return fmtMesAno(d); const[dy,dm]=d.split('-'),[hy,hm]=h.split('-'); if(dy===hy)return MES[+dm-1]+'–'+MES[+hm-1]+' '+dy; return fmtMesAno(d)+' – '+fmtMesAno(h); }
 function pctSpan(a,b,inv){ if(b===0&&a===0)return '<span style="color:#888;font-weight:700">\u2014 0%</span>'; var p=b===0?(a>0?100:-100):Math.round((a-b)/Math.abs(b)*100); if(p===0)return '<span style="color:#888;font-weight:700">\u2014 0%</span>'; var good=inv?p<0:p>0; var c=good?'#15805A':'#B85138'; var ar=good?'\u25B2':'\u25BC'; return '<span style="color:'+c+';font-weight:700">'+ar+' '+Math.abs(p)+'%</span>'; }
+/* ===== Pipeline vigente, Forecast, Comisiones con colegas y Prospectos (desde 2026.12.31-e) =====
+   Usan las mismas cuentas de la app (crc, fcCompute, corrBreak, CITA_EFECTUADAS). No guardan nada. */
+// Año del reporte: el escogido en Reportes; si no, el actual, o el anterior mientras el actual no tenga datos (enero).
+let NV_ANO=null;
+function nvAno(L){ const y=new Date().getFullYear(); if(NV_ANO) return NV_ANO; return L.some(f=>+String(f||'').slice(0,4)===y)?y:y-1; }
+function nvAnos(){ const y=new Date().getFullYear(), S=new Set([y,y-1]); DATA.forEach(m=>S.add(+String(m.fecha).slice(0,4))); return [...S].filter(a=>a>2000&&a<=y).sort((a,b)=>b-a).slice(0,8); }
+const nvEt=p=>{ const e=ETAPAS.find(x=>x[0]===(p.etapa||etapaOfProb(p.prob??100))); return e||ETAPAS[0]; };
+const nvPr=p=>p.etapa&&ETAPA_PCT[p.etapa]!=null?ETAPA_PCT[p.etapa]:(p.prob??100);
+const nvM=v=>{ if(Math.abs(v)<500) return '₡0'; const a=Math.abs(v), g=v<0?'-':''; return g+(a>=1e6?'₡'+(a/1e6).toFixed(1).replace('.',',')+' M':'₡'+Math.round(a/1e3)+' mil'); };
+const nvN=(n,a,b)=>n+' '+(n===1?a:b);
+function printPipeline(){
+  const A=PIPE.filter(p=>!isVencido(p)), V=PIPE.filter(isVencido), S=L=>L.reduce((a,p)=>a+crc(p),0), pon=L=>L.reduce((a,p)=>a+crc(p)*nvPr(p)/100,0);
+  const vis=p=>CITAS.filter(c=>(c.lid===p.id||propKey(c.propiedad)===propKey(p.propiedad))&&CITA_EFECTUADAS.indexOf(c.estado)>=0).length;
+  let h=bizHead('Pipeline vigente','Negocios en proceso',nvN(A.length,'negocio activo','negocios activos')+(V.length?' · '+nvN(V.length,'vencido','vencidos'):''));
+  h+='<div class="bz-kpis">'+bizKpi('Comisión si todo cierra',nvM(S(A)),BZ.net,nvN(A.length,'negocio','negocios'))+bizKpi('Comisión probable',nvM(pon(A)),BZ.net,'según la etapa')+bizKpi('Podrían cerrar pronto',String(A.filter(p=>(p.meses||1)<=2).length),BZ.net,'en 2 meses · '+nvM(S(A.filter(p=>(p.meses||1)<=2))))+bizKpi('Vencidos',String(V.length),V.length?BZ.gas:BZ.net,V.length?nvM(S(V))+' por decidir':'más de 3 meses')+'</div>';
+  const et=ETAPAS.map(e=>{ const L=A.filter(p=>nvEt(p)[0]===e[0]); return [e[1],L.length,L.length?L.length+' · '+nvM(S(L)):'0']; });
+  h+=mrDos(mrB({t:'barras',tit:'Por etapa',f:et,crema:1}),mrB({t:'cols',tit:'Cuándo podrían cerrar',v:[1,2,3].map(k=>S(A.filter(p=>Math.min(3,p.meses||1)===k))),x:['Este mes','En 2 meses','En 3 meses'],f:[1,2,3].map(k=>nvM(S(A.filter(p=>Math.min(3,p.meses||1)===k)))),w:300,h:138,nota:'Comisión en colones, según el plazo anotado en cada negocio.'}));
+  const at=A.map(p=>({p,d:diasEnPipe(p),v:vis(p)})).filter(x=>x.p.coloc!=='colega'&&((x.v===0&&x.d>=21)||x.d>=60)).sort((a,b)=>b.d-a.d).slice(0,6);
+  if(at.length) h+=mrB({t:'lista',tit:'Necesitan una decisión',f:at.map(x=>[x.p.propiedad||x.p.concepto,x.d+' días · '+(x.v?nvN(x.v,'visita','visitas'):'sin visitas'),1]),nota:'Dos meses o más en proceso, o tres semanas sin ninguna visita.'});
+  const G={}; A.concat(V).forEach(p=>{ const a=pipeAsesor(p); (G[a.k]||(G[a.k]={n:a.n,own:a.k==='__propias',L:[]})).L.push(p); });
+  h+='<div class="bz-sec"><span class="t">Detalle por asesor</span><span class="h">vencidos al final de cada grupo</span></div>';
+  Object.values(G).sort((a,b)=>b.own-a.own||b.L.length-a.L.length).forEach(g=>{ g.L.sort((a,b)=>isVencido(a)-isVencido(b)||nvPr(b)-nvPr(a));
+    h+='<h4>'+ptE(g.n)+'</h4><table class="rep-tbl"><thead><tr><th style="width:31%">Propiedad</th><th style="width:12%">Tipo</th><th style="width:17%">Etapa</th><th class="r">Días</th><th class="r">Visitas</th><th class="r">Comisión</th><th class="r">Probable</th></tr></thead><tbody>'
+      +g.L.map(p=>'<tr><td><b>'+ptE(p.propiedad||p.concepto)+'</b></td><td>'+ptE(p.concepto)+'</td><td>'+(isVencido(p)?mrChip('Vencido','r'):mrChip(nvEt(p)[1]+' · '+nvPr(p)+'%',nvPr(p)>=75?'g':nvPr(p)>=50?'y':'n'))+'</td><td class="r">'+diasEnPipe(p)+'</td><td class="r">'+(p.coloc==='colega'?'':vis(p))+'</td><td class="r">'+fmtCRC(crc(p))+'</td><td class="r">'+(isVencido(p)?'':fmtCRC(Math.round(crc(p)*nvPr(p)/100)))+'</td></tr>').join('')
+      +'</tbody><tfoot><tr><td colspan="5"><b>Total activos</b></td><td class="r"><b>'+fmtCRC(S(g.L.filter(p=>!isVencido(p))))+'</b></td><td class="r"><b>'+fmtCRC(Math.round(pon(g.L.filter(p=>!isVencido(p)))))+'</b></td></tr></tfoot></table>'; });
+  bizPrint('Pipeline vigente',h+(PIPE.length?'':'<div class="bz-note">No hay negocios en el pipeline.</div>')+bizFoot());
+}
+function printForecast(){
+  const E={}; ['conservador','probable','optimista'].forEach(e=>E[e]=fcCompute('anual',e)); const P=E.probable, cy=P.cy, meta=+metaForYear(cy)||0, K=nvM;
+  let h=bizHead('Forecast '+cy,'Cómo cerraría el año','Al '+isoLocal().split('-').reverse().join('/')+' · escenario probable: '+fmtCRC(Math.round(P.bruto)));
+  h+='<div class="bz-kpis">'+bizKpi('Cobrado a hoy',K(P.cobrado),BZ.net,meta?Math.round(P.cobrado/meta*100)+'% de la meta':'')+bizKpi('Cierre probable',K(P.bruto),BZ.net,meta?Math.round(P.bruto/meta*100)+'% de la meta':'')+bizKpi('Meta del año',meta?K(meta):'Sin meta',BZ.net,meta?(P.bruto>=meta?'se alcanza':'faltarían '+K(meta-P.bruto)):'')+bizKpi('Queda neto',K(P.neto),BZ.net,'tras gastos e impuestos')+'</div>';
+  const B=[['Conservador',E.conservador.bruto,K(E.conservador.bruto)],['Probable',P.bruto,K(P.bruto)],['Optimista',E.optimista.bruto,K(E.optimista.bruto)]]; if(meta) B.push(['Meta',meta,K(meta),1]);
+  h+=mrB({t:'barras',tit:'Los tres escenarios contra la meta',f:B,crema:1,nota:'Conservador: solo lo cobrado y por cobrar. Probable: suma el pipeline según su etapa, con '+P.pm.contg+'% de contingencia. Optimista: suma todo el pipeline.'});
+  const M=Array.from({length:12},(_,i)=>cy+'-'+String(i+1).padStart(2,'0')), I=M.map(k=>DATA.filter(m=>m.tipo==='ingreso'&&m.cobro!=='pend'&&mkey(m.fecha)===k).reduce((a,m)=>a+crc(m),0)), T=metaShare(cy).map(x=>meta*x);
+  if(meta) h+=mrCard('Mes a mes',mrLey([[MR.P,'Meta del mes'],[MR.N,'Cobrado']])+mrDobleSVG({x:MES.slice(0,12),a:T,b:I,ca:MR.P,cb:MR.N},680,90));
+  const f=(a,v,b)=>'<tr'+(b?' class="tot"':'')+'><td>'+(b?'<b>'+a+'</b>':a)+'</td>'+v.map(x=>'<td class="r">'+(b?'<b>':'')+fmtCRC(Math.round(x)||0)+(b?'</b>':'')+'</td>').join('')+'</tr>', X=k=>['conservador','probable','optimista'].map(e=>typeof k==='function'?k(E[e]):E[e][k]);
+  h+='<div class="bz-sec"><span class="t">De lo que entra a lo que queda</span></div><table class="rep-tbl nv-ap"><thead><tr><th>Concepto</th><th class="r">Conservador</th><th class="r">Probable</th><th class="r">Optimista</th></tr></thead><tbody>'+f('Ingreso bruto',X('bruto'),1)+f('Comisiones y gastos del negocio',X(e=>-e.biz))+f('Gastos fijos',X(e=>-e.fixed))+f('Provisiones regulatorias',X(e=>-e.prov))+f('Salario',X(e=>-e.salary))+f('Antes de impuestos',X('operativo'),1)+f('IVA, renta e impuesto de sociedades',X(e=>-e.impuestos))+f('Queda en el negocio',X('neto'),1)+'</tbody></table>';
+  bizPrint('Forecast '+cy,h+bizFoot());
+}
+function printColegas(y){
+  y=y||nvAno(DATA.filter(m=>m.tipo==='ingreso'&&corredorOf(m)).map(m=>m.fecha)); const cur=DATA.filter(m=>+m.fecha.slice(0,4)===y&&(m.tipo!=='ingreso'||m.cobro!=='pend')), C=corrBreak(cur), I=cur.filter(m=>m.tipo==='ingreso'), tot=I.reduce((a,m)=>a+crc(m),0), sh=I.filter(m=>corredorOf(m)), st=sh.reduce((a,m)=>a+crc(m),0), act=PIPE.filter(p=>corredorOf(p)&&!isVencido(p));
+  let h=bizHead('Comisiones con colegas','Negocios compartidos en '+y,nvN(C.length,'corredor','corredores')+' · '+nvN(sh.length,'cierre compartido','cierres compartidos'));
+  h+='<div class="bz-kpis">'+bizKpi('Cierres compartidos',String(sh.length),BZ.net,'de '+I.length+' en el año')+bizKpi('Ingreso compartido',nvM(st),BZ.net,tot?Math.round(st/tot*100)+'% del total':'')+(C.some(o=>o.gc)?bizKpi('Pagado a colegas',nvM(C.reduce((a,o)=>a+o.gc,0)),BZ.net,'registrado en gastos'):bizKpi('Corredores',String(C.length),BZ.net,'con cierres en el año'))+bizKpi('En proceso',String(act.length),BZ.net,nvM(act.reduce((a,p)=>a+crc(p),0))+' por cerrar')+'</div>';
+  if(C.length) h+=mrB({t:'barras',tit:'Ingreso por corredor',f:C.slice(0,8).map(o=>[o.name,o.i,nvM(o.i)]),crema:1});
+  C.forEach(o=>{ const k=o.name.toLowerCase(), L=sh.filter(m=>(m.corredor||'').trim().toLowerCase()===k).sort((a,b)=>a.fecha.localeCompare(b.fecha)), Q=act.filter(p=>(p.corredor||'').trim().toLowerCase()===k);
+    h+='<h4>'+ptE(o.name)+'</h4><table class="rep-tbl"><thead><tr><th style="width:15%">Fecha</th><th style="width:35%">Propiedad</th><th>Tipo</th><th>Colocación</th><th class="r">Comisión</th></tr></thead><tbody>'+L.map(m=>'<tr><td>'+m.fecha.split('-').reverse().join('/')+'</td><td><b>'+ptE(m.propiedad||'')+'</b></td><td>'+(/venta/i.test(m.categoria)?'Venta':/alquiler/i.test(m.categoria)?'Alquiler':'Referido')+'</td><td>'+(m.coloc==='colega'?'De colega':'50/50')+'</td><td class="r">'+fmtCRC(crc(m))+'</td></tr>').join('')+Q.map(p=>'<tr><td>'+mrChip('En proceso','y')+'</td><td><b>'+ptE(p.propiedad||p.concepto)+'</b></td><td>'+ptE(p.concepto)+'</td><td>'+(p.coloc==='colega'?'De colega':'50/50')+'</td><td class="r">'+fmtCRC(crc(p))+'</td></tr>').join('')+'</tbody><tfoot><tr><td colspan="4"><b>Cobrado con '+ptE(o.name)+'</b></td><td class="r"><b>'+fmtCRC(o.i)+'</b></td></tr></tfoot></table>'; });
+  bizPrint('Comisiones con colegas '+y,h+(C.length?'':'<div class="bz-note">No hay cierres con corredor anotado en '+y+'.</div>')+bizFoot());
+}
+function printProspectos(y){
+  y=y||nvAno(CITAS.map(c=>c.fecha||c.ingreso)); const L=CITAS.filter(c=>+(c.fecha||c.ingreso||'').slice(0,4)===y), ef=L.filter(c=>CITA_EFECTUADAS.indexOf(c.estado)>=0), ci=L.filter(c=>c.estado==='cerro'), O={redes:'Redes',web:'Página web',referido:'Referido',colega:'Cliente de colega',directo:'Directo u otro'}, G={};
+  L.forEach(c=>{ const k=c.origen||'redes', g=G[k]||(G[k]={n:O[k]||k,t:0,v:0,c:0}); g.t++; if(ef.includes(c)) g.v++; if(c.estado==='cerro') g.c++; }); const R=Object.values(G).sort((a,b)=>b.t-a.t), pc=(a,b)=>b?Math.round(a/b*100)+'%':'';
+  let h=bizHead('Prospectos y visitas','De dónde llegan los clientes',y+' · '+nvN(L.length,'prospecto','prospectos'));
+  h+='<div class="bz-kpis">'+bizKpi('Prospectos',String(L.length),BZ.net,'con cita anotada')+bizKpi('Visitas hechas',String(ef.length),BZ.net,pc(ef.length,L.length)+' de los prospectos')+bizKpi('Cierres',String(ci.length),BZ.net,pc(ci.length,ef.length)+' de las visitas')+bizKpi('No llegaron',String(L.filter(c=>c.estado==='noshow').length),BZ.net,'a la cita')+'</div>';
+  if(!L.length) return bizPrint('Prospectos y visitas '+y,h+'<div class="bz-note">No hay citas anotadas en '+y+'.</div>'+bizFoot());
+  h+=mrB({t:'barras',tit:'De dónde llegan',f:R.map(g=>[g.n,g.t]),crema:1});
+  const mo={}; L.forEach(c=>String(c.motivo||'').split(/[,;]\s*/).forEach(m=>{ m=m.trim(); if(m) mo[m]=(mo[m]||0)+1; })); const F=Object.entries(mo).sort((a,b)=>b[1]-a[1]).slice(0,6), mm=Array.from({length:12},(_,i)=>ef.filter(c=>+(c.fecha||'').slice(5,7)===i+1).length);
+  h+=mrDos(mrB({t:'cols',tit:'Visitas por mes',v:mm,x:MES.slice(0,12),f:mm.map(v=>v||''),w:300,h:138}),F.length?mrB({t:'barras',tit:'Por qué no avanzaron',f:F.map((f,i)=>[f[0],f[1],'',i===0?1:0])}):'');
+  h+='<div class="bz-sec"><span class="t">Qué canal termina en cierre</span></div><table class="rep-tbl"><thead><tr><th>Canal</th><th class="r">Prospectos</th><th class="r">Visitas</th><th class="r">Cierres</th><th class="r">Cierran por visita</th></tr></thead><tbody>'+R.map(g=>'<tr><td><b>'+ptE(g.n)+'</b></td><td class="r">'+g.t+'</td><td class="r">'+g.v+'</td><td class="r">'+g.c+'</td><td class="r">'+pc(g.c,g.v)+'</td></tr>').join('')+'</tbody></table>';
+  const Q={}; L.forEach(c=>{ const k=propKey(c.propiedad); const g=Q[k]||(Q[k]={n:c.propiedad,t:0,v:0,c:0}); g.t++; if(ef.includes(c)) g.v++; if(c.estado==='cerro') g.c++; });
+  h+='<div class="bz-sec"><span class="t">Por propiedad</span></div><table class="rep-tbl"><thead><tr><th>Propiedad</th><th class="r">Prospectos</th><th class="r">Visitas</th><th class="r">Cierres</th></tr></thead><tbody>'+Object.values(Q).sort((a,b)=>b.t-a.t).slice(0,20).map(g=>'<tr><td><b>'+ptE(g.n)+'</b></td><td class="r">'+g.t+'</td><td class="r">'+g.v+'</td><td class="r">'+g.c+'</td></tr>').join('')+'</tbody></table>';
+  bizPrint('Prospectos y visitas '+y,h+bizFoot());
+}
 function printReport(){
   const cur=rango(PER.desde,PER.hasta);
   const s=sum(cur);
@@ -9310,6 +9398,7 @@ function renderForecast(){
   </div>
 
   <div class="fctiers" id="fcTiers"></div>
+  <button class="ghostbtn" style="width:100%;margin:0 0 14px;padding:12px" onclick="printForecast()">⎙ PDF del forecast</button>
 
   <div class="section" style="margin-bottom:14px">
     <h3>El desglose, paso a paso <span class="small" id="fcScope"></span></h3>
