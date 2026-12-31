@@ -5921,7 +5921,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.30-j';
+const APP_VER='2026.12.31-a';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -6962,6 +6962,7 @@ function renderManual(){
     <ul class="mul">
       <li><b>Solicitudes de propietarios:</b> cuando alguien llena «Quiero vender o alquilar mi propiedad» en tu página, copiá ese mensaje de WhatsApp (o el texto del correo) y usá el mismo botón <b>🌐 Pegar solicitud de la web</b>. Te muestra una tarjeta con propietario, operación, zona, precio que espera y disponibilidad; la revisás y guardás. Entra al pipeline como <b>Propietario web</b>, en <b>Por evaluar</b>, con comisión en 0, así que no suma a tus proyecciones. Si la tomás, abrila y poné la comisión, o creala en MH Portadas y vinculala: deja de estar por evaluar. Si no la tomás, marcala como perdida. Te avisa si ese propietario ya está en tu pipeline. Si pasan 5 días sin movimiento, sale en «Se están enfriando» con un mensaje para él.</li>
       <li><b>🌐 Pegar solicitud de la web:</b> el mismo botón de Citas está también arriba del pipeline. Si la propiedad ya es un negocio tuyo, la cita queda ligada a ese negocio; si no, se crea el negocio (vinculado a MH Portadas) con la cita. Detalle en la sección 7.</li>
+      <li><b>Lista por asesor:</b> debajo de los indicadores, el pipeline se divide en grupos: primero <b>Mis propiedades</b> (propias y 50/50) y después <b>un grupo por cada colega</b>, con el total y cuántos negocios tiene. Tocá el nombre para abrir o cerrar el grupo; adentro cada negocio tiene la misma ficha de siempre y, al final, sus vencidos. <b>Negocios perdidos</b> también va cerrado, ordenado por asesor.</li>
       <li><b>Salud del pipeline (0-100):</b> aviso arriba de la pantalla, combina 3 señales — % de propiedades con más de 60 días sin cerrar, % del pipeline total ya vencido (+3 meses sin visitas registradas), y cuántas activas llevan 45+ días sin ninguna cita agendada. Semáforo: verde ≥80 (Saludable), oro 55-79 (Atención), rojo &lt;55 (Crítico). Fórmula: <code>100 − %con60días×0.4 − %vencido×0.4 − %sinVisitas45d×0.2</code>.</li>
       <li>Cada negocio en proceso con su comisión y plazo (1/2/3 meses). Suma solo en su casilla de plazo.</li>
       <li><b>Etapa del negocio</b> (en vez de un % libre): <b>Captada 10%</b> · <b>Con visitas 25%</b> · <b>Oferta 50%</b> · <b>Negociando 75%</b> · <b>Firmado 95%</b>. La etapa define la probabilidad que usan el pipeline ponderado, Hoy y el Forecast. Cada tarjeta muestra su etapa. Los negocios viejos sin etapa toman la más cercana a su % cuando los editás.</li>
@@ -7463,11 +7464,38 @@ function renderPipeline(){
    ${pipeAgingHTML()}
    ${pipeRiskHTML()}
    ${pipeEffHTML()}
-   ${activeList.length ? `<div class="sortbar"><div class="res"><b>${activeList.length}</b> por cerrar · Total <b>${fmtCRC(porCerrar)}</b></div></div>`+activeList.map(p=>pipeRow(p,false)).join('')
+   ${(activeList.length||vencList.length) ? `<div class="sortbar"><div class="res"><b>${activeList.length}</b> por cerrar · Total <b>${fmtCRC(porCerrar)}</b>${vencList.length?` · <span style="color:var(--gasto)"><b>${vencList.length}</b> vencidos</span>`:''}</div></div>`+pipeGrupos(activeList,vencList)
       : (PIPE.length ? '' : `<div class="empty"><div class="big">⇗</div>Tu pipeline está vacío.<br>Agregá las propiedades en proceso o en cartera para proyectar tu crecimiento.</div>`)}
-   ${vencList.length ? `<div class="vencbar"><span>⚠︎ Pipeline vencido</span><span><b>${vencList.length}</b> sin cerrar tras 3 meses · <b>${fmtCRC(vencidoTot)}</b></span></div>`+vencList.map(p=>pipeRow(p,true)).join('') : ''}
-   ${LOST.length ? `<div class="lostbar"><span>✕ Negocios perdidos</span><span><b>${LOST.length}</b> no ${LOST.length===1?'cerrado':'cerrados'} · no percibido <b>${fmtCRC(LOST.reduce((a,p)=>a+crc(p),0))}</b></span></div>`+[...LOST].sort((a,b)=>(b.perdido||'').localeCompare(a.perdido||'')).map(lostRow).join('') : ''}`;
+   ${LOST.length ? `<details class="pgrp lostg" ${PGRP_OPEN.__lost?'open':''} ontoggle="PGRP_OPEN.__lost=this.open"><summary><span class="pgn">✕ Negocios perdidos<small>Por asesor, del más reciente al más viejo</small></span><span class="pgt"><span class="pgm num">${fmtCRC(LOST.reduce((a,p)=>a+crc(p),0))}</span><span class="pgq">${LOST.length} no ${LOST.length===1?'cerrado':'cerrados'}</span></span></summary><div class="pgb">`+(()=>{ const G={}; [...LOST].sort((a,b)=>(b.perdido||'').localeCompare(a.perdido||'')).forEach(p=>{ const k=pipeAsesor(p); (G[k.k]||(G[k.k]={n:k.n,own:k.k==='__propias',L:[]})).L.push(p); }); return Object.values(G).sort((a,b)=>(b.own-a.own)||b.L.length-a.L.length).map(g=>`<div class="pgvl" style="color:var(--muted)">${ptE(g.n)} · ${g.L.length}</div>`+g.L.map(lostRow).join('')).join(''); })()+`</div></details>` : ''}`;
 }
+
+/* Pipeline por asesor (desde 2026.12.31-a): primero las propias (solo y 50/50), después un grupo por cada colega. Misma tarjeta de siempre (pipeRow). */
+const PGRP_OPEN={}; // grupos abiertos en esta sesión (no se guarda ni se sincroniza)
+function pipeAsesor(p){ if(p.coloc!=='colega') return {k:'__propias',n:'Mis propiedades',s:'Propias y 50/50 con otro corredor'}; const n=String(p.corredor||'').trim(); return {k:'c:'+(n.toLowerCase()||'?'),n:n||'Colega sin nombre',s:'Propiedades de colega'}; }
+function pipeGrupos(act,ven){
+  const G={}; const add=(p,v)=>{ const a=pipeAsesor(p); const g=G[a.k]||(G[a.k]={...a,act:[],ven:[]}); (v?g.ven:g.act).push(p); };
+  act.forEach(p=>add(p,false)); ven.forEach(p=>add(p,true));
+  const L=Object.values(G).sort((a,b)=>(a.k==='__propias'?-1:b.k==='__propias'?1:0)||(b.act.length+b.ven.length)-(a.act.length+a.ven.length)||a.n.localeCompare(b.n,'es'));
+  return L.map(g=>{ const tot=g.act.reduce((s,p)=>s+crc(p),0), op=PGRP_OPEN[g.k]!=null?PGRP_OPEN[g.k]:g.k==='__propias';
+    return `<details class="pgrp${g.k==='__propias'?' own':''}" ${op?'open':''} ontoggle="PGRP_OPEN['${g.k.replace(/'/g,"\\'")}']=this.open"><summary><span class="pgn">${g.k==='__propias'?'':'<i class="pgc">Colega</i>'}${ptE(g.n)}<small>${g.s}</small></span><span class="pgt"><span class="pgm num">${fmtCRC(tot)}</span><span class="pgq">${g.act.length} por cerrar${g.ven.length?` · <em>${g.ven.length} vencido${g.ven.length===1?'':'s'}</em>`:''}</span></span></summary>
+      <div class="pgb">${g.act.map(p=>pipeRow(p,false)).join('')}${g.ven.length?`<div class="pgvl">⚠︎ Vencidos · más de 3 meses sin cerrar</div>`+g.ven.map(p=>pipeRow(p,true)).join(''):''}${!g.act.length&&!g.ven.length?'<p class="small">Sin propiedades.</p>':''}</div></details>`; }).join('');
+}
+(function(){ const st=document.createElement('style'); st.textContent=`.pgrp{border:1px solid var(--line);border-radius:14px;background:var(--surface);margin:0 0 12px;overflow:hidden}
+.pgrp.own{border-color:rgba(33,35,76,.35)}
+.pgrp>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 15px;background:var(--surface2)}
+.pgrp>summary::-webkit-details-marker{display:none}
+.pgrp>summary:after{content:'▾';color:var(--muted);font-size:13px;margin-left:4px;transition:transform .15s}
+.pgrp:not([open])>summary:after{transform:rotate(-90deg)}
+.pgn{font-weight:700;font-size:15px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.pgn small{font-weight:500;font-size:11.5px;color:var(--muted)}
+.pgc{font-style:normal;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.pgrp>summary .pgt{display:flex;flex-direction:column;align-items:flex-end;gap:2px;margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500;white-space:nowrap}
+.pgm{color:var(--paper);font-size:15px;font-weight:700}
+.pgq{font-size:11.5px;color:var(--muted)}
+.pgrp>summary .pgn{text-transform:none;letter-spacing:0}
+.pgt em{font-style:normal;color:var(--gasto)}
+.pgb{padding:12px 12px 2px}
+.pgvl{font-size:11.5px;font-weight:700;color:var(--gasto);margin:6px 2px 8px}`; document.head.appendChild(st); })();
 
 /* Formulario de pipeline */
 function pSetMon(m){pMon=m;document.querySelectorAll('#pSegMon button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));

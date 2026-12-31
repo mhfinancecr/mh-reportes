@@ -161,6 +161,9 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - `dd.sicRep` = a quién se representó (`ambos|cli|con|no`). `SET.sic.insc` = mes de inscripción: no ocultar períodos vencidos. Falta un dato → «Pendiente de validar», nunca «Omisión».
 - `SET.sic.crit` y `exFin` son interpretación de la norma y la pantalla debe decirlo.
 
+## Pipeline por asesor (desde 2026.12.31-a)
+- `pipeGrupos(act,ven)` dentro de `renderPipeline`: grupos `<details class="pgrp">` por `pipeAsesor(p)` (propia y comp → «Mis propiedades»; colega → por `p.corredor`). Misma tarjeta `pipeRow`; los vencidos van al final de cada grupo. Perdidos en un grupo cerrado, ordenados por asesor. Abiertos/cerrados en `PGRP_OPEN` (solo en memoria: no tocar SET, para no crear cambios al sincronizar).
+
 ## Verificación de identidad con IDC (desde 2026.12.30-i)
 - En el expediente (`renderCumplimiento`), debajo de `docs.id`: `d.idMed` (`DD_IDV`: fis, idc, pas, dimex, otro) y `d.idF` (`ddIdvSet` marca `docs.id` y pone la fecha de hoy si falta). `ddIdvTxt` lo escribe en el PDF como constancia. Con IDC no se guarda copia ni captura (Decreto TSE 16-2025; circular SGF-OFC-1520-2026 aplica la misma idea al CIC/CICOC). No es obligatorio: no entra en `ddFaltan`.
 
