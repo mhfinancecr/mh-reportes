@@ -189,6 +189,9 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - **Nada de degradados CSS (`linear-gradient`) en los reportes** (desde 2026.12.31-d): el visor de iPhone y Mac pintaba rosada la parte roja de la franja. Las diagonales son figuras de color sólido (`::before`/`::after` con `skewX`).
 - `pdf-letras.js`: J5, J7 y J8 (500, 700, 800). Newsreader ya no se usa en reportes.
 
+## Nombre del reporte de cierre (desde 2026.12.31-g)
+- En pantalla, botones, mensaje de WhatsApp y nombre del PDF se llama **Reporte de cierre** (antes «Desempeño»). Por dentro sigue siendo `reporteDesempeno` y el tipo `'desempeno'`: no renombrar funciones ni el tipo.
+
 ## Pegar estudio de Claude (desde 2026.12.31-c)
 - Negocio → Estudios → `esClaudeAbre` → `esClaudeLee` (limpia todo con `webClean`) → `esClaudeUsa`. Texto `MHESTUDIO{…}`; con imágenes, un archivo `.json` con ese mismo texto. Cuando Mario pida un estudio en el chat, entregárselo así:
 ```
