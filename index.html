@@ -5927,7 +5927,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.31-c';
+const APP_VER='2026.12.31-d';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -8616,7 +8616,10 @@ const MR_CSS=`
   .biz .mr-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:11px}
   .biz .mr-top .bz-meta{font-size:11px;color:#5E6178;text-align:right;line-height:1.5}
   .biz .mr-top .bz-meta b{color:#1D1F3F;font-size:11.5px}
-  .biz .mr-band{border-radius:14px;padding:16px 22px 17px;color:#fff;background:linear-gradient(105deg,transparent 0 78%,#B3132E 78.1% 90%,#B9253C 90.1%) #1D1F3F}
+  .biz .mr-band{border-radius:14px;padding:16px 22px 17px;color:#fff;background:#1D1F3F;position:relative;overflow:hidden;isolation:isolate}
+  .biz .mr-band::before,.biz .mr-band::after,.biz .mr-tapa::before,.biz .mr-tapa::after{content:'';position:absolute;z-index:-1;top:0;bottom:0;left:79%;right:-60%;background:#B3132E;transform:skewX(-15deg)}
+  .biz .mr-band::after{left:89.5%;background:#B9253C}
+  .biz .mr-tapa::before{left:82%;bottom:100px}.biz .mr-tapa::after{left:103%;bottom:100px;background:#B9253C}
   .biz .bz-eyebrow{font-size:11px;letter-spacing:0;text-transform:none;font-weight:700;color:#FF9AA5}
   .biz .bz-title{font-family:'Plus Jakarta Sans',sans-serif;font-size:25px;font-weight:800;letter-spacing:-.02em;line-height:1.14;color:#fff;margin:2px 0 3px;max-width:76%}
   .biz .bz-sub{font-size:12px;font-weight:600;color:#DADCEB;margin:0;max-width:74%}
@@ -8648,7 +8651,8 @@ const MR_CSS=`
   .biz .mr-pt{padding-right:30px;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0 26px;font-weight:600;font-size:11.5px;align-items:center}
   .biz .mr-pt .ley{grid-column:2;position:relative;height:17px}.biz .mr-pt .ley b{position:absolute;transform:translateX(-50%);white-space:nowrap;color:#B3132E;font-size:11px}
   .biz .mr-pt>span{max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .biz .mr-pt>div:not(.ley):not(.eje){position:relative;height:23px;background:linear-gradient(#E6E0D8,#E6E0D8) 0 50%/100% 1px no-repeat}
+  .biz .mr-pt>div:not(.ley):not(.eje){position:relative;height:23px;isolation:isolate}
+  .biz .mr-pt>div:not(.ley):not(.eje)::before{content:'';position:absolute;z-index:-1;left:0;right:0;top:11px;height:1px;background:#E6E0D8}
   .biz .mr-pt i{position:absolute;top:0;bottom:0;background:#F7DDE1;mix-blend-mode:multiply}
   .biz .mr-pt u{position:absolute;top:6px;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;background:#1D1F3F}
   .biz .mr-pt .eje{grid-column:2;position:relative;height:18px}.biz .mr-pt .eje span{position:absolute;transform:translateX(-50%);top:4px;font-size:10.5px;color:#5E6178;white-space:nowrap}
@@ -8692,7 +8696,7 @@ const MR_CSS=`
   .biz .ia-lead{font-size:12pt;color:#1D1F3F}
   .biz table.ia-t{font-size:10.5px}.biz table.ia-t tr.tot td{border-top:1.5px solid #1D1F3F;border-bottom:1px solid #E6E0D8;font-weight:800}
   .biz .ia-up{color:#17663F}.biz .ia-dn{color:#B3132E}
-  .biz .mr-tapa{position:relative;overflow:hidden;height:250mm;box-sizing:border-box;border-radius:20px;border:1px solid #E6E0D8;color:#fff;background:linear-gradient(105deg,transparent 0 72%,#B3132E 72.1% 89%,#B9253C 89.1%) #1D1F3F;break-after:page;page-break-after:always;padding:46px 46px 0;display:flex;flex-direction:column}
+  .biz .mr-tapa{position:relative;overflow:hidden;height:250mm;box-sizing:border-box;border-radius:20px;border:1px solid #E6E0D8;color:#fff;background:#1D1F3F;isolation:isolate;break-after:page;page-break-after:always;padding:46px 46px 0;display:flex;flex-direction:column}
   .biz .mr-tapa h1{margin:auto 0 0;font-size:58px;line-height:1.03;font-weight:800;letter-spacing:-.03em}
   .biz .mr-tapa p{margin:18px 0 auto;max-width:360px;font-size:15px;font-weight:600;line-height:1.5;color:#DADCEB}
   .biz .mr-tapa .ho{position:absolute;right:0;bottom:148px;width:100%;opacity:.75}
