@@ -181,3 +181,20 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - Logos horizontales (desde 2026.12.30-g) en `LOGO_H` {color, cr, blanco} (PNG en base64, recortados de los aprobados; proporción en `LOGO_HR`) y `logoHImg(k,h)`. `bizHead` pone el horizontal arriba y el título debajo: `cr` (con «Costa Rica») para documentos formales (`BZ_FORMAL`: expediente APNFD, informe anual, ficha de contrato, recibo); `color` para el resto (reportes al propietario, cartera, histórico, financiero, estudios). `repPDF` lee `data-logo`. Tarjetas y video de colegas: horizontal blanco (`rpLoadH`); la entrada del video sigue con el monograma grande. Los adornos dorados de los documentos pasaron a vino `#6E1C1E` (el ámbar de estado «medio» se queda).
 - El monograma va **siempre con FINANCE**. Única excepción: `favicon.svg` (pestaña del navegador).
 - Las fichas para corredores (`-c`) no llevan marca.
+
+## Reportes con el estilo de la página web (desde 2026.12.31-c; diseño aprobado por Mario)
+- Todos pasan por `printDoc`, que les agrega `MR_CSS`, cambia los colores viejos (`mrColor`) y la letra (Plus Jakarta Sans). El resumen animado del año (`.rp`) no se toca. Encabezado: `bizHead` (franja azul con diagonal roja; sobrio para recibo, ficha de contrato y expediente: `BZ_FORMAL`).
+- Bloques con gráfico: `mrB({t:'barras'|'cols'|'kpis'|'lista'|'pasos'|'linea'|'puntos'|'sello',…})` da el HTML y guarda los datos en `data-mh`; `repPDF` (PDF de WhatsApp) los dibuja con `bloque`. **Si se agrega o cambia un tipo, hacerlo en los dos lados.** `mrCard` y los SVG sueltos solo salen al imprimir.
+- Nada de «No indicado» ni datos inventados: si falta el dato, el bloque no sale. Visitantes como «Laura M.» (`mrNom`). Holograma (`reporte-arte.js`, `MH_ARTE`) solo como sello: recomendación, despedida, recibo y portada del informe anual. La ficha de contrato mantiene todos sus campos (NISE, NIS, IBAN…).
+- `pdf-letras.js`: J5, J7 y J8 (500, 700, 800). Newsreader ya no se usa en reportes.
+
+## Pegar estudio de Claude (desde 2026.12.31-c)
+- Negocio → Estudios → `esClaudeAbre` → `esClaudeLee` (limpia todo con `webClean`) → `esClaudeUsa`. Texto `MHESTUDIO{…}`; con imágenes, un archivo `.json` con ese mismo texto. Cuando Mario pida un estudio en el chat, entregárselo así:
+```
+MHESTUDIO{"v":1,"tit":"","op":"venta|alquiler","mon":"CRC|USD","tipo":"","zona":"","cons":0,"lote":0,"hab":0,"ban":0,"par":0,"notas":"","base":"cons|lote","ref":0,"lista":0,"obj":0,"objh":0,"piso":0,"de":0,"ha":0,"obs":"","marca":1,
+"comp":[{"tit":"","zona":"","precio":0,"mon":"","cons":0,"lote":0,"hab":0,"ban":0,"url":"","fuente":"Encuentra24","f":"AAAA-MM-DD","aj":0,"hom":0}],
+"sec":[{"t":"Ubicación y entorno","a":1,"x":["párrafo"],"c":["encabezado"],"f":[["celda"]]}],
+"fot":[{"k":"foto|doc|mapa","t":"leyenda","s":"data:image/jpeg;base64,…"}]}
+```
+- `ref` = valor de mercado (de ahí salen los porcentajes de la estrategia); `lista` = publicación; `obj`–`objh` = objetivo de cierre; `piso` = precio mínimo; `aj` = ajuste en %; `hom` = precio homologado por m²; `sec[].a:1` = antes de los comparables. `marca:0` = sin logo ni nombre.
+- Reglas de Mario: solo Encuentra24 vigentes y comparables de verdad, redacción impersonal, montos como sugerencia, **nunca avalúo bancario**. Máximo 12 imágenes (se achican a 1100 px; documentos, 1400): viajan en `SET.estudios` y en cada respaldo.
