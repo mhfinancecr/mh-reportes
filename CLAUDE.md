@@ -161,6 +161,9 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - `dd.sicRep` = a quién se representó (`ambos|cli|con|no`). `SET.sic.insc` = mes de inscripción: no ocultar períodos vencidos. Falta un dato → «Pendiente de validar», nunca «Omisión».
 - `SET.sic.crit` y `exFin` son interpretación de la norma y la pantalla debe decirlo.
 
+## Verificación de identidad con IDC (desde 2026.12.30-i)
+- En el expediente (`renderCumplimiento`), debajo de `docs.id`: `d.idMed` (`DD_IDV`: fis, idc, pas, dimex, otro) y `d.idF` (`ddIdvSet` marca `docs.id` y pone la fecha de hoy si falta). `ddIdvTxt` lo escribe en el PDF como constancia. Con IDC no se guarda copia ni captura (Decreto TSE 16-2025; circular SGF-OFC-1520-2026 aplica la misma idea al CIC/CICOC). No es obligatorio: no entra en `ddFaltan`.
+
 ## Aumentos en colones: los decide Mario (desde 2026.12.30-c)
 - `rentIncrease` ya no aplica solo: cada aniversario lleva `nuevo` (cuota con IPC), `dec` y `to` (= `nuevo` solo si `m.aum[fecha]==='si'`; si no, igual a `from`). `current` y `cobCuota` usan solo los aplicados. Usar `nuevo` para mostrar la propuesta y `to` para la cuota que rige.
 - Decisión en el contrato: `m.aum={'AAAA-MM-DD':'si'|'no'}` (`aumDec`; `saveMov` lo conserva). Botones en la tarjeta del contrato (`aumHTML`, último año y próximos 60 días) y en Revisar portafolio (`aumchk`, 45 días antes y los pasados sin decidir).
