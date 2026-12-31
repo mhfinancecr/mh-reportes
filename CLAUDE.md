@@ -146,6 +146,9 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - `cfEvento` agrega el evento «Confirmar cita» a `addCitaToCalendar` (atajo). El atajo avisa 1 hora antes, por eso el evento empieza 1 hora después del aviso. En citas de la mañana reemplaza al evento «Mañana …».
 - La app no puede avisar cerrada (no hay servidor): el aviso con la app cerrada es el del Calendario.
 
+## Colocadas desde 2020 (2026.12.30-g)
+- `CO_DESDE='2020-01-01'` (antes 2025): Mario va a rastrear cierres viejos para la página.
+
 ## Revisar portafolio: faltan datos y aumentos; Colocadas sin repetidas; expediente claro (desde 2026.12.30-a)
 - `rentAudit` punto 7 (`datos`): contratos vigentes/en aviso, propios y administrados, sin cuota, inicio o vencimiento. Punto 8 (`aum`): aumentos en colones de `calItems`/`calViejos` sin enviar o viejos, aumento pasado sin IPC; `aumchk`: 45 días antes de `rentIncrease().pend`, «Está bien» guarda `SET.aumOk[id]=fecha`.
 - Colocadas: pestañas «Por publicar» (Ventas, Alquileres) y «Publicadas» (`coEnPag`: en la página, enviada o por quitar). `coRevisa` compara `colocadas.json` con las claves de aquí: mismo día y operación que un cierre → repetida (si ese cierre ya tiene otra en la página) o se adopta su clave. `coArregla`/`coArreglaOk` y `coQuitaK(claves)` (encargo `{v:1,k,quitar:true}`, pendientes en `SET.coQK`). `coGuarda` reusa la clave de una sin marcar del mismo día. `coZN` compara zonas sin letras repetidas.
@@ -166,5 +169,6 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - Colores exactos: M y FINANCE `#21234C`, H `#6E1C1E`; en blanco, todo `#FFFFFF`. Nada dorado en el logo ni en los íconos.
 - En MH Gestión todo pasa por `logoSVG(fill,h)`: `'#FFFFFF'` en fondos oscuros (encabezado, entrada, videos, tarjetas) y `'color'` en fondo blanco (reportes PDF con `repLogo`, `bizHead`), que separa M y H en `' M2075 6225'` para pintar cada una con su color. La palabra «Finance» del encabezado va en blanco (antes dorada).
 - Vencimiento de la llave «MH respaldos» (desde 2026.12.30-e): campo «Vence el» en la hoja de llaves (`syFaltaHoja`/`syConecta`; llave nueva sin fecha borra la vieja) (opcional; Mario no sabe la fecha, decisión del 30 dic: **no** pedirla en Hoy). Sin fecha, el aviso rojo de llave dañada (401) sigue funcionando.
+- Logos horizontales (desde 2026.12.30-g) en `LOGO_H` {color, cr, blanco} (PNG en base64, recortados de los aprobados; proporción en `LOGO_HR`) y `logoHImg(k,h)`. `bizHead` pone el horizontal arriba y el título debajo: `cr` (con «Costa Rica») para documentos formales (`BZ_FORMAL`: expediente APNFD, informe anual, ficha de contrato, recibo); `color` para el resto (reportes al propietario, cartera, histórico, financiero, estudios). `repPDF` lee `data-logo`. Tarjetas y video de colegas: horizontal blanco (`rpLoadH`); la entrada del video sigue con el monograma grande. Los adornos dorados de los documentos pasaron a vino `#6E1C1E` (el ámbar de estado «medio» se queda).
 - El monograma va **siempre con FINANCE**. Única excepción: `favicon.svg` (pestaña del navegador).
 - Las fichas para corredores (`-c`) no llevan marca.
