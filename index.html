@@ -5921,7 +5921,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.30-i';
+const APP_VER='2026.12.30-j';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -6094,7 +6094,7 @@ function rentAudit(){
   rentList().forEach(m=>{ const a=m.alquiler||{}; if(m.tipo!=='ingreso'||m.coloc==='colega'||!(a.estado==='vigente'||a.estado==='aviso')||!propAdmin(m.propiedad)) return; const inc=rentIncrease(m); if(!inc.applies) return;
     const tit=(m.propiedad||'').trim()||'Sin nombre', cal=`<button onclick="calTodos()">Enviar al Calendario</button>`;
     CI.filter(x=>x.id===m.id&&x.t==='a').forEach(x=>out.push({t:'aum',ord:9,tit,txt:'Aumento de cuota el '+fmtFecha(x.f)+' sin enviar al Calendario: no tenés los avisos de 60 días, 30 días y el mismo día.',btn:cal}));
-    CV.filter(x=>x.id===m.id&&x.t==='a').forEach(x=>out.push({t:'aum',ord:9,tit,txt:'En tu Calendario quedó un aumento del '+fmtFecha(x.f)+' que ya no corresponde (cambió el contrato). Borralo del Calendario.',btn:cal}));
+    CV.filter(x=>x.id===m.id&&x.t==='a').forEach(x=>out.push({t:'aum',ord:9,tit,txt:'En tu Calendario quedó un aumento del '+fmtFecha(x.f)+' que ya no corresponde ('+((m.aum||{})[x.f]==='no'?'lo marcaste «No aplica»':'cambió el contrato')+'). Borralo del Calendario.',btn:cal}));
     (inc.steps||[]).filter(x=>x.pct==null&&x.date>=sgMas(hoyA,-120)).forEach(x=>out.push({t:'aum',ord:9,tit,txt:'El aumento del '+fmtFecha(x.date)+' ya pasó, pero falta el IPC de ese mes: la cuota sigue igual en Cobros del mes. Cargá el IPC en Alquileres → Índice de aumento.',btn:''}));
     (inc.steps||[]).concat(inc.futuros||[]).filter(x=>!x.dec&&x.date<=lim&&x.date>=sgMas(hoyA,-365)).forEach(x=>out.push({t:'aumchk',ord:10,tit,txt:(x.date<hoyA?'Aumentó el ':'Aumenta el ')+fmtFecha(x.date)+': de '+fmtCuotaVal(a,x.from)+(x.pct!=null?' a '+fmtCuotaVal(a,x.nuevo)+' (IPC de '+String(x.pct).replace('.',',')+' %)':' (falta el IPC)')+'. ¿El propietario lo aplica? Mientras no elijás, la cuota sigue en '+fmtCuotaVal(a,x.from)+'.',btn:`<span class="raudbtns"><button onclick="aumDec(${m.id},'${x.date}','si')">Sí aplica</button><button class="sec" onclick="aumDec(${m.id},'${x.date}','no')">No aplica</button></span>`}));
   });
@@ -6953,7 +6953,7 @@ function renderManual(){
       <li><b>Aumentos en colones: vos decidís.</b> La app calcula el aumento anual con el IPC, pero <b>no lo aplica sola</b>. En la tarjeta del contrato salen los aumentos del último año y de los próximos 60 días con dos botones: <b>Aplica</b> (el propietario cobra el aumento: la cuota nueva se usa desde esa fecha en Cobros del mes, la ficha y los reportes) y <b>No aplica</b> (la cuota sigue igual). Tocá otra vez el botón marcado para dejarlo sin decidir. Mientras no elijás, la cuota no cambia, y Revisar portafolio te lo recuerda 45 días antes con los mismos botones.</li>
       <li><b>Ficha PDF:</b> contrato, cuota, cédulas, IBAN, aumentos por IPC aplicados, fotos de inspección (6 por página) y checklist. Solo para tu portafolio (no en "De colega").</li>
       <li><b>Vencimientos:</b> semáforo según la ventana legal de aviso de 3 meses + botón para agregar a tu Calendario de Apple.</li>
-      <li><b>📅 Enviar vencimientos y aumentos</b> (arriba en Alquileres): manda de una vez al Calendario las fechas de tus contratos <b>vigentes</b>, con el atajo «MH → Calendario». Por cada <b>vencimiento</b>: 3 meses antes, 1 mes antes y el día. Por cada <b>aumento anual de cuota</b> de los próximos 12 meses (contratos en colones que administrás): 60 días antes, 30 días antes y el día. Antes de enviar ves la lista y elegís <b>Enviar</b>, <b>Ya lo tengo</b> o <b>Ahora no</b>. Si son muchos van por partes: después de cada una confirmás que quedaron, y así no se repiten. Cuando haya fechas nuevas, o eventos por borrar porque un contrato cambió o terminó, aparece en Pendientes. La app no borra eventos del Calendario: te dice cuáles borrar.</li>
+      <li><b>📅 Enviar vencimientos y aumentos</b> (arriba en Alquileres): manda de una vez al Calendario las fechas de tus contratos <b>vigentes</b>, con el atajo «MH → Calendario». Por cada <b>vencimiento</b>: 3 meses antes, 1 mes antes y el día. Por cada <b>aumento anual de cuota</b> de los próximos 12 meses (contratos en colones que administrás): 60 días antes, 30 días antes y el día. Antes de enviar ves la lista y elegís <b>Enviar</b>, <b>Ya lo tengo</b> o <b>Ahora no</b>. Si son muchos van por partes: después de cada una confirmás que quedaron, y así no se repiten. Cuando haya fechas nuevas, o eventos por borrar porque un contrato cambió o terminó, o porque marcaste un aumento como <b>No aplica</b>, aparece en Pendientes. Un aumento con <b>No aplica</b> no se envía. La app no borra eventos del Calendario: te dice cuáles borrar.</li>
       <li><b>Cobros del mes</b> (arriba de todo en Alquileres): la lista de tus inquilinos con contrato vigente o en aviso, ordenada por día de pago. <b>WhatsApp</b> abre el chat del inquilino con el recordatorio ya escrito: mes, monto (con los aumentos por IPC que el propietario decidió aplicar), día de pago, cuenta IBAN y los servicios de electricidad y agua con su NISE y NIS. Vos lo revisás y lo enviás. Si ya pasó la fecha, el mensaje cambia solo. <b>✓ Ya pagó</b> lo marca (volvé a tocarlo para quitar la marca), <b>Copiar</b> copia el texto y <b>Sacar</b> (de la lista) es para los que pagan sin que les recordés. Con las flechas ves meses anteriores o preparás el siguiente. El teléfono sale del contrato; si falta, WhatsApp te deja elegir el contacto. Es solo un control: no registra ingresos ni cambia tus cifras. No aparecen los contratos de colegas ni los que marcaste que no administrás.</li>
       <li>Buscá por propiedad, propietario o inquilino; filtrá por mes/año. El portafolio muestra vigentes, desocupadas y reparto colones/dólares.</li>
     </ul>
@@ -10187,13 +10187,14 @@ function calItems(){ // lo que falta enviar, por fecha
   const out=[], hoy=todayISO(), lim=isoLocal(new Date(new Date().getFullYear()+1,new Date().getMonth(),new Date().getDate()));
   DATA.forEach(m=>{ const a=m.alquiler; if(!(m.tipo==='ingreso'&&a&&a.estado==='vigente'&&vencVisible(m))) return; const prop=m.propiedad||'Alquiler';
     if(a.vencimiento&&a.vencimiento>=hoy&&!calMarcado(m,'v',a.vencimiento)){ const evs=calVencEvs(prop,a.vencimiento); if(evs.length) out.push({id:m.id,t:'v',f:a.vencimiento,prop,evs}); }
-    if(propAdmin(m.propiedad)){ const inc=rentIncrease(m); (inc.futuros||[]).filter(x=>x.date>=hoy&&x.date<=lim&&!calMarcado(m,'a',x.date)).forEach(x=>{ const evs=calAumEvs(m,x); if(evs.length) out.push({id:m.id,t:'a',f:x.date,prop,evs}); }); }
+    if(propAdmin(m.propiedad)){ const inc=rentIncrease(m); (inc.futuros||[]).filter(x=>x.dec!=='no'&&x.date>=hoy&&x.date<=lim&&!calMarcado(m,'a',x.date)).forEach(x=>{ const evs=calAumEvs(m,x); if(evs.length) out.push({id:m.id,t:'a',f:x.date,prop,evs}); }); }
   });
   return out.sort((x,y)=>x.f.localeCompare(y.f));
 }
-function calViejos(){ // enviados que ya no corresponden: cambió la fecha o el contrato dejó de estar vigente
+function calAumOk(m){ const i=rentIncrease(m); return (i.steps||[]).concat(i.futuros||[]).filter(x=>x.dec!=='no').map(x=>x.date); } // aumentos que siguen en pie (los de hoy ya están en steps)
+function calViejos(){ // enviados que ya no corresponden: cambió la fecha, el contrato dejó de estar vigente o el aumento quedó en «No aplica»
   const out=[], hoy=todayISO();
-  DATA.forEach(m=>{ if(!m.cal) return; const a=m.alquiler||{}, vig=a.estado==='vigente'&&vencVisible(m), ok={v:vig&&a.vencimiento?[a.vencimiento]:[],a:vig&&propAdmin(m.propiedad)?(rentIncrease(m).futuros||[]).map(x=>x.date):[]};
+  DATA.forEach(m=>{ if(!m.cal) return; const a=m.alquiler||{}, vig=a.estado==='vigente'&&vencVisible(m), ok={v:vig&&a.vencimiento?[a.vencimiento]:[],a:vig&&propAdmin(m.propiedad)?calAumOk(m):[]};
     ['v','a'].forEach(t=>Object.keys(m.cal[t]||{}).forEach(f=>{ if(f>=hoy&&m.cal[t][f]!=='ya'&&ok[t].indexOf(f)<0) out.push({id:m.id,t,f,prop:m.propiedad||'Alquiler'}); })); });
   return out;
 }
@@ -10208,7 +10209,7 @@ function calTodos(){
   webSheet(`<h2>Vencimientos y aumentos</h2>
     ${L.length?`<p class="webp">${nv} ${nv===1?'vencimiento':'vencimientos'} y ${na} ${na===1?'aumento':'aumentos'} de cuota (aumentos: solo los próximos 12 meses). Si alguno ya lo tenés en el Calendario, elegí <b>Ya lo tengo</b> para no repetirlo.</p>
     <div class="callist">${L.map((x,i)=>`<div class="calrow"><div><b>${ptE(x.prop)}</b><small>${calTxt(x)} · ${x.evs.length} ${x.evs.length===1?'evento':'eventos'}</small></div><select data-cal="${i}" onchange="calCuenta()"><option value="si">Enviar</option><option value="ya">Ya lo tengo</option><option value="no">Ahora no</option></select></div>`).join('')}</div>`:''}
-    ${V.length?`<div class="webwarn"><b>Borrá estos del Calendario</b>: cambió la fecha o el contrato ya no sigue.<br>${V.map(x=>ptE(x.prop)+' · '+(x.t==='v'?'vencimiento':'aumento')+' del '+fmtFecha(x.f)).join('<br>')}<br><button class="ghostbtn" style="margin-top:10px" onclick="calViejosOk()">Listo, ya los borré</button></div>`:''}
+    ${V.length?`<div class="webwarn"><b>Borrá estos del Calendario</b>: cambió la fecha, el contrato ya no sigue o el aumento no se aplica.<br>${V.map(x=>ptE(x.prop)+' · '+(x.t==='v'?'vencimiento':'aumento')+' del '+fmtFecha(x.f)).join('<br>')}<br><button class="ghostbtn" style="margin-top:10px" onclick="calViejosOk()">Listo, ya los borré</button></div>`:''}
     ${L.length?`<button class="saveBtn" id="calGo" onclick="calEnviar()">Enviar ${n} eventos</button>`:''}
     <button class="delBtn" style="color:var(--muted);border-color:var(--line)" onclick="webClose()">Cerrar</button>`);
   CALQ=L; if(L.length) calCuenta();

@@ -167,6 +167,7 @@ Bloque al final del script principal, antes de `go('resumen')`:
 ## Aumentos en colones: los decide Mario (desde 2026.12.30-c)
 - `rentIncrease` ya no aplica solo: cada aniversario lleva `nuevo` (cuota con IPC), `dec` y `to` (= `nuevo` solo si `m.aum[fecha]==='si'`; si no, igual a `from`). `current` y `cobCuota` usan solo los aplicados. Usar `nuevo` para mostrar la propuesta y `to` para la cuota que rige.
 - Decisión en el contrato: `m.aum={'AAAA-MM-DD':'si'|'no'}` (`aumDec`; `saveMov` lo conserva). Botones en la tarjeta del contrato (`aumHTML`, último año y próximos 60 días) y en Revisar portafolio (`aumchk`, 45 días antes y los pasados sin decidir).
+- Calendario (desde 2026.12.30-j): `calItems` no ofrece los aumentos con `dec==='no'`; `calViejos` usa `calAumOk` y pide borrar los ya enviados que quedaron en «No aplica». El aumento de hoy sale en `steps`, no en `futuros`: `calAumOk` mira los dos para no pedir borrarlo ese mismo día.
 
 ## Logo (desde 30 dic 2026, aprobado por Mario y su diseñador)
 - Trazos nuevos en `LOGO_PATH` y `MHP` (`M` = la M con FINANCE, `H`, `WHITE` = M + espacio + H), con `viewBox="0 0 677 727"` y `translate(0,727) scale(0.1,-0.1)`. No redibujarlos, no quitarle las patas a la M ni redondear las puntas de la H.
