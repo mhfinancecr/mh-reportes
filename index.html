@@ -6058,7 +6058,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2027.01.01-e';
+const APP_VER='2027.01.01-f';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -7439,6 +7439,7 @@ function renderManual(){
     <ul class="mul">
       <li><b>Sin internet:</b> la app abre aunque no haya internet, después de haberla abierto una vez con conexión en ese aparato. Sin internet se puede ver y editar todo; publicar, sincronizar y los respaldos en la nube se hacen cuando vuelve la señal. Las versiones nuevas llegan solas al abrir con internet.</li>
       <li><b>Un solo botón: Sincronizar</b> (las dos flechas, arriba en todas las pantallas, y en Más → Ajustes → Mis aparatos). Trae lo último de tus otros aparatos y envía lo de este. Funciona igual en Mac, iPhone y iPad, en cualquier dirección.</li>
+      <li><b>Si algo falla un momento</b> (la Mac se despierta sin Wi-Fi todavía, GitHub tarda, u otro aparato o MH Portadas está enviando al mismo tiempo), la app <b>vuelve a intentar sola</b> a los 6 segundos, a los 25 y a los 90, y mientras tanto las flechas dicen «Reintentando». Solo se ponen en <b>rojo</b> si fallan los cuatro intentos, y el mensaje dice el motivo real (sin conexión, GitHub ocupado, llave vencida…). Con el error en pantalla, vuelve a probar cada 2 minutos y cada vez que regresás a la app. Si la llave venció o la clave no coincide, avisa de una vez, porque eso no se arregla reintentando.</li>
       <li><b>También lo hace solo:</b> al abrir la app o volver a ella, y unos minutos después de cada cambio, con la app abierta. Regla sencilla: <b>antes de cambiar de aparato, tocá Sincronizar y esperá el punto verde</b>.</li>
       <li><b>El punto del botón:</b> verde = todo al día · anaranjado = hay cambios sin enviar o sin traer · rojo = algo falló o tenés que elegir. En Ajustes → Mis aparatos dice qué pasa.</li>
       <li><b>«¿Con qué datos seguimos?»</b> sale solo si cambiaste cosas en dos aparatos sin sincronizar. La app no los junta: elegí los más completos y quedan en todos. Si elegís los de otro aparato, podés <b>Deshacer</b> durante 7 días en Mis aparatos.</li>
@@ -10108,6 +10109,7 @@ var MHB=(function(){
   function dec(u8,pass){ u8=new Uint8Array(u8); if(u8[0]!==77||u8[1]!==72||u8[2]!==66||u8[3]!==49) return Promise.reject(new Error('formato')); return keys(pass).then(function(k){ return crypto.subtle.decrypt({name:'AES-GCM',iv:u8.slice(4,16)},k.enc,u8.slice(16)); }).then(function(b){ return new Uint8Array(b); }).catch(function(e){ var er=new Error('clave'); er.clave=true; throw er; }); }
   function api(path,opt){ var c=cfg(); opt=opt||{};
     return fetch('https://api.github.com/repos/'+OWNER+'/'+REPO+path,{method:opt.method||'GET',cache:'no-store',headers:Object.assign({'Authorization':'Bearer '+c.token,'X-GitHub-Api-Version':'2022-11-28','Accept':opt.raw?'application/vnd.github.raw':'application/vnd.github+json'},opt.body?{'Content-Type':'application/json'}:{}),body:opt.body?JSON.stringify(opt.body):undefined})
+      .catch(function(e0){ var x=new Error('red'); x.net=1; x.det=String(e0&&e0.message||e0||''); throw x; })
       .then(function(r){ try{ if(r.status===401) tokFlag('respaldos',true); else if(r.ok) tokFlag('respaldos',false); }catch(e){} if(opt.raw){ if(!r.ok){ var e=new Error('HTTP '+r.status); e.status=r.status; throw e; } return r.arrayBuffer(); } return r.text().then(function(t){ var j=null; try{ j=t?JSON.parse(t):null; }catch(e){} if(!r.ok){ var e2=new Error((j&&j.message)||('HTTP '+r.status)); e2.status=r.status; throw e2; } return j; }); });
   }
   function tree(){ return api('/git/ref/heads/'+BR).then(function(ref){ return api('/git/commits/'+ref.object.sha); }).then(function(cm){ return api('/git/trees/'+cm.tree.sha+'?recursive=1'); })
@@ -10140,8 +10142,12 @@ var MHB=(function(){
     if(e&&e.clave) return 'La frase no coincide con la de este respaldo.';
     if(e&&e.status===401) return 'La llave de respaldo no es válida o venció. Creá una nueva en GitHub.';
     if(e&&(e.status===403||e.status===404)) return 'La llave no tiene acceso a mh-respaldos (revisá «Contents: Read and write»).';
-    if(e&&e.status===409) return 'El repositorio mh-respaldos está vacío: creale el README en GitHub.';
-    return 'No se pudo conectar con GitHub. Revisá internet.';
+    if(e&&e.status===409&&/empty/i.test(e.message||'')) return 'El repositorio mh-respaldos está vacío: creale el README en GitHub.';
+    if(e&&e.net) return 'Sin conexión con GitHub en este momento (la red no respondió).';
+    if(e&&e.message==='ocupado') return 'Otro aparato o MH Portadas estaba enviando al mismo tiempo.';
+    if(e&&e.status===429) return 'GitHub pidió esperar un momento (muchos envíos seguidos).';
+    if(e&&e.status>=500) return 'GitHub no respondió (error '+e.status+').';
+    var d=e?(e.status?'HTTP '+e.status+(e.message&&e.message.indexOf('HTTP')?': '+e.message:''):(e.message||String(e))):''; return 'No se pudo completar con GitHub'+(d?' ('+String(d).slice(0,80)+')':'')+'.';
   }
   return {cfg:cfg,save:save,enc:enc,encDet:encDet,dec:dec,api:api,tree:tree,retain:retain,commit:commit,today:today,errText:errText,raw:function(p){ return api('/contents/'+p.split('/').map(encodeURIComponent).join('/')+'?ref='+BR,{raw:true}); }};
 })();
@@ -10181,10 +10187,10 @@ function gbBackup(manual){
     gbSetState({last:new Date().toISOString(),size:n,err:'',hb:sig,ok:new Date().toISOString()});
     if(manual) toast('✓ Respaldo en la nube listo ('+(n/1048576).toFixed(1)+' MB)');
     if(CURRENT==='ajustes') render();
-  }).catch(function(e){ const t=e&&e.verif?'El respaldo subió pero no se pudo comprobar.':MHB.errText(e); gbSetState({err:t}); if(manual) toast(t); if(CURRENT==='ajustes'||CURRENT==='hoy') render(); })
+  }).catch(function(e){ _gbErrE=e; const t=e&&e.verif?'El respaldo subió pero no se pudo comprobar.':MHB.errText(e); gbSetState({err:t}); if(manual) toast(t); if(CURRENT==='ajustes'||CURRENT==='hoy') render(); })
     .then(function(){ _gbBusy=false; });
 }
-let _gbList=null;
+let _gbList=null, _gbErrE=null;
 function gbLoadList(){
   const el=document.getElementById('gbList'); if(el) el.innerHTML='<div style="font-size:12.5px;color:var(--muted)">Buscando respaldos…</div>';
   MHB.tree().then(function(cur){
@@ -11369,7 +11375,7 @@ function syCuando(i){ return i?new Date(i).toLocaleString('es-CR',{day:'numeric'
 function syFalta(){ return !(SET.pt&&SET.pt.key)?'frase':!MHB.cfg().token?'llave':''; }
 function syAbierta(){ const l=document.getElementById('lock'); return !l||l.style.display==='none'; }
 function syOcupado(){ const a=document.activeElement; return !!(_syToque||document.getElementById('vSheet')||document.querySelector('.overlay.open')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.id!=='passInput')); }
-async function sySube(){ for(let i=0;i<60&&_gbBusy;i++) await new Promise(r=>setTimeout(r,500)); await gbBackup(false); const e=gbState().err; if(e){ const x=new Error(e); x.txt=e; throw x; } _syUp=Date.now(); }
+async function sySube(){ for(let i=0;i<60&&_gbBusy;i++) await new Promise(r=>setTimeout(r,500)); _gbErrE=null; await gbBackup(false); const e=gbState().err; if(e){ const x=new Error(e); x.txt=e; x.tr=syTr(_gbErrE||{}); throw x; } _syUp=Date.now(); }
 function syGuardaCopia(){ try{ store('mh_undo_restore',JSON.stringify({at:new Date().toISOString(),dev:devName(),payload:{data:DATA,set:SET,pipe:PIPE,lost:LOST,citas:CITAS,coach:COACH,mkt:MKT}})); }catch(e){} }
 function syPone(o,x,copia){ if(copia||!undoInfo()) syGuardaCopia(); applyBackup(o,'sy'); sySello(); _syP=0; }
 async function syPaso(manual,forzar){
@@ -11389,14 +11395,21 @@ async function syPaso(manual,forzar){
   for(const x of p) if(!x.yo){ x.o=await syBaja(x,pass); x.c=bkCounts(x.o); }
   syElige(p,k); return 'elegir';
 }
+function syTr(e){ // ¿error pasajero? (red, GitHub ocupado, otro aparato enviando): se reintenta solo
+  if(!e) return false; if(e.tr!==undefined) return e.tr; if(e.clave||e.message==='clave') return false;
+  const st=e.status; if(st===401||st===403||st===404) return false; if(st===409&&/empty/i.test(e.message||'')) return false; return true; }
+let _syRe=0, _syReT=null;
 function syRun(manual,forzar){
   if(_syBusy){ if(manual) toast('Sincronizando…'); return _syBusy; }
+  if(_syReT&&manual){ clearTimeout(_syReT); _syReT=null; _syRe=0; }
   const f=syFalta(); if(f){ syPinta(); _syOkListo(); if(manual) syFaltaHoja(f); return Promise.resolve(); }
   if(navigator.onLine===false){ _syErr='Sin internet. Se sincroniza cuando vuelva la señal.'; syPinta(); _syOkListo(); if(manual) toast(_syErr); return Promise.resolve(); }
   _syVio=Date.now(); _syErr=''; const antes=_syP;
   _syBusy=syPaso(manual,forzar).then(r=>{ _syEst=r; if((r==='ok'||r==='trajo')&&(_syP===antes||(SET.sy&&SET.sy.s===sySig()))) _syP=0; if(manual&&r==='ok') toast('✓ Todo al día: ya podés seguir en otro aparato'); if(manual&&r==='vacio') toast('Todavía no hay datos en la nube'); })
-    .catch(e=>{ _syErr=(e&&e.txt)||(e&&e.message==='copia'?'La copia del otro aparato no se pudo leer completa. Tocá Sincronizar en ese aparato.':MHB.errText(e)); if(manual) toast(_syErr); })
-    .then(()=>{ _syBusy=null; _syOkListo(); syPinta(); if(manual&&!_syErr&&_syEst!=='elegir') ptSync(false); });
+    .then(()=>{ _syRe=0; },e=>{ const t=(e&&e.txt)||(e&&e.message==='copia'?'La copia del otro aparato no se pudo leer completa. Tocá Sincronizar en ese aparato.':MHB.errText(e));
+      if(syTr(e)&&_syRe<3){ const w=[6000,25000,90000][_syRe++]; clearTimeout(_syReT); _syReT=setTimeout(()=>{ _syReT=null; if(!_syBusy&&syAbierta()) syRun(manual&&_syRe>=3,forzar); else syPinta(); },w); return; } // pasajero: se reintenta solo antes de marcar error
+      _syRe=0; _syErr=t; if(manual) toast(_syErr); })
+    .then(()=>{ _syBusy=null; _syOkListo(); syPinta(); if(manual&&!_syErr&&!_syReT&&_syEst!=='elegir') ptSync(false); });
   syPinta(); return _syBusy;
 }
 const SY_BT='width:100%;display:block;padding:14px;border-radius:13px;background:var(--brand,#1C3D60);color:#fff;font-weight:700;font-size:16px;margin-top:10px';
@@ -11421,7 +11434,7 @@ function syConecta(){ const a=document.getElementById('syK1').value.trim(), b=do
   if(!a&&!(SET.pt&&SET.pt.key)){ toast('Falta la clave de sincronización'); return; } if(!b&&!MHB.cfg().token){ toast('Falta la llave «MH respaldos»'); return; }
   if(a){ ptCfg().key=a; ptCfg().err=''; _syC={}; persist(); } if(b) MHB.save({token:b}); try{ const kv=(document.getElementById('syKv')||{}).value||'', o=tokVence(); if(kv) o.respaldos=kv; else if(b) delete o.respaldos; localStorage.setItem('mh_tok_vence',JSON.stringify(o)); }catch(e){} vaultSheet(); syRun(true).then(()=>{ try{ render(); }catch(e){} }); }
 function syTexto(){ const f=syFalta();
-  if(f) return ['off','Falta conectar este aparato']; if(_syBusy) return ['va','Sincronizando…']; if(_syErr) return ['mal',_syErr];
+  if(f) return ['off','Falta conectar este aparato']; if(_syBusy) return ['va','Sincronizando…']; if(_syReT) return ['va','Reintentando en un momento…']; if(_syErr) return ['mal',_syErr];
   if(_syEst==='elegir') return ['mal','Hay datos distintos en otro aparato: tocá Sincronizar para elegir']; if(_syEst==='espera') return ['pend','Otro aparato tiene cambios más nuevos'];
   if(_syP) return ['pend','Hay cambios sin enviar']; if(!_syEst) return ['pend','Todavía no se ha revisado']; return ['ok','Todo al día']; }
 function syPinta(){ const t=syTexto(), b=document.getElementById('syBtn'); if(b){ b.className='sybtn sy-'+t[0]; b.setAttribute('aria-label','Sincronizar. '+t[1]); b.title=t[1]; }
@@ -11435,9 +11448,9 @@ persist=function(){ const r=_syPersist.apply(this,arguments); if(!(SET.sy&&!_syB
   setInterval(()=>{ if(document.visibilityState!=='visible'||!syAbierta()||_syBusy||syFalta()) return;
     if(_syP&&SET.sy&&SET.sy.s===sySig()){ _syP=0; syPinta(); return; }
     if(_syP&&Date.now()-_syP>20000&&Date.now()-_syUp>120000) syRun(false);
-    else if(Date.now()-_syVio>10*60000) syRun(false); },15000);
-  document.addEventListener('visibilitychange',()=>{ if(!syAbierta()) return; if(document.visibilityState==='hidden'){ if(_syP&&!_syBusy) syRun(false); return; } _syToque=0; if(Date.now()-_syVio>20000) setTimeout(()=>syRun(false),300); });
-  window.addEventListener('online',()=>{ if(syAbierta()) syRun(false); });
+    else if(Date.now()-_syVio>(_syErr?2:10)*60000&&!_syReT) syRun(false); },15000);
+  document.addEventListener('visibilitychange',()=>{ if(!syAbierta()) return; if(document.visibilityState==='hidden'){ if(_syP&&!_syBusy) syRun(false); return; } _syToque=0; if(Date.now()-_syVio>20000||_syErr) setTimeout(()=>{ if(!_syBusy) syRun(false); },2500); }); // 2,5 s: al despertar la Mac el Wi-Fi tarda en volver
+  window.addEventListener('online',()=>{ if(syAbierta()) setTimeout(()=>{ if(!_syBusy) syRun(false); },3000); });
   const h=document.querySelector('header .gearbtn'); if(h) h.insertAdjacentHTML('beforebegin','<button id="syBtn" class="sybtn sy-pend" onclick="syRun(true)" aria-label="Sincronizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L3.5 9.2M3.5 4.5v4.7h4.7M4 13a8 8 0 0 0 14.3 4l2.2-2.2M20.5 19.5v-4.7h-4.7"/></svg><i></i></button>');
   const c=document.createElement('style'); c.textContent=`.sybtn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;flex:0 0 auto;border:0;padding:0;margin-left:6px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}
   @media (max-width:480px){header .btxt .sub{display:none}header .brand{min-width:0;flex:1 1 auto}header .btxt .mh{font-size:17px!important;white-space:nowrap}header .sybtn{width:34px;height:34px;margin-left:0}header>button{flex:0 0 auto!important}}
