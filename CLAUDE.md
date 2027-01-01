@@ -168,6 +168,9 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - En el expediente (`renderCumplimiento`), debajo de `docs.id`: `d.idMed` (`DD_IDV`: fis, idc, pas, dimex, otro) y `d.idF` (`ddIdvSet` marca `docs.id` y pone la fecha de hoy si falta). `ddIdvTxt` lo escribe en el PDF como constancia. Con IDC no se guarda copia ni captura (Decreto TSE 16-2025; circular SGF-OFC-1520-2026 aplica la misma idea al CIC/CICOC). No es obligatorio: no entra en `ddFaltan`.
 - Propietario (desde 2026.12.31-b): lo mismo en `d.con.idMed` y `d.con.idF` (`ddIdvConSet`), debajo de `docs.registral`; sale en el PDF como «Verificación de identidad del propietario». No marca ninguna casilla.
 
+## Saldo e IVA declarado (desde 2027.01.01-a)
+- `sum()` da `n = i − g − adj`; `adj` = `ivaAdjTx` (IVA declarado en `SET.ivaPag` menos IVA registrado). La tarjeta Saldo del Resumen y el KPI Saldo del reporte financiero explican la diferencia con `ivaAdjNota(adj)`. La lógica no cambió: solo se muestra.
+
 ## Aumentos en colones: los decide Mario (desde 2026.12.30-c)
 - `rentIncrease` ya no aplica solo: cada aniversario lleva `nuevo` (cuota con IPC), `dec` y `to` (= `nuevo` solo si `m.aum[fecha]==='si'`; si no, igual a `from`). `current` y `cobCuota` usan solo los aplicados. Usar `nuevo` para mostrar la propuesta y `to` para la cuota que rige.
 - Decisión en el contrato: `m.aum={'AAAA-MM-DD':'si'|'no'}` (`aumDec`; `saveMov` lo conserva). Botones en la tarjeta del contrato (`aumHTML`, último año y próximos 60 días) y en Revisar portafolio (`aumchk`, 45 días antes y los pasados sin decidir).

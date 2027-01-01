@@ -2415,6 +2415,7 @@ if(!SET.cmp2){var _tm=thisMonth();var _py=(+_tm.slice(0,4)-1)+_tm.slice(4);SET.c
 let CMP=SET.cmp2;
 
 function inRange(m, desde, hasta){const k=mkey(m.fecha); return k>=desde && k<=hasta;}
+function ivaAdjNota(adj){ if(!adj||Math.abs(adj)<1) return ''; return adj<0?'Saldo = ingresos − gastos + '+fmtCRC(-adj)+' de IVA registrado que no se pagó a Hacienda (IVA declarado)':'Saldo = ingresos − gastos − '+fmtCRC(adj)+' de IVA pagado a Hacienda por encima de lo registrado'; } // por qué el saldo no es solo ingresos − gastos (desde 2027.01.01-a)
 function sum(list){let i=0,g=0,adj=0; list.forEach(m=>{ if(m.cobro==='pend')return; if(m.tipo==='ingreso') i+=crc(m); else if(m.virt) adj+=crc(m); else g+=crc(m); }); return {i,g,adj,n:i-g-adj};}
 function prevYear(p){const f=s=>{const[y,m]=s.split('-');return (parseInt(y)-1)+'-'+m;}; return {desde:f(p.desde),hasta:f(p.hasta)};}
 
@@ -2829,7 +2830,7 @@ function renderResumen(){
   <div class="cards">
     <div class="card"><div class="k"><span class="dot" style="background:var(--ingreso)"></span>Ingresos</div><div class="v ingreso num">${fmtCRC(s.i)}</div>${yoyTxt(s.i,prev.i,false)}</div>
     <div class="card"><div class="k"><span class="dot" style="background:var(--gasto)"></span>Gastos</div><div class="v gasto num">${fmtCRC(s.g)}</div>${yoyTxt(s.g,prev.g,true)}</div>
-    <div class="card net"><div class="k">Saldo del período</div><div class="v neto num">${fmtCRC(s.n)}</div>${yoyTxt(s.n,prev.n,false)}</div>
+    <div class="card net"><div class="k">Saldo del período</div><div class="v neto num">${fmtCRC(s.n)}</div>${yoyTxt(s.n,prev.n,false)}${s.adj&&Math.abs(s.adj)>=1?`<div class="yoy" style="opacity:.85;margin-top:4px">${ivaAdjNota(s.adj)}. Ver «IVA pagado a Hacienda».</div>`:''}</div>
   </div>
 
   ${metaSectionHTML()}
@@ -5964,7 +5965,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2026.12.31-h';
+const APP_VER='2027.01.01-a';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -6977,7 +6978,7 @@ function renderManual(){
     <div class="mf"><code>Gastos</code> = comisiones a colegas + referidos + otros (IVA, legales, mantenimiento, cashback)</div>
     <div class="mf"><code>Saldo</code> = Ingresos − Gastos + ajuste de IVA declarado</div>
     <ul class="mul">
-      <li><b>Ajuste de IVA:</b> al final del mes digitá el IVA realmente pagado a Hacienda; la diferencia <u>solo corrige el saldo</u>. Dejá el mes <b>vacío</b> si aún no declarás; <b>0</b> solo si declaraste en cero.</li>
+      <li><b>Ajuste de IVA:</b> al final del mes digitá el IVA realmente pagado a Hacienda; la diferencia <u>solo corrige el saldo</u>. Por eso el saldo puede no ser igual a ingresos menos gastos: la tarjeta <b>Saldo del período</b> (y el reporte financiero) dice debajo cuánto sumó o restó ese ajuste. Dejá el mes <b>vacío</b> si aún no declarás; <b>0</b> solo si declaraste en cero (en ese caso el IVA registrado de ese mes no cuenta en el saldo).</li>
       <li><b>Meta anual:</b> ingresos cobrados del año ÷ meta. La barra <b>YTD</b> compara contra la meta proporcional al mes (meta ÷ 12 × meses). Una tercera barra <b>sigue el período filtrado</b>: un mes → lo cobrado de ese mes vs meta mensual (meta ÷ 12); un rango de N meses → lo del período vs meta proporcional (meta ÷ 12 × N). El <b>porcentaje mostrado es real</b> (puede pasar del 100%; el relleno se llena y se queda lleno). Color térmico: <span class="mok">verde ≥95%</span> · ámbar 70-94% · rojo &lt;70% (rojo solo cuando de verdad vas atrasado) · <b style="color:#0E7A57">esmeralda→oro 🔥 al superar 110%</b>.</li>
     </ul>
 
@@ -9126,7 +9127,7 @@ function printReport(){
   html+='<div class="bz-kpis">'
     +bizKpi('Ingresos',fmtCRC(s.i),BZ.ing,vsPrev(s.i,ps.i,false))
     +bizKpi('Gastos',fmtCRC(s.g),BZ.gas,vsPrev(s.g,ps.g,true))
-    +bizKpi('Saldo',fmtCRC(s.n),BZ.net,'Margen '+margen+'% de los ingresos')
+    +bizKpi('Saldo',fmtCRC(s.n),BZ.net,'Margen '+margen+'% de los ingresos'+(s.adj&&Math.abs(s.adj)>=1?' · '+ivaAdjNota(s.adj):''))
     +bizKpi('Transacciones',String(totCi+totCg),'#555',totCi+' ingresos · '+totCg+' gastos')
     +'</div>';
 
