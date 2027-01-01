@@ -2583,7 +2583,7 @@ function pickCmp(key){
 function toggleCmp2(v){CMP.on=v;persist();render();}
 function swapCmp(){const d=CMP.aD,h=CMP.aH;CMP.aD=CMP.bD;CMP.aH=CMP.bH;CMP.bD=d;CMP.bH=h;persist();render();}
 
-/* ---------- Navegación (5 grupos con sub-pestañas) ---------- */
+/* ---------- Navegación (5 grupos; desde 2027.01.01-g el bloque «Navegación simple» al final reacomoda los grupos) ---------- */
 let CURRENT='hoy';
 const NAVGROUPS=[
   ['hoy','Hoy',['hoy']],
@@ -2891,7 +2891,7 @@ function renderResumen(){
 
 /* ---------- Liquidez · prueba ácida (Finanzas → Resumen, desde 2027.01.01-c) ----------
    Se calcula sola al abrir el Resumen; no guarda nada (solo SET.liqDeu = otras deudas que anota Mario).
-   Activo líquido = saldos de las cuentas del negocio (Más → Cuentas, sin la personal) + comisiones por cobrar.
+   Activo líquido = saldos de las cuentas del negocio (Finanzas → Cuentas, sin la personal) + comisiones por cobrar.
    Deudas de corto plazo (12 meses) = CCSS (cuotas que faltan del arreglo) + IVA del mes por pagar + renta estimada + otras deudas. */
 function liqNeg(){ return DIST_ACC.map(a=>a[0]).filter(k=>k!=='pr_mario'); }
 function liqFinMes(ym){ const y=+ym.slice(0,4), m=+ym.slice(5,7); return ym+'-'+String(new Date(y,m,0).getDate()).padStart(2,'0'); }
@@ -2940,7 +2940,7 @@ function liqNota(a,P){ // cómo leerla + conclusiones con los números de hoy
 }
 function liqSectionHTML(){
   const P=liqPeriodos();
-  if(!P||!P.M.length) return `<div class="section" data-fold="liq"><h3>Liquidez · prueba ácida</h3><p style="font-size:12.5px;color:var(--muted);margin:0">Se calcula sola apenas anotés los saldos de tus cuentas en <b style="color:var(--paper)">Más → Cuentas</b> («Ajustar saldo»).</p></div>`;
+  if(!P||!P.M.length) return `<div class="section" data-fold="liq"><h3>Liquidez · prueba ácida</h3><p style="font-size:12.5px;color:var(--muted);margin:0">Se calcula sola apenas anotés los saldos de tus cuentas en <b style="color:var(--paper)">Finanzas → Cuentas</b> («Ajustar saldo»).</p></div>`;
   const a=P.M[0], e=liqEstado(a.r), viejo=daysSince(a.fIni)>35&&!ctaMovs().some(m=>m.f>a.fIni);
   const fila=(lbl,r)=>{ const s=liqEstado(r.r); return `<div class="brk"><span class="name">${lbl}${r.hoy?' <small>hoy</small>':''}</span><span class="amt num" style="color:var(--muted);font-weight:500;font-size:12px">${fmtC(r.act)} ÷ ${fmtC(r.pas)}</span><span class="amt num" style="color:${s[1]};min-width:92px;text-align:right">${liqVeces(r.r)}</span></div>`; };
   const tabla=(t,L,lb)=>`<div style="margin-top:12px"><div style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px">${t}</div>${L.slice(0,6).map(r=>fila(lb(r),r)).join('')}</div>`;
@@ -2953,7 +2953,7 @@ function liqSectionHTML(){
       <div class="stat"><div class="sv num">${liqMeses(a.meses)}</div><div class="sk">Colchón con salario</div></div>
     </div>
     <p style="font-size:12.5px;color:var(--muted);margin:6px 0 0">${a.r==null?'No tenés deudas de corto plazo anotadas.':`Por cada colón que debés en los próximos 12 meses tenés ₡${a.r.toFixed(2).replace('.',',')} disponibles.`}</p>
-    ${viejo?`<p style="font-size:12px;color:#B98A2F;margin:6px 0 0">Tus saldos son del ${fmtFecha(a.fIni)}. Actualizalos en Más → Cuentas para que el cálculo sea exacto.</p>`:''}
+    ${viejo?`<p style="font-size:12px;color:#B98A2F;margin:6px 0 0">Tus saldos son del ${fmtFecha(a.fIni)}. Actualizalos en Finanzas → Cuentas para que el cálculo sea exacto.</p>`:''}
     ${liqNota(a,P)}
     ${tabla('Por mes',P.M,r=>fmtMesAno(r.ym))}
     ${tabla('Por trimestre',P.Q,r=>r.q)}
@@ -2963,7 +2963,7 @@ function liqSectionHTML(){
       ${deu.map(x=>`<div class="brk"><span class="name">${x[0]}</span><span class="amt num">${fmtCRC(Math.round(x[1]))}</span></div>`).join('')}
       <div class="brk"><span class="name">Otras deudas <small>tarjetas, préstamos, comisiones que debés a colegas · escribilas aquí</small></span><input type="text" inputmode="numeric" value="${(+SET.liqDeu||0).toLocaleString('es-CR')}" onchange="liqDeuSet(this.value)" style="width:120px;text-align:right"></div>
       <div class="brk"><span class="name"><b>Deudas de los próximos 12 meses</b></span><span class="amt num"><b>${fmtCRC(Math.round(a.pas))}</b></span></div>
-      <p style="font-size:11.5px;color:var(--muted);margin:8px 0 0;line-height:1.5">Cuentas y efectivo: los saldos de Más → Cuentas más los movimientos registrados, sin tu cuenta personal; dólares a ₡${a.tc}. CCSS, renta y salario salen del Forecast. IVA: el del mes (y el del mes anterior hasta el día 15). Colchón = dinero disponible ÷ (gastos fijos del mes + tu salario). Es un análisis de liquidez con tus números, no un estado financiero.</p></div>
+      <p style="font-size:11.5px;color:var(--muted);margin:8px 0 0;line-height:1.5">Cuentas y efectivo: los saldos de Finanzas → Cuentas más los movimientos registrados, sin tu cuenta personal; dólares a ₡${a.tc}. CCSS, renta y salario salen del Forecast. IVA: el del mes (y el del mes anterior hasta el día 15). Colchón = dinero disponible ÷ (gastos fijos del mes + tu salario). Es un análisis de liquidez con tus números, no un estado financiero.</p></div>
     </details>
   </div>`;
 }
@@ -3151,7 +3151,7 @@ function ahorroHTML(){
   </div>`;
 }
 
-/* ---------- Distribución por cuentas (Más → Cuentas) ----------
+/* ---------- Distribución por cuentas (Finanzas → Cuentas) ----------
    Toma los ingresos COBRADOS del mes (de fichas de colocación / pipeline o registrados a mano)
    con su IVA, comisión al colega y referidos ligados (lid), y reparte cada uno entre cuentas.
    Regla de moneda: se convierte a colones solo lo que se gasta en colones (IVA, mitad de la renta,
@@ -3382,7 +3382,7 @@ function distCalc(){
     :`<div class="dreg"><button class="dbtn" onclick="distRegistrar()">✓ Ya lo hice: registrar en mis saldos</button><small>Crea los movimientos de cada paso con el tipo de cambio al que vendiste.</small></div>`;
   out.innerHTML=distStepsHTML(R,tc,info)+regBtn;
 }
-/* ---------- Saldos y movimientos reales de las cuentas (Más → Cuentas) ----------
+/* ---------- Saldos y movimientos reales de las cuentas (Finanzas → Cuentas) ----------
    SET.ctaMov: [{id,f,de,a,mDe,mA,tc,tipo,ing,nota}]  de/a = clave de cuenta (DIST_ACC) o 'ext' (afuera).
      mDe = monto que sale, en la moneda de la cuenta «de»; mA = monto que entra, en la moneda de la cuenta «a».
    SET.ctaIni: {clave:{monto,f}}  saldo real a una fecha (Ajustar saldo); los movimientos anteriores a esa fecha no cuentan.
@@ -5918,7 +5918,7 @@ function renderReportes(){
      </div>
      <div class="rcard">
        <div class="rct">📚 Histórico por año</div>
-       <div class="rcd">Meta vs. alcance, ingresos, gastos, saldo y crecimiento de todos tus años, más la estacionalidad por mes — el mismo contenido de Finanzas → Histórico.</div>
+       <div class="rcd">Meta vs. alcance, ingresos, gastos, saldo y crecimiento de todos tus años, más la estacionalidad por mes — el mismo contenido de Más → Histórico.</div>
        <button onclick="printHistorico()">⎙ Generar PDF</button>
      </div>
      <div class="rcard">
@@ -6058,7 +6058,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2027.01.01-f';
+const APP_VER='2027.01.01-g';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -6073,7 +6073,7 @@ function renderAjustes(){
       <div class="seg" style="flex:0 0 auto;width:225px"><button type="button" class="${SET.theme==='light'?'on':''}" onclick="applyTheme('light')">Claro</button><button type="button" class="${(SET.theme!=='light'&&SET.theme!=='dark')?'on':''}" onclick="applyTheme('auto')">Auto</button><button type="button" class="${SET.theme==='dark'?'on':''}" onclick="applyTheme('dark')">Oscuro</button></div>
     </div>
     <div class="setrow" style="align-items:flex-start">
-      <div class="l">Meta anual de ingresos<small>Activa la barra de avance en el Resumen · dejala en 0 (o vacía) para ocultarla. Se edita, año por año, en <b>Finanzas → Histórico</b></small></div>
+      <div class="l">Meta anual de ingresos<small>Activa la barra de avance en el Resumen · dejala en 0 (o vacía) para ocultarla. Se edita, año por año, en <b>Más → Histórico</b></small></div>
       <button class="ghostbtn" onclick="go('historico')">Ver / editar</button>
     </div>
     <div class="setrow"><div class="l">Notificaciones<small>${notifStatus()==='denied'?'Bloqueadas en Safari para este sitio. Corregilo en: Safari (menú) → Ajustes → Sitios web → Notificaciones → buscá este sitio → cambiá a «Permitir», y volvé a intentar':'Alertas del sistema al abrir la app: vencimientos, aniversario IPC, seguimientos sin avanzar'}</small></div><button class="ghostbtn" onclick="toggleNotif()" ${notifStatus()==='denied'?'disabled style="opacity:.5"':''}>${SET.notif&&notifStatus()==='granted'?'Activadas ✓':'Activar'}</button></div>
@@ -7022,15 +7022,15 @@ function renderManual(){
     <div class="mh1">Manual de uso</div>
     <div class="msub">MH Finance Costa Rica · Gestión de negocios</div>
 
-    <div class="mh2"><span>1.</span> Navegación: 5 grupos + búsqueda + notificaciones</div>
-    <p>La barra inferior tiene <b>5 botones</b>. Los que agrupan varias pantallas muestran un <b>control segmentado</b> arriba para cambiar entre ellas. Arriba, junto al botón «+», el ícono <b>🔍</b> abre una <b>búsqueda global</b>: escribís y salen coincidencias de propiedades, clientes/citas y corredores — tocás el resultado y saltás directo a la ficha o pantalla correspondiente.</p>
+    <div class="mh2"><span>1.</span> Navegación: 5 botones + búsqueda + notificaciones</div>
+    <p>La barra inferior tiene <b>5 botones</b>. Finanzas y Negocio muestran arriba un <b>control segmentado</b> de 3 o 4 opciones, todas a la vista (sin deslizar). <b>Más</b> abre una lista ordenada, como Ajustes del iPhone: tocás una opción y arriba aparece <b>‹ Más</b> para volver. Desde el 1 de enero de 2027 la app tiene 12 lugares en vez de 21 pestañas; ninguna función se quitó, solo cambió dónde está. Arriba, junto al botón «+», el ícono <b>🔍</b> abre una <b>búsqueda global</b>: escribís y salen coincidencias de propiedades, clientes/citas y corredores — tocás el resultado y saltás directo a la ficha o pantalla correspondiente.</p>
     <p>En <b>Ajustes → Notificaciones</b> podés activar alertas del sistema (banner nativo del dispositivo): al abrir la app, si hay contratos en ventana de aviso, aniversarios de IPC del mes o seguimientos de citas sin avanzar 5+ días, te llega una notificación (máximo una por día). Requiere dar permiso una vez; si el dispositivo lo bloquea, hay que habilitarlo desde Ajustes de Safari/iOS.</p>
     <table class="mtbl">
       <tr><td>Hoy</td><td>Centro de mando del día y pantalla de inicio: números del mes, <b>meta YTD</b>, pendientes, prioridades y <b>Scorecard</b> (lo que antes era «Ejecutivo» quedó integrado aquí).</td></tr>
-      <tr><td>Finanzas</td><td><b>Resumen</b> · <b>Movim.</b> · <b>Reportes</b> (comparativos con gráfico + PDF) · <b>Forecast</b> · <b>Histórico</b>.</td></tr>
-      <tr><td>Negocio</td><td><b>Pipeline</b> · <b>Citas</b> · <b>Marketing</b> · <b>Buscan</b> · <b>Estudios</b>. No afectan las cifras reales.</td></tr>
+      <tr><td>Finanzas</td><td><b>Resumen</b> (con la prueba ácida) · <b>Movim.</b> · <b>Cuentas</b> (saldos y reparto de comisiones) · <b>Forecast</b>.</td></tr>
+      <tr><td>Negocio</td><td><b>Pipeline</b> · <b>Citas</b> · <b>Buscan</b>. No afectan las cifras reales.</td></tr>
       <tr><td>Alquileres</td><td>Contratos: estado, vencimientos, día de pago, IPC, ficha PDF, recibo.</td></tr>
-      <tr><td>Más</td><td><b>Viaje</b> · <b>Cuentas</b> · <b>Cumplimiento</b> · <b>Cierre de año</b> · <b>Colocadas</b> · <b>Coaching</b> · <b>Asistente</b> (IA) · <b>Ajustes</b> · <b>Manual</b>. El engranaje ⚙︎ también abre Ajustes.</td></tr>
+      <tr><td>Más</td><td>Una lista en cuatro grupos. <b>Reportes:</b> Reportes (todos los PDF, comparativos con gráfico) · Histórico · Marketing · Cierre de año. <b>Trámites:</b> Cumplimiento. <b>Herramientas:</b> Estudios de mercado · Colocadas · Modo viaje · Asistente · Coaching. <b>La app:</b> Ajustes · Manual. El engranaje ⚙︎ de arriba también abre Ajustes.</td></tr>
     </table>
     <p><b>Imagen:</b> interfaz en el azul institucional de MH Finance con el <b>logo nuevo en blanco</b> (sin dorado), íconos de línea, barra de navegación flotante, tarjeta de saldo destacada y pantalla de acceso en azul. El color <b>ámbar</b> solo marca lo que va a medias (por ejemplo, una meta entre 70 y 94 %). Los PDF llevan el logo horizontal y el estilo de la página web (sección 9). El ícono de la app también se renovó (para verlo en el iPhone hay que quitar el acceso directo y volver a agregarlo a la pantalla de inicio).</p>
     <p>El botón <b>＋ Nuevo</b> crea una transacción desde cualquier pantalla (en Pipeline agrega al pipeline, en Citas agenda una cita). El <b>tema automático</b> usa modo oscuro de 6 pm a 6 am y claro de día.</p>
@@ -7038,6 +7038,7 @@ function renderManual(){
 
     <div class="mh2"><span>2.</span> Hoy (centro de mando)</div>
     <p>La pantalla de inicio. <b>No guarda nada nuevo</b>: lee y prioriza lo que ya está en las otras pantallas.</p>
+    <p><b>Botones rápidos</b> (debajo de los números del mes): <b>Registrar visita</b>, <b>Nueva cita</b>, <b>Pegar solicitud</b> (de la página web) y <b>Cobros del mes</b> (abre Alquileres en los cobros). Un toque y la hoja queda abierta para escribir.</p>
     <ul class="mul">
       <li><b>Cobrado · este mes</b> y <b>Esperado · próx. mes</b> (pipeline ponderado a 1 mes).</li>
       <li><b>Meta del año a la fecha (YTD):</b> barra con lo cobrado vs. la meta proporcional a los meses transcurridos, comisiones <b>por cobrar</b>, <b>qué te falta este mes</b> (monto y cuántos cierres más a tu ticket promedio) y tu <b>racha</b> de meses seguidos cumpliendo la meta mensual.</li>
@@ -7072,7 +7073,7 @@ function renderManual(){
     <div class="mf"><code>Saldo</code> = Ingresos − Gastos + ajuste de IVA declarado</div>
     <ul class="mul">
       <li><b>Ajuste de IVA:</b> al final del mes digitá el IVA realmente pagado a Hacienda; la diferencia <u>solo corrige el saldo</u>. Por eso el saldo puede no ser igual a ingresos menos gastos: la tarjeta <b>Saldo del período</b> (y el reporte financiero) dice debajo cuánto sumó o restó ese ajuste. Dejá el mes <b>vacío</b> si aún no declarás; <b>0</b> solo si declaraste en cero (en ese caso el IVA registrado de ese mes no cuenta en el saldo).</li>
-      <li><b>Liquidez · prueba ácida</b> (Resumen, debajo de la meta): se calcula sola cada vez que abrís la app, sin apretar nada. <code>Prueba ácida</code> = dinero disponible ÷ deudas de los próximos 12 meses. <b>Dinero disponible</b> = saldos de las cuentas del negocio en Más → Cuentas (sin tu cuenta personal; dólares al tipo de cambio de Ajustes) + <b>efectivo</b> en colones y dólares + comisiones por cobrar. <b>Deudas</b> = cuotas que faltan del arreglo con la CCSS + IVA del mes por pagar + renta estimada del Forecast + otras deudas que anotés (tarjetas, préstamos, comisiones que le debés a colegas). Verde «Sana» desde 1,5; amarillo «Justa» entre 1 y 1,5; rojo «En riesgo» debajo de 1. Muestra la cifra de hoy, los últimos 6 meses (al cierre de cada mes) y los trimestres, desde la primera fecha en que anotaste saldos. También da el <b>colchón</b>: cuántos meses aguanta el negocio sin cerrar nada, pagando gastos fijos y tu salario. Si tus saldos tienen más de un mes sin cambios, te avisa que los actualicés. Debajo trae <b>Cómo leerla</b> y <b>Conclusiones de hoy</b>, que se escriben solas con tus números: el nivel, si mejoró o bajó frente al mes anterior, el colchón, cuánto está en dólares, si tenés mucho efectivo y cuánto depende de comisiones por cobrar.</li>
+      <li><b>Liquidez · prueba ácida</b> (Resumen, debajo de la meta): se calcula sola cada vez que abrís la app, sin apretar nada. <code>Prueba ácida</code> = dinero disponible ÷ deudas de los próximos 12 meses. <b>Dinero disponible</b> = saldos de las cuentas del negocio en Finanzas → Cuentas (sin tu cuenta personal; dólares al tipo de cambio de Ajustes) + <b>efectivo</b> en colones y dólares + comisiones por cobrar. <b>Deudas</b> = cuotas que faltan del arreglo con la CCSS + IVA del mes por pagar + renta estimada del Forecast + otras deudas que anotés (tarjetas, préstamos, comisiones que le debés a colegas). Verde «Sana» desde 1,5; amarillo «Justa» entre 1 y 1,5; rojo «En riesgo» debajo de 1. Muestra la cifra de hoy, los últimos 6 meses (al cierre de cada mes) y los trimestres, desde la primera fecha en que anotaste saldos. También da el <b>colchón</b>: cuántos meses aguanta el negocio sin cerrar nada, pagando gastos fijos y tu salario. Si tus saldos tienen más de un mes sin cambios, te avisa que los actualicés. Debajo trae <b>Cómo leerla</b> y <b>Conclusiones de hoy</b>, que se escriben solas con tus números: el nivel, si mejoró o bajó frente al mes anterior, el colchón, cuánto está en dólares, si tenés mucho efectivo y cuánto depende de comisiones por cobrar.</li>
       <li><b>Meta anual:</b> ingresos cobrados del año ÷ meta. La barra <b>YTD</b> compara contra la meta proporcional al mes (meta ÷ 12 × meses). Una tercera barra <b>sigue el período filtrado</b>: un mes → lo cobrado de ese mes vs meta mensual (meta ÷ 12); un rango de N meses → lo del período vs meta proporcional (meta ÷ 12 × N). El <b>porcentaje mostrado es real</b> (puede pasar del 100%; el relleno se llena y se queda lleno). Color térmico: <span class="mok">verde ≥95%</span> · ámbar 70-94% · rojo &lt;70% (rojo solo cuando de verdad vas atrasado) · <b style="color:#0E7A57">esmeralda→oro 🔥 al superar 110%</b>.</li>
     </ul>
 
@@ -7100,7 +7101,7 @@ function renderManual(){
       <li><b>Solicitudes de propietarios:</b> cuando alguien llena «Quiero vender o alquilar mi propiedad» en tu página, copiá ese mensaje de WhatsApp (o el texto del correo) y usá el mismo botón <b>🌐 Pegar solicitud de la web</b>. Te muestra una tarjeta con propietario, operación, zona, precio que espera y disponibilidad; la revisás y guardás. Entra al pipeline como <b>Propietario web</b>, en <b>Por evaluar</b>, con comisión en 0, así que no suma a tus proyecciones. Si la tomás, abrila y poné la comisión, o creala en MH Portadas y vinculala: deja de estar por evaluar. Si no la tomás, marcala como perdida. Te avisa si ese propietario ya está en tu pipeline. Si pasan 5 días sin movimiento, sale en <b>Hoy → Seguimiento</b> con un mensaje para él.</li>
       <li><b>🌐 Pegar solicitud de la web:</b> el mismo botón de Citas está también arriba del pipeline. Si la propiedad ya es un negocio tuyo, la cita queda ligada a ese negocio; si no, se crea el negocio (vinculado a MH Portadas) con la cita. Detalle en la sección 7.</li>
       <li><b>Lista por asesor:</b> debajo de los indicadores, el pipeline se divide en grupos: primero <b>Mis propiedades</b> (propias y 50/50) y después <b>un grupo por cada colega</b>, con el total y cuántos negocios tiene. Tocá el nombre para abrir o cerrar el grupo; adentro cada negocio tiene la misma ficha de siempre y, al final, sus vencidos. <b>Negocios perdidos</b> también va cerrado, ordenado por asesor.</li>
-      <li><b>⎙ PDF del pipeline vigente</b> (botón en esta pantalla): el mismo reporte interno de Finanzas → Reportes, con los negocios por etapa y por asesor (9).</li>
+      <li><b>⎙ PDF del pipeline vigente</b> (botón en esta pantalla): el mismo reporte interno de Más → Reportes, con los negocios por etapa y por asesor (9).</li>
       <li><b>Salud del pipeline (0-100):</b> aviso arriba de la pantalla, combina 3 señales — % de propiedades con más de 60 días sin cerrar, % del pipeline total ya vencido (+3 meses sin visitas registradas), y cuántas activas llevan 45+ días sin ninguna cita agendada. Semáforo: verde ≥80 (Saludable), ámbar 55-79 (Atención), rojo &lt;55 (Crítico). Fórmula: <code>100 − %con60días×0.4 − %vencido×0.4 − %sinVisitas45d×0.2</code>.</li>
       <li>Cada negocio en proceso con su comisión y plazo (1/2/3 meses). Suma solo en su casilla de plazo.</li>
       <li><b>Etapa del negocio</b> (en vez de un % libre): <b>Captada 10%</b> · <b>Con visitas 25%</b> · <b>Oferta 50%</b> · <b>Negociando 75%</b> · <b>Firmado 95%</b>. La etapa define la probabilidad que usan el pipeline ponderado, Hoy y el Forecast. Cada tarjeta muestra su etapa. Los negocios viejos sin etapa toman la más cercana a su % cuando los editás.</li>
@@ -7182,7 +7183,7 @@ function renderManual(){
       <li>Solo compara con fichas publicadas <b>Con mis datos</b>. Los clientes se guardan en tu aparato y en el respaldo cifrado; a la página no va nada.</li>
     </ul>
 
-    <div class="mh2"><span>7.3</span> Estudio de mercado (Negocio → Estudios)</div>
+    <div class="mh2"><span>7.3</span> Estudio de mercado (Más → Estudios de mercado)</div>
     <ul class="mul">
       <li><b>La propiedad:</b> anotá zona, metros y características, y escogé si se compara por m² de <b>construcción</b> o de <b>lote</b>.</li>
       <li><b>Comparables:</b> agregá anuncios vigentes que de verdad se parezcan, con precio, metros, enlace y la fecha en que los viste. <b>No usar</b> deja uno fuera sin borrarlo.</li>
@@ -7219,7 +7220,7 @@ function renderManual(){
       <li>El reporte de cierre usa el mismo último dato de Marketing.</li>
     </ul>
 
-    <div class="mh2"><span>8.</span> Embudo de marketing (Negocio → Marketing)</div>
+    <div class="mh2"><span>8.</span> Embudo de marketing (Más → Marketing)</div>
     <p>Mide de <b>cuánta gente te ve</b> a <b>cuántos negocios cerrás</b>. Vive en el grupo <b>Negocio</b>. No toca cifras reales.</p>
     <ul class="mul">
       <li><b>Cada mes digitás pocos datos</b> (con las flechas ‹ › elegís el mes): el <b>alcance de este mes</b> (el número que te da Facebook — métrica de los <b>últimos 28 días</b>, no acumulado) y, por propiedad, <b>vistas de Marketplace</b> y <b>consultas</b>. ~2 min.</li>
@@ -7232,7 +7233,7 @@ function renderManual(){
     </ul>
     <div class="mtip">El embudo cuenta <b>solo</b> los leads con origen «Redes», para no inflar la conversión con referidos o clientes de colegas. La exposición (alcance/consultas) también alimenta el <b>reporte de cierre</b> al propietario.</div>
 
-    <div class="mh2"><span>9.</span> Reportes (Finanzas → Reportes)</div>
+    <div class="mh2"><span>9.</span> Reportes (Más → Reportes)</div>
     <p>Hub de comparativos y documentos de negocio. <b>No incluye</b> los documentos por propiedad (ficha resumen, reporte de gestión, reporte de cierre y recibo): esos se generan desde la tarjeta de cada propiedad (Alquileres, Pipeline o Citas), con el mismo diseño que estos reportes.</p>
     <ul class="mul">
       <li><b>Comparativo (uno solo, con dos modos):</b> <b>vs. año anterior</b> — automático según el período elegido arriba, con el gráfico de evolución (Saldo / Ingresos / Gastos, línea punteada = año anterior) que antes estaba en la pantalla «Gráficos» — o <b>Libre · A vs. B</b> (dos rangos cualquiera, ej. enero 2025 vs. enero 2026). Una sola casilla decide si el comparativo va en el PDF.</li>
@@ -7253,7 +7254,7 @@ function renderManual(){
     <p><b>Antes de generar la Cartera de alquileres</b> se abre una hoja para elegir qué incluir: contratos <b>vigentes</b>, <b>en aviso de salida</b> y/o <b>cancelados</b>, si incluir el portafolio de colegas, los nombres de propietario e inquilino, los próximos aumentos por IPC y el anexo de índices. Atajos: <i>Solo activos</i>, <i>Solo vigentes</i>, <i>Solo en aviso</i> y <i>Todo</i>. La app recuerda tu última selección.</p>
     <p><b>Formato único:</b> todos los PDF de la app — los de negocio y los documentos por propiedad (ficha de contrato, reporte de gestión, reporte de cierre y recibo) — usan el mismo encabezado con logo, tipografía, colores, tarjetas, tablas y pie. Los que van al propietario dicen en el pie que son documento de respaldo / confidencial; los internos, «Documento de uso interno».</p>
 
-    <div class="mh2"><span>9.1</span> Histórico (Finanzas → Histórico)</div>
+    <div class="mh2"><span>9.1</span> Histórico (Más → Histórico)</div>
     <ul class="mul">
       <li><b>Meta vs. alcance por año:</b> una barra por año con lo cobrado real contra la meta vigente ese año (línea punteada), coloreada por cumplimiento (verde ≥95%, ámbar 70-94%, rojo &lt;70%).</li>
       <li><b>Estacionalidad:</b> promedio de ingresos por mes calendario a través de todos tus años — resalta tus 3 mejores y 3 meses más flojos.</li>
@@ -7264,7 +7265,7 @@ function renderManual(){
     <div class="mh2"><span>10.</span> Forecast fiscal (Finanzas → Forecast)</div>
     <p>Proyecta el <b>cierre de año</b> de tu negocio (persona jurídica), de lo que cobrás (<b>bruto</b>) a lo que queda <b>neto</b> después de todo. Toma tus cifras reales y las completa con campos que llenás vos o tu contador. <b>No registra movimientos</b>: solo lee y proyecta.</p>
     <ul class="mul">
-      <li><b>⎙ PDF del forecast</b> (botón en esta pantalla): el reporte interno «Forecast del año» de Finanzas → Reportes, con las mismas cuentas (9).</li>
+      <li><b>⎙ PDF del forecast</b> (botón en esta pantalla): el reporte interno «Forecast del año» de Más → Reportes, con las mismas cuentas (9).</li>
       <li><b>3 vistas</b> (botón arriba): <i>Anual proyectado</i> (todo el año), <i>Mensual prom.</i> (anual ÷ 12) y <i>Real a hoy</i> (solo lo cobrado, prorrateado a los meses transcurridos).</li>
       <li><b>3 escenarios del pipeline</b> (con su bruto y neto lado a lado): <b>Conservador</b> = solo cobrado + por cobrar, sin pipeline (tu piso). <b>Probable</b> (el que se usa por defecto en Resumen y reportes) = cobrado + por cobrar + pipeline realista. <b>Optimista</b> = el cálculo anterior, todo el pipeline × su % (tu techo). <b>Tendencia por temporada:</b> el pipeline solo cubre el mes actual y el siguiente; los meses que quedan hasta diciembre se proyectan con tu ritmo de los últimos 2 años repartido según lo que solés colocar en cada mes (el mismo reparto de las metas mensuales). En Probable va con el % de contingencia; en Optimista, al ritmo de tu meta si es mayor; Conservador no la usa. A inicio de año el % de comisiones a colegas y gastos se toma sobre todo de tus 2 años anteriores y, conforme avanza el año, de lo real. Debajo de los escenarios ves cuánto del año cubre el escenario probable contra tu meta.</li>
       <li><b>Cómo se arma el pipeline probable:</b> (1) solo negocios vigentes — los de +3 meses en pipeline quedan fuera; (2) solo los que cierran este año según su plazo; (3) cada uno a la probabilidad de su <b>etapa</b>; si no tiene etapa, su % se topa en tu <b>tasa histórica de cierre</b> (cerrados ÷ cerrados + perdidos, desde 5 negocios decididos; antes, 50%); (4) se descuenta el <b>margen de contingencia</b> (15% por defecto, editable en «Lo que podés ajustar»). Además, las comisiones <b>por cobrar con más de 60 días</b> cuentan al 80%.</li>
@@ -7300,7 +7301,7 @@ function renderManual(){
     </ul>
     <div class="mtip">No registra movimientos ni cambia tus cifras: es una guía general, no asesoría financiera personalizada.</div>
 
-    <div class="mh2"><span>10.3</span> Cuentas (Más → Cuentas)</div>
+    <div class="mh2"><span>10.3</span> Cuentas (Finanzas → Cuentas)</div>
     <p>Apartado para repartir cada comisión entre las cuentas de la sociedad, con los mismos % del Ahorro sugerido. <b>Toma los datos de tus registros</b>: no hay que digitar nada.</p>
     <ul class="mul">
       <li><b>Repartir comisiones:</b> aparecen solas las comisiones <b>cobradas</b> del mes, tanto las cerradas desde el pipeline o la ficha de colocación como los ingresos que registraste a mano, con su IVA, la comisión al colega y al referido. Tocás una para ver su reparto, o <b>Todo el mes</b> para el total. Con ‹ › cambiás de mes. Las que están por cobrar aparecen cuando las marcás como cobradas. <b>No tenés que escribir montos:</b> lo cobrado y lo pagado al colega o al referido salen de la ficha del cierre; si algo está mal, corregilo en el cierre (Finanzas → Movimientos) y el reparto se ajusta solo. La pantalla abre en la primera comisión del mes que todavía no repartiste.</li>
@@ -7319,13 +7320,13 @@ function renderManual(){
 
     <p><b>Reparto con gastos fijos, guía de cuentas y reservas</b></p>
     <ul class="mul">
-      <li>En Más → Cuentas, el reparto de cada comisión toma los <b>gastos fijos de la pantalla de Forecast</b>: contador, internet, CCSS (hasta agosto 2027), las provisiones de SUGEF, EEFF y firma digital, y tu salario. Si cambiás un monto en Forecast, el reparto se ajusta solo.</li>
+      <li>En Finanzas → Cuentas, el reparto de cada comisión toma los <b>gastos fijos de la pantalla de Forecast</b>: contador, internet, CCSS (hasta agosto 2027), las provisiones de SUGEF, EEFF y firma digital, y tu salario. Si cambiás un monto en Forecast, el reparto se ajusta solo.</li>
       <li><b>Orden en que cada comisión cubre el mes:</b> colegas y referidos → IVA y renta → fondo de emergencia/ahorro → <b>contador y provisiones</b> (a Promérica · Gastos contabilidad) → <b>operación</b>: internet, CCSS y otros gastos (a Promérica · MH Finance ₡) → <b>tu salario</b> (a Promérica · Mario H ₡) → lo que sobra queda como colchón.</li>
       <li><b>Gastos fijos del mes y reservas:</b> la tabla muestra cuánto necesitás cada mes y en qué cuenta va cada gasto. Para lo que no se paga cada mes (canon SUGEF, EEFF, firma digital) apartás una cuota mensual y la app te dice cuánto deberías tener apartado hoy y cuándo es el próximo pago.</li>
       <li><b>Fondo de emergencia:</b> 6 meses de lo que necesitás cada mes (gastos fijos + otros gastos + tu salario), mitad en colones y mitad en dólares. La tarjeta muestra cuántos meses te cubre sin ningún cierre.</li>
       <li>En «Ajustes, IBAN y cómo funciona el reparto» → «Ajustes del reparto» podés poner otro monto para operación, contador y provisiones o salario; si los dejás vacíos, se toman de Forecast.</li>
           <li><b>Efectivo ₡ y Efectivo $</b> (al final de «Tus cuentas»): «Poner saldo» con los billetes del negocio que tenés a mano. Cuando sacás del cajero o pagás en efectivo, tocá «Actualizar saldo» en el efectivo (y en la cuenta de donde salió). Cuenta como dinero disponible en la prueba ácida y en el «Total del negocio», pero no tiene IBAN ni meta de reparto.</li>
-          <li><b>Tus cuentas</b> (arriba en Más → Cuentas): cada cuenta muestra su <b>saldo</b>, su <b>meta</b> y un estado: <b>✓ Bien</b>, <b>Falta</b> o <b>Sobra</b>. Metas: Gastos contabilidad = contador del mes + IVA del mes + provisiones apartadas a la fecha + la parte en colones de la reserva de renta e impuesto de jurídica (montos de Forecast); MH Finance $ = la parte en dólares de esa reserva; MH Finance ₡ = un mes de operación; Mario H = tu salario del mes; Multimoney ₡ (1) y BAC $ = cada uno la mitad del fondo de emergencia; Multimoney $ (1) = colchón de 2 meses de lo que necesitás. Las cuentas de ahorro no tienen tope.</li>
+          <li><b>Tus cuentas</b> (arriba en Finanzas → Cuentas): cada cuenta muestra su <b>saldo</b>, su <b>meta</b> y un estado: <b>✓ Bien</b>, <b>Falta</b> o <b>Sobra</b>. Metas: Gastos contabilidad = contador del mes + IVA del mes + provisiones apartadas a la fecha + la parte en colones de la reserva de renta e impuesto de jurídica (montos de Forecast); MH Finance $ = la parte en dólares de esa reserva; MH Finance ₡ = un mes de operación; Mario H = tu salario del mes; Multimoney ₡ (1) y BAC $ = cada uno la mitad del fondo de emergencia; Multimoney $ (1) = colchón de 2 meses de lo que necesitás. Las cuentas de ahorro no tienen tope.</li>
       <li><b>Saldo:</b> tocá la fila de la cuenta («Poner saldo») y escribí lo que ves en el banco. Desde ahí la app suma los repartos que registrás con «Ya lo hice». Cuando no coincida con el banco (gastos con tarjeta, intereses), tocá «Actualizar saldo». Lo ideal: una vez al mes, el día 1.</li>
       <li><b>💵 Mantener en dólares:</b> si el tipo de cambio está bajo, activá esta casilla en «Ajustes, IBAN y cómo funciona el reparto». El reparto y la guía solo te piden vender lo que vas a pagar en colones ese mes (contador, IVA, operación y salario). La reserva de renta y las provisiones se quedan en Promérica · MH Finance $, y el fondo de emergencia completo en BAC $. Cuando el tipo de cambio mejore, la desactivás y vuelve a mitad colones, mitad dólares.</li>
       <li><b>Qué hacer ahora:</b> la app usa el colchón (Multimoney $ (1)) para llenar lo que falta del mes, en este orden: Gastos contabilidad → MH Finance $ → MH Finance ₡ → Mario H. El fondo de emergencia solo se llena con lo que el colchón tenga por encima de sus 2 meses; si no, se va llenando con el ahorro de cada comisión. Operación y salario se calculan por lo que queda del mes (el día 1 es el mes completo). En enero, febrero y marzo, la meta de Gastos contabilidad incluye la renta del año anterior, que se paga en marzo; y hasta el 15 de cada mes, el IVA del mes anterior. Si el colchón pasa de 2 meses, te sugiere pasar el excedente al ahorro de largo plazo.</li>
@@ -8216,7 +8217,7 @@ function loseLinkedCitas(pipeId){
   CITAS.forEach(c=>{ if(c.lid===pipeId && CITA_VIVAS.indexOf(c.estado)>=0) c.estado='nocontinua'; });
 }
 
-/* ----- Embudo de marketing (Negocio → Marketing) ----- */
+/* ----- Embudo de marketing (Más → Marketing) ----- */
 let MKT_MONTH=mkLocal(), MKT_SCOPE='todas', MKT_PER='ano';
 const ORIG_LBL={redes:'Redes',web:'Página web',referido:'Referido',colega:'Colega',directo:'Directo'};
 const ORIG_COL={redes:'#27557F',web:'#2E8B8B',referido:'#C99A33',colega:'#7C6F9B',directo:'#8B97A6'};
@@ -9057,7 +9058,7 @@ function printHistorico(){
     html+=SEC('Estacionalidad','promedio de ingresos por mes calendario · '+ys.size+' años');
     html+=mrB({t:'cols',v:avgs.map(a=>a.avg),x:avgs.map(a=>MES[a.i]),f:avgs.map(a=>fmtCRCk(a.avg).replace('₡','')),r:bot3,w:680,h:150,nota:'Meses más fuertes: '+top3.map(i=>MES[i]).join(', ')+'. En rojo, los más flojos.'});
   }
-  html+='<div class="rep-notes"><b>Notas.</b> Ingresos = comisiones cobradas (excluye «por cobrar»). Años cerrados = cifra final; el año en curso, a la fecha. El saldo descuenta el ajuste de IVA según lo declarado a Hacienda. La meta de cada año es la registrada en Finanzas → Histórico. *Crecimiento contra el año anterior; el año en curso se compara contra el mismo corte (enero a este mes) del año anterior.</div>';
+  html+='<div class="rep-notes"><b>Notas.</b> Ingresos = comisiones cobradas (excluye «por cobrar»). Años cerrados = cifra final; el año en curso, a la fecha. El saldo descuenta el ajuste de IVA según lo declarado a Hacienda. La meta de cada año es la registrada en Más → Histórico. *Crecimiento contra el año anterior; el año en curso se compara contra el mismo corte (enero a este mes) del año anterior.</div>';
   html+=bizFoot();
   bizPrint('Histórico por año', html);
 }
@@ -9642,7 +9643,7 @@ function renderForecast(){
 
   <div class="section" style="cursor:pointer" onclick="go('historico')">
     <h3>Histórico por año <span class="small">meta · bruto · gastos · saldo · comparación entre años →</span></h3>
-    <p style="font-size:12.5px;color:var(--muted);margin:0">Ver la tabla consolidada de todos tus años, el gráfico de meta vs. alcance y la estacionalidad en <b style="color:var(--paper)">Finanzas → Histórico</b>.</p>
+    <p style="font-size:12.5px;color:var(--muted);margin:0">Ver la tabla consolidada de todos tus años, el gráfico de meta vs. alcance y la estacionalidad en <b style="color:var(--paper)">Más → Histórico</b>.</p>
   </div>
 
   ${cashflowHTML()}`;
@@ -11741,6 +11742,62 @@ function repSemana(){ const lim=sgMas(todayISO(),-6), E=SET.repEnv||{};
       return `<button class="rvcita" onclick="REP_SEM=true;repEnviar('${encodeURIComponent(x.n).replace(/'/g,'%27')}','gestion')"><div><b>${ptE(x.n)}</b><small>${ptE(x.d.n||'Propietario sin nombre')}${x.d.tel?'':' · sin teléfono'}</small><small>${ptE(nums)}</small></div><div class="rvd">${ok?'<span class="hchip g">Enviado</span><br>'+ptE(fmtFecha(x.e).replace(/ \d{4}$/,'')):'<span class="hchip y">Pendiente</span>'}</div></button>`; }).join('')}</div>
     <button class="delBtn" style="color:var(--muted);border-color:var(--line)" onclick="webClose()">Cerrar</button>`); }
 
+
+/* ===== Navegación simple (desde 2027.01.01-g; pedido por Mario: «demasiadas cejillas, es un laberinto») =====
+   Finanzas: Resumen · Movim. · Cuentas · Forecast. Negocio: Pipeline · Citas · Buscan. Alquileres igual.
+   Más = una lista (renderMas, estilo Ajustes del iPhone); cada pantalla de la lista abre con «‹ Más» arriba, sin cejillas.
+   Hoy: cuatro botones rápidos (qbar). Las pantallas no cambian: solo dónde se llega a ellas. */
+const MAS_LISTA=[
+  ['Reportes',[['reportes','Reportes','Todos los PDF: financiero, cierre de mes, pipeline…','doc','#5B3B8C'],['historico','Histórico','Años anteriores y comparación','clock','#4A5A7A'],['embudo','Marketing','Alcance, consultas y página web','funnel','#8A5A1E'],['anual','Cierre de año','Informe anual y metas del año siguiente','flag','#3A3F8F']]],
+  ['Trámites',[['cumplimiento','Cumplimiento','SUGEF 15 bis: expedientes y reportes','shield','#6E1C1E']]],
+  ['Herramientas',[['estudios','Estudios de mercado','Comparables y precio sugerido','grid','#1F6F6B'],['colocadas','Colocadas','Tus cierres en la página web','star','#2F7A4E'],['viaje','Modo viaje','Qué dejar listo antes de irte','plane','#2E6A9E'],['asistente','Asistente','Mensajes listos para WhatsApp','chat','#8A5A1E'],['coaching','Coaching','Tu sesión del mes','pen','#5B3B8C']]],
+  ['La app',[['ajustes','Ajustes','Aparatos, llaves, seguridad y mensajes','gear','#5A6478'],['manual','Manual','Cómo usar cada parte','book','#5A6478']]]
+];
+const MAS_IC={doc:'<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',funnel:'<path d="M22 3H2l8 9.5V19l4 2v-8.5z"/>',flag:'<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',grid:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',star:'<path d="M12 2l3 7h7l-5.5 4.5L18.5 21 12 16.5 5.5 21l2-7.5L2 9h7z"/>',plane:'<path d="M2 16l20-8-20-6 4 7-4 7z"/><path d="M6 9h8"/>',chat:'<path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>',pen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 1v3M12 20v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M1 12h3M20 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',book:'<path d="M4 19.5A2.5 2.5 0 016.5 17H20V2H6.5A2.5 2.5 0 004 4.5z"/><path d="M4 19.5V22h16"/>',check:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>',cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"/>',clip:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/>',money:'<path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>'};
+function masIc(k,s){ return '<svg viewBox="0 0 24 24" width="'+(s||18)+'" height="'+(s||18)+'" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(MAS_IC[k]||'')+'</svg>'; }
+const MAS_SET=new Set(); MAS_LISTA.forEach(g=>g[1].forEach(x=>MAS_SET.add(x[0])));
+(function(){ const put=(g,a)=>{ const x=NAVGROUPS.find(y=>y[0]===g); if(x) x[2]=a; };
+  put('finanzas',['resumen','movimientos','cuentas','forecast']); put('negocio',['pipeline','citas','buscan']); put('mas',['mas']);
+  ['resumen','movimientos','cuentas','forecast'].forEach(k=>SCREENGROUP[k]='finanzas'); ['pipeline','citas','buscan'].forEach(k=>SCREENGROUP[k]='negocio');
+  SCREENGROUP.mas='mas'; MAS_SET.forEach(k=>SCREENGROUP[k]='mas'); SUBLABEL.mas='Más'; LASTSCREEN.mas='mas'; })();
+const _masGoGroup=goGroup;
+goGroup=function(grp){ if(grp==='mas'){ go('mas'); return; } return _masGoGroup(grp); };
+const _masSubTabs=subTabsHTML;
+subTabsHTML=function(){ if(MAS_SET.has(CURRENT)) return '<button class="masback" onclick="go(\'mas\')"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Más</button>'; return _masSubTabs(); };
+function masSub(k){ try{
+  if(k==='reportes') return '16 documentos en PDF';
+  if(k==='colocadas'){ const n=DATA.filter(m=>m.colo&&m.colo.ok&&!m.colo.env).length; return n?n+' lista'+(n===1?'':'s')+' para enviar':''; }
+  if(k==='viaje'){ const v=SET.viaje; return v&&v.desde?'Viaje del '+fmtFecha(v.desde):''; }
+  if(k==='estudios'){ const n=(SET.estudios||[]).length; return n?n+' estudio'+(n===1?'':'s')+' guardado'+(n===1?'':'s'):''; }
+}catch(e){} return ''; }
+function renderMas(){
+  const v=document.getElementById('view'); if(!v) return;
+  v.innerHTML='<div class="mashead"><h2>Más</h2><p>Reportes, trámites, herramientas y la app</p></div>'+MAS_LISTA.map(g=>'<div class="masgrp"><div class="masgt">'+g[0]+'</div><div class="maslist">'+g[1].map(x=>{ const s=masSub(x[0])||x[2];
+    return '<button class="masrow" onclick="go(\''+x[0]+'\')"><i style="background:'+x[4]+'">'+masIc(x[3])+'</i><span><b>'+x[1]+'</b><small>'+ptE(s)+'</small></span><em aria-hidden="true">›</em></button>'; }).join('')+'</div></div>').join('');
+}
+const _masRender=render;
+render=function(){ if(CURRENT==='mas'){ try{var gd=document.getElementById('gearDot'); if(gd)gd.classList.toggle('hide',!backupOverdue());}catch(e){} setTimeout(pendBadge,0); renderMas(); return; } return _masRender.apply(this,arguments); };
+// Hoy: cuatro botones rápidos en lugar del botón suelto «Registrar visita»
+function qCobros(){ go('alquileres'); setTimeout(()=>{ const e=document.getElementById('cobSec'); if(e) e.scrollIntoView({behavior:'smooth',block:'start'}); },80); }
+function qbarHTML(){ const B=[['rvOpen()','check','#6E1C1E','Registrar visita'],['openCita()','cal','#2E4A86','Nueva cita'],['webOpen()','clip','#1F6F6B','Pegar solicitud'],['qCobros()','money','#2F7A4E','Cobros del mes']];
+  return '<div class="qbar">'+B.map(b=>'<button onclick="'+b[0]+'"><i style="background:'+b[2]+'">'+masIc(b[1],24)+'</i><span>'+b[3]+'</span></button>').join('')+'</div>'; }
+const _masRenderHoy=renderHoy;
+renderHoy=function(){ _masRenderHoy.apply(this,arguments); const v=document.getElementById('view'); if(!v) return; v.querySelectorAll('.rvbig').forEach(b=>b.remove());
+  if(v.querySelector('.qbar')) return; const m=v.querySelector('.hmoney'); if(m) m.insertAdjacentHTML('afterend',qbarHTML()); else v.insertAdjacentHTML('afterbegin',qbarHTML()); };
+(function(){ const st=document.createElement('style'); st.textContent=`
+.masback{display:inline-flex;align-items:center;gap:2px;border:0;background:transparent;color:var(--gold);font:600 16px inherit;font-family:inherit;padding:4px 8px 4px 0;margin:0 0 10px -4px;cursor:pointer;min-height:44px}
+.mashead{margin:4px 2px 14px}.mashead h2{font-size:28px;font-weight:800;letter-spacing:-.02em;color:var(--paper)}.mashead p{font-size:13.5px;color:var(--muted);margin-top:2px}
+.masgrp{margin:0 0 18px}.masgt{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 14px 6px}
+.maslist{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-sm)}
+.masrow{display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;text-align:left;font-family:inherit;color:var(--paper);padding:11px 14px;cursor:pointer;min-height:56px}
+.masrow+.masrow{border-top:1px solid var(--line)}.masrow:active{background:var(--surface2)}
+.masrow i{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex:none}
+.masrow span{flex:1;min-width:0;display:flex;flex-direction:column}.masrow b{font-size:15px;font-weight:600}.masrow small{font-size:12.5px;color:var(--muted);margin-top:1px;line-height:1.35}
+.masrow em{font-style:normal;font-size:22px;color:var(--muted2);line-height:1}
+.qbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 6px}
+.qbar button{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:transparent;font-family:inherit;font-size:11.5px;font-weight:600;color:var(--paper);cursor:pointer;line-height:1.2;text-align:center;padding:2px}
+.qbar i{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px -4px rgba(0,0,0,.35)}
+.qbar button:active i{transform:scale(.94)}`; document.head.appendChild(st); })();
 
 go('resumen');
 try{document.getElementById('passInput').focus();}catch(e){}
