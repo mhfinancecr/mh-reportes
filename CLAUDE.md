@@ -190,6 +190,7 @@ Bloque al final del script principal, antes de `go('resumen')`:
 - Bloques con gráfico: `mrB({t:'barras'|'cols'|'kpis'|'lista'|'pasos'|'linea'|'puntos'|'sello',…})` da el HTML y guarda los datos en `data-mh`; `repPDF` (PDF de WhatsApp) los dibuja con `bloque`. **Si se agrega o cambia un tipo, hacerlo en los dos lados.** `mrCard` y los SVG sueltos solo salen al imprimir.
 - Nada de «No indicado» ni datos inventados: si falta el dato, el bloque no sale. Visitantes como «Laura M.» (`mrNom`). Holograma (`reporte-arte.js`, `MH_ARTE`) solo como sello: recomendación, despedida, recibo y portada del informe anual. La ficha de contrato mantiene todos sus campos (NISE, NIS, IBAN…).
 - **Nada de degradados CSS (`linear-gradient`) en los reportes** (desde 2026.12.31-d): el visor de iPhone y Mac pintaba rosada la parte roja de la franja. Las diagonales son figuras de color sólido (`::before`/`::after` con `skewX`).
+- Hojas sin huecos (desde 2027.01.01-b): `@page` carta con 10 mm arriba/abajo y 12 mm a los lados. `printDoc` mete `MR_FIT` (`mrFitFn`) en el documento: simula la paginación (bloques con `break-inside:avoid`, filas de tabla, saltos forzados) y, si alguna hoja queda con menos de un tercio, pone `--mrfit` (zoom de `.rep` al imprimir, mínimo 0,86) para ahorrar esa hoja. No aplica al resumen animado (`.rp`). Prueba: `test/tpag.py` cuenta líneas por hoja de los 16 documentos.
 - `pdf-letras.js`: J5, J7 y J8 (500, 700, 800). Newsreader ya no se usa en reportes.
 
 ## Nombre del reporte de cierre (desde 2026.12.31-g)

@@ -2277,7 +2277,8 @@ function mrColor(t){ return t.replace(/class="r" style="color:#15805A"/g,'class=
 function printDoc(doc, inner, css){
   var sheet=css||BIZ_CSS;
   if(/class="rep[ "]/.test(inner||'')){ var gu=[], saca=function(t){ return t.replace(/data:image[^"')]+/g,function(m){ gu.push(m); return '\u0001'+(gu.length-1)+'\u0002'; }); }, pon=function(t){ return t.replace(/\u0001(\d+)\u0002/g,function(_,n){ return gu[+n]; }); };
-    doc=pon(mrColor(saca(doc)).replace(/<link href="https:\/\/fonts[^>]*>/,BIZ_FONTS).replace('</style>',MR_CSS+'</style>')); inner=pon(mrColor(saca(inner))); sheet=mrColor(sheet)+MR_CSS; }
+    doc=pon(mrColor(saca(doc)).replace(/<link href="https:\/\/fonts[^>]*>/,BIZ_FONTS).replace('</style>',MR_CSS+'</style>')); inner=pon(mrColor(saca(inner))); sheet=mrColor(sheet)+MR_CSS;
+    if(doc.indexOf('</body>')>0) doc=doc.replace('</body>',MR_FIT+'</body>'); }
   if(isIOS()){
     // En iPhone/iPad el reporte se muestra a pantalla completa dentro de la app.
     // Desde ahí: "⎙ Imprimir / Guardar PDF" (o Compartir del sistema si la app corre como ícono de inicio).
@@ -5965,7 +5966,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2027.01.01-a';
+const APP_VER='2027.01.01-b';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -7142,7 +7143,7 @@ function renderManual(){
     <p>Hub de comparativos y documentos de negocio. <b>No incluye</b> los documentos por propiedad (ficha resumen, reporte de gestión, reporte de cierre y recibo): esos se generan desde la tarjeta de cada propiedad (Alquileres, Pipeline o Citas), con el mismo diseño que estos reportes.</p>
     <ul class="mul">
       <li><b>Comparativo (uno solo, con dos modos):</b> <b>vs. año anterior</b> — automático según el período elegido arriba, con el gráfico de evolución (Saldo / Ingresos / Gastos, línea punteada = año anterior) que antes estaba en la pantalla «Gráficos» — o <b>Libre · A vs. B</b> (dos rangos cualquiera, ej. enero 2025 vs. enero 2026). Una sola casilla decide si el comparativo va en el PDF.</li>
-      <li><b>Diseño de los reportes (desde el 31 de diciembre de 2026):</b> todos llevan la letra, los colores y la franja azul con diagonal roja de la página web, y el logo horizontal (con «Costa Rica» en los formales). Los de gestión y de cierre traen gráficos: del anuncio a la visita, visitas por mes, por qué no avanzaron y los cambios de precio. <b>Si un dato no está anotado, ese bloque no sale</b>: lo que más ayuda es registrar cada visita con su motivo. Para cuidar su privacidad, cada visitante sale con nombre e inicial, por ejemplo <b>«Laura M.»</b>. El recibo, la ficha de contrato y el expediente son más sobrios y mantienen todos sus datos.</li>
+      <li><b>Diseño de los reportes (desde el 31 de diciembre de 2026):</b> todos llevan la letra, los colores y la franja azul con diagonal roja de la página web, y el logo horizontal (con «Costa Rica» en los formales). Los de gestión y de cierre traen gráficos: del anuncio a la visita, visitas por mes, por qué no avanzaron y los cambios de precio. <b>Si un dato no está anotado, ese bloque no sale</b>: lo que más ayuda es registrar cada visita con su motivo. Al imprimir, si una hoja fuera a quedar casi vacía (con una o dos líneas), el reporte se achica un poco (hasta 86 %) para que quepa en las hojas anteriores. Para cuidar su privacidad, cada visitante sale con nombre e inicial, por ejemplo <b>«Laura M.»</b>. El recibo, la ficha de contrato y el expediente son más sobrios y mantienen todos sus datos.</li>
       <li><b>📄 Reporte financiero del período</b> — portada con 4 tarjetas (ingresos, gastos, saldo con margen, transacciones; cada una con su variación vs. año anterior, en palabras: «subió 12%» o «bajó 12%»; el color dice si es bueno (verde) o malo (rojo)) y secciones numeradas: <b>Cumplimiento de meta</b> (barra, brecha y si se explica por volumen de cierres o por ticket promedio) · <b>Evolución mensual</b> (gráfico + tabla mes a mes; en modo «vs. año anterior» la tabla trae el saldo del año anterior y la variación de cada mes) · <b>Comparativo</b> · <b>Composición</b> (ingresos y gastos por categoría lado a lado, con el desglose de «Otros gastos») · <b>Cierres</b> (por colocación, facturación y corredor) · <b>Fiscal</b> (IVA declarado + Forecast) · <b>Anexo</b> con el detalle de cada movimiento en página aparte.</li>
       <li><b>🏠 Cartera de alquileres</b> — une el antiguo reporte de alquileres y el histórico de IPC: tarjetas (vigentes, en aviso, vencen ≤90 días, comisiones), contratos agrupados por estado (vigentes ordenados por vencimiento con semáforo de días, en aviso con fecha de entrega, cancelados), <b>cuota actual ya ajustada por IPC</b>, propietario e inquilino, <b>próximos aumentos por IPC</b> de los siguientes 12 meses y, como anexo, el <b>histórico de índices del MIVAH</b>. Incluye toda la cartera (no depende de los filtros de la pestaña Alquileres). También se genera desde Alquileres.</li>
       <li><b>📚 Histórico por año</b> — meta vs. alcance con barra de cumplimiento, ingresos, gastos, saldo y crecimiento de cada año (el año en curso se compara contra el mismo corte del año anterior), Forecast del año en curso y la tabla de <b>estacionalidad</b> con tus meses fuertes y flojos.</li>
@@ -8652,9 +8653,31 @@ const mrChip=(t,k)=>`<span class="gst ${k}">${ptE(t)}</span>`;
 // Tarjeta solo para impresión (no pasa por el PDF de WhatsApp)
 const mrCard=(t,h,cr)=>`<section class="mr-card${cr?' crema':''}">${t?`<h3 class="mr-t">${t}</h3>`:''}${h}</section>`;
 const mrLey=L=>`<div class="mr-ley">${L.map(l=>`<span><i style="background:${l[0]}"></i>${ptE(l[1])}</span>`).join('')}</div>`;
+/* Ajuste de páginas (desde 2027.01.01-b): si la última hoja quedaría con muy poco (menos de un tercio), achica todo un poco (hasta 86 %) para que quepa en una hoja menos. Carta con márgenes de 10 mm arriba/abajo y 12 mm a los lados = 725 × 980 px. */
+function mrFitFn(){ // corre dentro del documento impreso
+  var P=980,W=725;
+  function sim(L,z){ var y=0,n=1,lo=1,nx=function(){ if(y/P<lo)lo=y/P; n++; }; for(var k=0;k<L.length;k++){ var b=L[k],h=b.h*z,g=b.g*z; if(b.bb&&y>0){nx();y=0;g=0;} if(y>0)y+=g; if(b.av&&h<=P&&y+h>P){n++;y=(b.th||0)*z;} y+=h; while(y>P){y-=P;n++;} if(b.ba&&k<L.length-1){nx();y=0;} } if(y/P<lo)lo=y/P; return {n:n,t:y/P,lo:lo}; }
+  function fit(){ try{ var R=document.querySelector('.rep'); if(!R||document.querySelector('.rp')) return; document.documentElement.style.setProperty('--mrfit','1');
+    var B=document.body,ow=B.style.width; B.style.width=W+'px';
+    var L=[],prev=null;
+    function add(e,r,cs,av){ L.push({h:r.height,g:prev!=null?Math.max(0,r.top-prev):0,av:av,bb:/page|always/.test(cs.breakBefore+cs.pageBreakBefore),ba:/page|always/.test(cs.breakAfter+cs.pageBreakAfter)}); prev=r.bottom; }
+    function walk(e,d){ var cs=getComputedStyle(e); if(cs.display==='none'||cs.position==='fixed'||cs.position==='absolute')return; var r=e.getBoundingClientRect(), av=/avoid/.test(cs.breakInside+cs.pageBreakInside);
+      if(e.tagName==='TABLE'&&!av){ var th=e.tHead?e.tHead.getBoundingClientRect().height:0; var rows=e.querySelectorAll('tbody tr, tfoot tr'); if(e.tHead) add(e.tHead,e.tHead.getBoundingClientRect(),getComputedStyle(e.tHead),true); [].forEach.call(rows,function(t){ add(t,t.getBoundingClientRect(),getComputedStyle(t),true); L[L.length-1].th=th; }); prev=r.bottom; return; }
+      var ch=[].slice.call(e.children); var apil=ch.length>1&&ch[0].getBoundingClientRect().bottom<=ch[1].getBoundingClientRect().top+1;
+      if(!av&&d<3&&apil&&!/(flex|grid)/.test(cs.display)){ var first=L.length; ch.forEach(function(c){ walk(c,d+1); }); if(L.length>first){ var cr=/page|always/; if(cr.test(cs.breakBefore+cs.pageBreakBefore)) L[first].bb=true; } prev=r.bottom; return; }
+      add(e,r,cs,av); }
+    [].slice.call(R.children).forEach(function(c){ walk(c,0); });
+    B.style.width=ow;
+    var a=sim(L,1); if(a.n<2||a.lo>0.34) return; // alguna hoja (la última o antes de un salto forzado) queda con menos de un tercio
+    for(var z=0.98;z>=0.859;z-=0.02){ var c=sim(L,z); if(c.n<a.n&&c.t<0.85){ document.documentElement.style.setProperty('--mrfit',(z-0.01).toFixed(3)); return; } }
+  }catch(e){} }
+  fit(); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fit); window.addEventListener('beforeprint',fit);
+}
+const MR_FIT='<script>('+mrFitFn.toString()+')();<\/script>';
 const MR_CSS=`
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  @page{size:letter;margin:12mm}
+  @page{size:letter;margin:10mm 12mm}
+  @media print{ .rep{zoom:var(--mrfit,1)} }
   .rep{padding:0}
   body,.rep{color:#1D1F3F}
   .biz{padding:0;font-size:12px;line-height:1.45}
