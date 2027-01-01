@@ -1527,6 +1527,11 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
 .fijot td small{display:block;font-size:10.5px;color:var(--muted)}.fijot td{padding:6px 4px}.fijot .tot td{font-weight:700;border-top:2px solid var(--line,rgba(127,127,127,.3))}.fijok{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.fijok div{display:flex;flex-direction:column;gap:2px}.fijok small{font-size:11px;color:var(--muted)}.fijok b{font-size:14.5px}.fijok span{font-size:10.5px;color:var(--muted);line-height:1.3}
 .guia .gcpasos{margin:0 0 10px;padding-left:18px;font-size:12.5px;line-height:1.5;color:var(--muted)}.guia .gcpasos b{color:var(--paper,inherit)}
 .gcacc{border-radius:12px;padding:10px 12px;margin:8px 0 12px;background:rgba(201,154,51,.12);font-size:13px;line-height:1.5}.gcacc.ok{background:rgba(21,128,90,.12)}.gcacc ol{margin:6px 0 0;padding-left:18px}
+.gctot{display:flex;flex-direction:column;gap:2px;padding:10px 12px;margin:4px 0 10px;border-radius:12px;background:rgba(127,127,127,.09)}.gctot span{font-size:12px;color:var(--muted)}.gctot b{font-size:22px}.gctot small{font-size:11.5px;color:var(--muted)}
+.cudet{padding-top:12px}.cudet>summary{cursor:pointer;list-style:none;display:flex;flex-direction:column;gap:2px}.cudet>summary::-webkit-details-marker{display:none}.cudet>summary b::after{content:' ▸';color:var(--muted)}.cudet[open]>summary b::after{content:' ▾'}.cudet>summary small{font-size:12px;color:var(--muted);font-weight:400}.cudet .cusub{margin-top:16px;padding-top:12px;border-top:1px solid var(--sep,rgba(127,127,127,.2))}.cudet .cusub h3{font-size:14px;margin:0 0 8px}
+.gcrow{cursor:pointer}
+.gcrow .gcs u{font-size:12.5px;color:var(--gold,#6E1C1E);text-decoration:none;font-weight:600}
+#distOut .dstep small,#distOut>p.dhint{display:none}
 .gcrow{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--sep,rgba(127,127,127,.2))}.gcn{flex:1;min-width:0}.gcn b{display:block;font-size:13.5px}.gcn small{font-size:11px;color:var(--muted);line-height:1.35;display:block}
 .gcv{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right;flex:0 0 auto}.gcs{font-weight:700;font-size:14px}.gcv small{font-size:10.5px;color:var(--muted)}
 .gce{font-style:normal;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(127,127,127,.15)}.gce.ok{background:rgba(21,128,90,.15);color:#1FA36B}.gce.falta{background:rgba(184,81,56,.15);color:#D4775F}.gce.sobra{background:rgba(201,154,51,.18);color:#C99A33}
@@ -3482,8 +3487,8 @@ function guiaCuentasHTML(){ const tc=distTC(), G=guiaMetas(tc), anyT=DIST_ACC.so
   const est=k=>{ const g=G[k]; if(!ctaTracked(k)) return {cls:'nd',t:'Sin saldo'}; if(EF_ACC.has(k)) return {cls:'ok',t:'Efectivo'}; const sv=ctaSaldo(k); if(!g||!(g.m>0)) return {cls:'ok',t:'Ahorro'};
     if(sv<g.m*.95) return {cls:'falta',t:'Falta '+fa(k,g.m-sv),falta:g.m-sv}; if(g.tope&&sv>g.m*g.tope) return {cls:'sobra',t:'Sobra '+fa(k,sv-g.m),sobra:sv-g.m}; return {cls:'ok',t:'✓ Bien'}; };
   const rows=DIST_ACC.map(([k,n,u])=>{ const g=G[k]||{m:0,q:EF_ACC.has(k)?u:''}, e=est(k), t=ctaTracked(k);
-    return `<div class="gcrow ${e.cls}"><div class="gcn"><b>${n}</b><small>${g.q}</small></div>
-      <div class="gcv"><span class="gcs">${t?fa(k,ctaSaldo(k)):'—'}</span><small>${g.m>0?'meta '+fa(k,g.m):EF_ACC.has(k)?'billetes a mano':'sin meta'}</small><em class="gce ${e.cls}">${e.t}</em><button onclick="ctaAjustar('${k}')">${t?'Actualizar saldo':'Poner saldo'}</button></div></div>`; }).join('');
+    return `<div class="gcrow ${e.cls}" onclick="ctaAjustar('${k}')" title="${ptE(g.q||'')}"><div class="gcn"><b>${n.replace('Promérica · Gastos contabilidad y asesoría comercial','Promérica · Gastos contabilidad')}</b><small>${g.m>0?'meta '+fa(k,g.m):EF_ACC.has(k)?'efectivo':'sin meta'}</small></div>
+      <div class="gcv"><span class="gcs">${t?fa(k,ctaSaldo(k)):'<u>Poner saldo</u>'}</span>${t?`<em class="gce ${e.cls}">${e.t}</em>`:''}</div></div>`; }).join('');
   // qué hacer ahora: llenar faltantes en orden de prioridad usando el colchón (Multimoney $ (1)) por encima de lo que no se toca
   let acc='';
   if(anyT){ let disp=ctaTracked('mm_usd1')?Math.max(0,ctaSaldo('mm_usd1')):0; const L=[], cmeta=G.mm_usd1.m;
@@ -3496,15 +3501,13 @@ function guiaCuentasHTML(){ const tc=distTC(), G=guiaMetas(tc), anyT=DIST_ACC.so
     const cm=G.mm_usd1.m; if(ctaTracked('mm_usd1')&&disp>cm*1.25) L.push(`Tu colchón quedaría en ${fmtUSD(disp)}, más que los 2 meses que necesitás (${fmtUSD(cm)}): pasá <b>${fmtUSD(disp-cm)}</b> a Multimoney $ (2) · ahorro de largo plazo, o a Capitalización si tenés una compra concreta.`);
     acc=L.length?`<div class="gcacc"><b>Qué hacer ahora</b><ol>${L.map(x=>`<li>${x}</li>`).join('')}</ol></div>`:'<div class="gcacc ok"><b>✓ Todo en orden.</b> Cada cuenta tiene lo que necesita. Con la próxima comisión, seguí el reparto de abajo.</div>'; }
   const faltan=DIST_ACC.filter(([k])=>!ctaTracked(k)&&G[k]&&G[k].m>0).length;
+  const neg=DIST_ACC.filter(x=>x[0]!=='pr_mario'&&ctaTracked(x[0])).reduce((a,x)=>a+toC(x[0],ctaSaldo(x[0])),0), efv=[...EF_ACC].filter(ctaTracked).reduce((a,k)=>a+toC(k,ctaSaldo(k)),0);
   return `<div class="section dist guia">
-    <h3>Tu guía de cuentas <span class="small">qué debería tener cada una</span></h3>
-    <label class="gcusd"><input type="checkbox" ${distCfg().soloUsd?'checked':''} onchange="distSoloUsd(this.checked)"><span><b>💵 Mantener en dólares</b> mientras el tipo de cambio esté bajo<small>Solo vendés lo que vas a pagar en colones este mes (contador, IVA, operación y salario). La reserva de renta, las provisiones y el fondo de emergencia se quedan en dólares.</small></span></label>
-    <ol class="gcpasos"><li><b>Una vez al mes</b> (o cuando quieras revisar), tocá <b>${anyT?'Actualizar saldo':'Poner saldo'}</b> en cada cuenta y escribí lo que ves en el banco.</li><li>La app compara ese saldo con la <b>meta</b> de cada cuenta y te dice si está bien, si falta o si sobra, y qué mover.</li><li>Cuando te entra una comisión, <b>Repartir comisiones</b> (abajo) te dice a qué cuenta va cada parte. Al tocar «Ya lo hice», los saldos se actualizan solos.</li></ol>
-    ${!anyT?`<div class="gcacc"><b>Para empezar:</b> ${new Date()<new Date(2027,0,1)?'el <b>1 de enero de 2027</b>, ':''}poné el saldo de ese día de cada cuenta que usás. Desde ahí la app te dice qué falta y qué mover. Mientras tanto, usá «Repartir comisiones» para distribuir cada comisión que te entre.</div>`:(faltan?`<p class="dhint">${faltan} cuenta${faltan===1?'':'s'} con meta todavía no ${faltan===1?'tiene':'tienen'} saldo.</p>`:'')}
+    <h3>Tus cuentas <span class="small">${anyT?'tocá un saldo para actualizarlo':'poné el saldo de cada cuenta'}</span></h3>
+    ${anyT?`<div class="gctot"><span>Total del negocio</span><b class="num">${fmtCRC(Math.round(neg))}</b><small>cuentas + efectivo, sin tu cuenta personal${efv?' · efectivo '+fmtCRC(Math.round(efv)):''}</small></div>`:`<div class="gcacc"><b>Para empezar:</b> tocá <b>Poner saldo</b> en cada cuenta que usás y escribí lo que ves en el banco (o contá el efectivo). Desde ahí la app te dice qué falta y qué mover.</div>`}
     ${acc}
     <div class="gclist">${rows}</div>
-    ${anyT?(()=>{ const neg=DIST_ACC.filter(x=>x[0]!=='pr_mario'&&ctaTracked(x[0])).reduce((a,x)=>a+toC(x[0],ctaSaldo(x[0])),0), efv=[...EF_ACC].filter(ctaTracked).reduce((a,k)=>a+toC(k,ctaSaldo(k)),0); return `<p class="dhint"><b>Total del negocio</b> (cuentas + efectivo, sin tu cuenta personal): <b>${fmtCRC(Math.round(neg))}</b>${efv?' · de eso, efectivo '+fmtCRC(Math.round(efv)):''}. Es el dinero disponible que usa la prueba ácida del Resumen.</p>`; })():''}
-    <p class="dhint">Las metas salen solas de la pantalla de Forecast (salario, contador, internet, CCSS, provisiones, renta e impuesto de jurídica) y del fondo de emergencia de 6 meses. Los montos en $ usan el tipo de cambio de ${tc?'₡'+tc:'hoy'}.</p>
+    <p class="dhint">Una vez al mes, actualizá los saldos con lo que ves en el banco. Las metas salen solas del Forecast y del fondo de emergencia de 6 meses${tc?'; los dólares, a ₡'+tc:''}.${faltan&&anyT?` ${faltan} cuenta${faltan===1?'':'s'} con meta todavía no ${faltan===1?'tiene':'tienen'} saldo.`:''}</p>
   </div>`; }
 function saldosHTML(){
   const tc=distTC(), mk=DIST.mk||thisMonth();
@@ -5339,7 +5342,7 @@ function renderCuentas(){
   const mk=DIST.mk||(DIST.mk=thisMonth()), tc=distTC();
   const L=distIngresosMes(mk);
   const pend=DATA.filter(m=>m.tipo==='ingreso'&&m.cobro==='pend'&&mkey(m.fecha)===mk).length;
-  if(DIST.sel==null) DIST.sel=L.length?String(L[L.length-1].id):'man';
+  if(DIST.sel==null||DIST.sel==='man'){ const _h=distCfg().hechos||{}, _p=L.filter(m=>!_h[m.id]); DIST.sel=_p.length?String(_p[0].id):(L.length?String(L[L.length-1].id):'man'); }
   if(DIST.sel!=='man'&&DIST.sel!=='all'&&!L.some(m=>String(m.id)===String(DIST.sel))) DIST.sel=L.length?String(L[L.length-1].id):'man';
   const usd=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(Math.round(n));
   const chip=(v,t,s)=>`<button class="dchip${String(DIST.sel)===String(v)?' on':''}" onclick="distSel('${v}')"><b>${t}</b>${s?`<small>${s}</small>`:''}</button>`;
@@ -5355,16 +5358,19 @@ function renderCuentas(){
     <div class="dchips">
       ${chips}
       ${L.length>1?chip('all','Todo el mes',L.length+' comisiones cobradas'):''}
-      ${chip('man','Otro monto','escribirlo a mano')}
     </div>
-    ${!L.length?`<p class="dhint">No hay comisiones cobradas registradas en ${fmtMesAno(mk)}${pend?` (hay ${pend} por cobrar: se reparten cuando las marqués como cobradas)`:''}. Podés escribir un monto a mano.</p>`:(pend?`<p class="dhint">${pend} ${pend===1?'comisión está':'comisiones están'} por cobrar en ${fmtMesAno(mk)}: aparecen aquí cuando las marqués como cobradas.</p>`:'')}
-    ${DIST.sel==='man'?`<div class="dform">
+    ${!L.length?`<p class="dhint">No hay comisiones cobradas registradas en ${fmtMesAno(mk)}${pend?` (hay ${pend} por cobrar: se reparten cuando las marqués como cobradas)`:''}. Cuando registrés un cierre y lo marqués como cobrado, aparece aquí solo, con lo que recibiste y lo que le pagaste al colega.</p>`:(pend?`<p class="dhint">${pend} ${pend===1?'comisión está':'comisiones están'} por cobrar en ${fmtMesAno(mk)}: aparecen aquí cuando las marqués como cobradas.</p>`:'')}
+    ${DIST.sel==='man'&&L.length&&DIST.manual?`<div class="dform">
       <div class="dmon"><button class="${DIST.mon!=='CRC'?'on':''}" onclick="DIST.mon='USD';renderCuentas()">Cobrada en $</button><button class="${DIST.mon==='CRC'?'on':''}" onclick="DIST.mon='CRC';renderCuentas()">Cobrada en ₡</button></div>
       <label>${DIST.mon==='CRC'?'Te entró (₡)':'Te entró en Multimoney $ (1)'}<input class="num" inputmode="decimal" placeholder="${DIST.mon==='CRC'?'₡':'US$'}" value="${DIST.rec}" oninput="distSetF('rec',this.value)"></label>
       <label>Comisión al colega<input class="num" inputmode="decimal" placeholder="${DIST.mon==='CRC'?'₡':'US$'} · 0 si no es compartida" value="${DIST.col}" oninput="distSetF('col',this.value)"></label>
       <label class="dck"><input type="checkbox" ${DIST.fact?'checked':''} onchange="distSetF('fact',this.checked)"> Facturada: lo recibido incluye IVA 13%</label>
     </div>`:''}
-    <div id="distOut"></div>
+    ${L.length?'<p class="dhint" style="margin-top:4px">Los montos salen solos de la ficha de cada cierre (lo cobrado y lo que le pagaste al colega o al referido): no tenés que escribir nada. Hacé los traslados y tocá «Ya lo hice».</p><div id="distOut"></div>':''}
+  </div>
+
+  <details class="section dist cudet"><summary><b>Ajustes, IBAN y cómo funciona el reparto</b><small>gastos fijos del mes, tipo de cambio, IBAN de cada cuenta y paso a paso</small></summary>
+    <label class="gcusd"><input type="checkbox" ${distCfg().soloUsd?'checked':''} onchange="distSoloUsd(this.checked)"><span><b>💵 Mantener en dólares</b> mientras el tipo de cambio esté bajo<small>Solo vendés lo que vas a pagar en colones este mes (contador, IVA, operación y salario). La reserva de renta, las provisiones y el fondo de emergencia se quedan en dólares.</small></span></label>
     ${fijosCardHTML(mk,tc)}
     <details class="dcfg">
       <summary>Ajustes del reparto</summary>
@@ -5388,15 +5394,14 @@ function renderCuentas(){
       </div>
       <p class="dhint">Si dejás vacíos operación, contador y provisiones y salario, se toman de la pantalla de Forecast. Lo que sobra después de cubrir el mes queda como colchón.</p>
     </details>
-  </div>
 
-  <div class="section dist">
-    <h3>Tus cuentas <span class="small">IBAN guardado solo en este dispositivo</span></h3>
+  <div class="cusub">
+    <h3>IBAN de tus cuentas <span class="small">guardado solo en este dispositivo</span></h3>
     <div class="dmap">${distAccRows()}</div>
     <p class="dhint">Escribí el IBAN de cada cuenta (CR + 20 números) y aparece con un botón <b>Copiar</b> en cada paso del reparto. Se guarda solo en este dispositivo y en tus respaldos .json, nunca en el archivo de GitHub. No guardes aquí claves, PIN ni números de tarjeta.</p>
   </div>
 
-  <div class="section dist">
+  <div class="cusub">
     <h3>Paso a paso</h3>
     <ol class="dsteps">
       <li>Registrá la comisión en la app (o cerrala desde el pipeline) y marcala como cobrada. Aquí aparece sola.</li>
@@ -5410,7 +5415,8 @@ function renderCuentas(){
       <li>Guardá la factura o el contrato de cada comisión por si un banco te pide justificar un depósito.</li>
     </ol>
     <p class="ahnote">Los % de renta y ahorro son los mismos del cuadro «Ahorro sugerido» (Finanzas → Resumen). Guía de organización, no asesoría financiera ni tributaria: revisá con tu contador cómo registrar los traslados a Mario H.</p>
-  </div>`;
+  </div>
+  </details>`;
   distCalc();
 }
 
@@ -6052,7 +6058,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2027.01.01-d';
+const APP_VER='2027.01.01-e';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -7297,7 +7303,8 @@ function renderManual(){
     <div class="mh2"><span>10.3</span> Cuentas (Más → Cuentas)</div>
     <p>Apartado para repartir cada comisión entre las cuentas de la sociedad, con los mismos % del Ahorro sugerido. <b>Toma los datos de tus registros</b>: no hay que digitar nada.</p>
     <ul class="mul">
-      <li><b>Repartir comisiones:</b> aparecen solas las comisiones <b>cobradas</b> del mes, tanto las cerradas desde el pipeline o la ficha de colocación como los ingresos que registraste a mano, con su IVA, la comisión al colega y al referido. Tocás una para ver su reparto, o <b>Todo el mes</b> para el total. Con ‹ › cambiás de mes. Las que están por cobrar aparecen cuando las marcás como cobradas. <b>Otro monto</b> sirve para algo que todavía no registraste, cobrado en $ o en ₡.</li>
+      <li><b>Repartir comisiones:</b> aparecen solas las comisiones <b>cobradas</b> del mes, tanto las cerradas desde el pipeline o la ficha de colocación como los ingresos que registraste a mano, con su IVA, la comisión al colega y al referido. Tocás una para ver su reparto, o <b>Todo el mes</b> para el total. Con ‹ › cambiás de mes. Las que están por cobrar aparecen cuando las marcás como cobradas. <b>No tenés que escribir montos:</b> lo cobrado y lo pagado al colega o al referido salen de la ficha del cierre; si algo está mal, corregilo en el cierre (Finanzas → Movimientos) y el reparto se ajusta solo. La pantalla abre en la primera comisión del mes que todavía no repartiste.</li>
+      <li><b>Cómo está ordenada la pantalla (desde el 1 de enero de 2027):</b> arriba <b>Tus cuentas</b> (total del negocio, «Qué hacer ahora» y el saldo de cada cuenta: tocá la fila para actualizarlo); en medio <b>Repartir comisiones</b>; y abajo, cerrado, <b>Ajustes, IBAN y cómo funciona el reparto</b> (Mantener en dólares, gastos fijos del mes, ajustes, IBAN y el paso a paso).</li>
       <li><b>Según la moneda en que cobraste:</b> cada comisión se calcula en su propia moneda, sin dolarizar. Cada paso te dice qué hacer: cobrada en <b>dólares</b> → <i>Vender $ · comprar ₡</i> para lo que va a cuentas en colones y <i>Mantener en $</i> para lo que va a cuentas en dólares; cobrada en <b>colones</b> → <i>Mantener en ₡</i> (todo se queda en colones; solo verías <i>Comprar $</i> si tuvieras que pagarle en dólares a un colega). Arriba ves el total a vender o comprar. Si la comisión es en colones, toda la reserva de renta se queda en colones. Los pagos al colega o referido salen en la moneda en que los registraste.</li>
       <li><b>A qué cuenta va cada cosa:</b> IVA y renta a Promérica · Gastos contabilidad (parte de la renta de comisiones en dólares a Promérica · MH Finance $); ahorro al fondo de emergencia (mitad en Multimoney ₡ 1 y mitad en BAC $), llenando <b>primero la mitad en la moneda en que cobraste</b>: si cobraste en dólares, BAC $ primero y solo cuando esté completo se venden dólares para Multimoney ₡ (1), y con el fondo completo va a Multimoney $ (2); si cobraste en colones, Multimoney ₡ (1) y luego ahorro en colones en Multimoney ₡ (2), sin comprar dólares; lo que falte del presupuesto del negocio a Promérica · MH Finance ₡; tu gasto personal a Promérica · Mario H; y lo que sobre, al colchón (Multimoney $ 1 si cobraste en dólares, Multimoney ₡ 2 si cobraste en colones).</li>
       <li><b>En orden de fecha:</b> la primera comisión del mes cubre el presupuesto del negocio y el personal; las siguientes ya no lo repiten y lo que sobra queda en dólares.</li>
@@ -7316,11 +7323,11 @@ function renderManual(){
       <li><b>Orden en que cada comisión cubre el mes:</b> colegas y referidos → IVA y renta → fondo de emergencia/ahorro → <b>contador y provisiones</b> (a Promérica · Gastos contabilidad) → <b>operación</b>: internet, CCSS y otros gastos (a Promérica · MH Finance ₡) → <b>tu salario</b> (a Promérica · Mario H ₡) → lo que sobra queda como colchón.</li>
       <li><b>Gastos fijos del mes y reservas:</b> la tabla muestra cuánto necesitás cada mes y en qué cuenta va cada gasto. Para lo que no se paga cada mes (canon SUGEF, EEFF, firma digital) apartás una cuota mensual y la app te dice cuánto deberías tener apartado hoy y cuándo es el próximo pago.</li>
       <li><b>Fondo de emergencia:</b> 6 meses de lo que necesitás cada mes (gastos fijos + otros gastos + tu salario), mitad en colones y mitad en dólares. La tarjeta muestra cuántos meses te cubre sin ningún cierre.</li>
-      <li>En «Ajustes del reparto» podés poner otro monto para operación, contador y provisiones o salario; si los dejás vacíos, se toman de Forecast.</li>
-          <li><b>Efectivo ₡ y Efectivo $</b> (al final de la guía de cuentas): «Poner saldo» con los billetes del negocio que tenés a mano. Cuando sacás del cajero o pagás en efectivo, tocá «Actualizar saldo» en el efectivo (y en la cuenta de donde salió). Cuenta como dinero disponible en la prueba ácida y en el «Total del negocio», pero no tiene IBAN ni meta de reparto.</li>
-          <li><b>Tu guía de cuentas</b> (arriba en Más → Cuentas): cada cuenta muestra su <b>saldo</b>, su <b>meta</b> y un estado: <b>✓ Bien</b>, <b>Falta</b> o <b>Sobra</b>. Metas: Gastos contabilidad = contador del mes + IVA del mes + provisiones apartadas a la fecha + la parte en colones de la reserva de renta e impuesto de jurídica (montos de Forecast); MH Finance $ = la parte en dólares de esa reserva; MH Finance ₡ = un mes de operación; Mario H = tu salario del mes; Multimoney ₡ (1) y BAC $ = cada uno la mitad del fondo de emergencia; Multimoney $ (1) = colchón de 2 meses de lo que necesitás. Las cuentas de ahorro no tienen tope.</li>
-      <li><b>Saldo:</b> tocá «Poner saldo» y escribí lo que ves en el banco. Desde ahí la app suma los repartos que registrás con «Ya lo hice». Cuando no coincida con el banco (gastos con tarjeta, intereses), tocá «Actualizar saldo». Lo ideal: una vez al mes, el día 1.</li>
-      <li><b>💵 Mantener en dólares:</b> si el tipo de cambio está bajo, activá esta casilla arriba de la guía. El reparto y la guía solo te piden vender lo que vas a pagar en colones ese mes (contador, IVA, operación y salario). La reserva de renta y las provisiones se quedan en Promérica · MH Finance $, y el fondo de emergencia completo en BAC $. Cuando el tipo de cambio mejore, la desactivás y vuelve a mitad colones, mitad dólares.</li>
+      <li>En «Ajustes, IBAN y cómo funciona el reparto» → «Ajustes del reparto» podés poner otro monto para operación, contador y provisiones o salario; si los dejás vacíos, se toman de Forecast.</li>
+          <li><b>Efectivo ₡ y Efectivo $</b> (al final de «Tus cuentas»): «Poner saldo» con los billetes del negocio que tenés a mano. Cuando sacás del cajero o pagás en efectivo, tocá «Actualizar saldo» en el efectivo (y en la cuenta de donde salió). Cuenta como dinero disponible en la prueba ácida y en el «Total del negocio», pero no tiene IBAN ni meta de reparto.</li>
+          <li><b>Tus cuentas</b> (arriba en Más → Cuentas): cada cuenta muestra su <b>saldo</b>, su <b>meta</b> y un estado: <b>✓ Bien</b>, <b>Falta</b> o <b>Sobra</b>. Metas: Gastos contabilidad = contador del mes + IVA del mes + provisiones apartadas a la fecha + la parte en colones de la reserva de renta e impuesto de jurídica (montos de Forecast); MH Finance $ = la parte en dólares de esa reserva; MH Finance ₡ = un mes de operación; Mario H = tu salario del mes; Multimoney ₡ (1) y BAC $ = cada uno la mitad del fondo de emergencia; Multimoney $ (1) = colchón de 2 meses de lo que necesitás. Las cuentas de ahorro no tienen tope.</li>
+      <li><b>Saldo:</b> tocá la fila de la cuenta («Poner saldo») y escribí lo que ves en el banco. Desde ahí la app suma los repartos que registrás con «Ya lo hice». Cuando no coincida con el banco (gastos con tarjeta, intereses), tocá «Actualizar saldo». Lo ideal: una vez al mes, el día 1.</li>
+      <li><b>💵 Mantener en dólares:</b> si el tipo de cambio está bajo, activá esta casilla en «Ajustes, IBAN y cómo funciona el reparto». El reparto y la guía solo te piden vender lo que vas a pagar en colones ese mes (contador, IVA, operación y salario). La reserva de renta y las provisiones se quedan en Promérica · MH Finance $, y el fondo de emergencia completo en BAC $. Cuando el tipo de cambio mejore, la desactivás y vuelve a mitad colones, mitad dólares.</li>
       <li><b>Qué hacer ahora:</b> la app usa el colchón (Multimoney $ (1)) para llenar lo que falta del mes, en este orden: Gastos contabilidad → MH Finance $ → MH Finance ₡ → Mario H. El fondo de emergencia solo se llena con lo que el colchón tenga por encima de sus 2 meses; si no, se va llenando con el ahorro de cada comisión. Operación y salario se calculan por lo que queda del mes (el día 1 es el mes completo). En enero, febrero y marzo, la meta de Gastos contabilidad incluye la renta del año anterior, que se paga en marzo; y hasta el 15 de cada mes, el IVA del mes anterior. Si el colchón pasa de 2 meses, te sugiere pasar el excedente al ahorro de largo plazo.</li>
 </ul>
 
