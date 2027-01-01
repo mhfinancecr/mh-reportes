@@ -2836,6 +2836,8 @@ function renderResumen(){
 
   ${metaSectionHTML()}
 
+  ${liqSectionHTML()}
+
   <div class="statwrap">
   <div class="statstrip">
     <div class="stat"><div class="sv num">${nIng+nGas}</div><div class="sk">Operaciones</div></div>
@@ -2882,6 +2884,65 @@ function renderResumen(){
   foldApply();
 }
 
+/* ---------- Liquidez · prueba ácida (Finanzas → Resumen, desde 2027.01.01-c) ----------
+   Se calcula sola al abrir el Resumen; no guarda nada (solo SET.liqDeu = otras deudas que anota Mario).
+   Activo líquido = saldos de las cuentas del negocio (Más → Cuentas, sin la personal) + comisiones por cobrar.
+   Deudas de corto plazo (12 meses) = CCSS (cuotas que faltan del arreglo) + IVA del mes por pagar + renta estimada + otras deudas. */
+function liqNeg(){ return DIST_ACC.map(a=>a[0]).filter(k=>k!=='pr_mario'); }
+function liqFinMes(ym){ const y=+ym.slice(0,4), m=+ym.slice(5,7); return ym+'-'+String(new Date(y,m,0).getDate()).padStart(2,'0'); }
+function liqYM(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+function liqIvaMes(ym){ return (SET.ivaPag&&SET.ivaPag[ym]!=null&&SET.ivaPag[ym]!=='')?(+SET.ivaPag[ym]||0):ivaCalcMonth(ym); }
+function liqCalc(f){
+  const tc=+SET.tc||510; let caja=0, n=0, fIni='';
+  liqNeg().forEach(k=>{ const ini=ctaIni()[k]; if(!ini||!ini.f||ini.f>f) return; n++; if(!fIni||ini.f>fIni) fIni=ini.f; const v=ctaSaldo(k,f); caja+=accCur(k)==='USD'?v*tc:v; });
+  if(!n) return null;
+  const cob=DATA.filter(m=>m.tipo==='ingreso'&&m.cobro==='pend'&&m.fecha<=f).reduce((a,m)=>a+crc(m),0);
+  const c=fcCfg(), y=+f.slice(0,4), mo=+f.slice(5,7), dia=+f.slice(8,10), ym=f.slice(0,7), hoy=f===todayISO();
+  let cuotas=0; for(let i=1;i<=12;i++){ const d=new Date(y,mo-1+i,1), yy=d.getFullYear(), mm=d.getMonth(); if(yy<2027||(yy===2027&&mm<8)) cuotas++; }
+  const ccss=cuotas*(+c.ccss||0);
+  let iva=liqIvaMes(ym); if(hoy&&dia<=15) iva+=liqIvaMes(liqYM(new Date(y,mo-2,1))); // el del mes anterior se paga a más tardar el 15
+  const R=+c.renta||0; let renta=R*mo/12; if(mo<3||(mo===3&&dia<=15)) renta+=R; // renta del año que corre + la del año anterior hasta el 15 de marzo
+  const otras=+SET.liqDeu||0, act=caja+cob, pas=ccss+iva+renta+otras, fijo=fcFijoMes(y,mo-1)+(+c.sal||0);
+  return {f,hoy,tc,fIni,caja,cob,act,ccss,iva,renta,otras,pas,r:pas>0?act/pas:null,meses:fijo>0?act/fijo:null,fijo};
+}
+function liqPeriodos(){
+  let ini=''; liqNeg().forEach(k=>{ const x=ctaIni()[k]; if(x&&x.f&&(!ini||x.f<ini)) ini=x.f; }); if(!ini) return null;
+  const hoy=todayISO(), cur=hoy.slice(0,7), M=[], Q=[]; let d=new Date(+ini.slice(0,4),+ini.slice(5,7)-1,1);
+  while(liqYM(d)<=cur){ const ym=liqYM(d), f=ym===cur?hoy:liqFinMes(ym), r=liqCalc(f); if(r){ r.ym=ym; M.push(r); const mo=+ym.slice(5,7); if(mo%3===0||ym===cur) Q.push(Object.assign({q:'T'+Math.ceil(mo/3)+' '+ym.slice(0,4)},r)); } d=new Date(d.getFullYear(),d.getMonth()+1,1); }
+  return {M:M.reverse(),Q:Q.reverse()};
+}
+function liqVeces(r){ return r==null?'Sin deudas':r.toFixed(1).replace('.',',')+' veces'; }
+function liqEstado(r){ return r==null||r>=1.5?['Sana','#15805A']:r>=1?['Justa','#B98A2F']:['En riesgo','#C75A3C']; }
+function liqMeses(m){ return m==null?'—':(m>=24?'24+':m.toFixed(m<10?1:0).replace('.',','))+' meses'; }
+function liqDeuSet(v){ SET.liqDeu=Math.max(0,+String(v).replace(/[^\d]/g,'')||0); persist(); renderResumen(); }
+function liqSectionHTML(){
+  const P=liqPeriodos();
+  if(!P||!P.M.length) return `<div class="section" data-fold="liq"><h3>Liquidez · prueba ácida</h3><p style="font-size:12.5px;color:var(--muted);margin:0">Se calcula sola apenas anotés los saldos de tus cuentas en <b style="color:var(--paper)">Más → Cuentas</b> («Ajustar saldo»).</p></div>`;
+  const a=P.M[0], e=liqEstado(a.r), viejo=daysSince(a.fIni)>35&&!ctaMovs().some(m=>m.f>a.fIni);
+  const fila=(lbl,r)=>{ const s=liqEstado(r.r); return `<div class="brk"><span class="name">${lbl}${r.hoy?' <small>hoy</small>':''}</span><span class="amt num" style="color:var(--muted);font-weight:500;font-size:12px">${fmtC(r.act)} ÷ ${fmtC(r.pas)}</span><span class="amt num" style="color:${s[1]};min-width:92px;text-align:right">${liqVeces(r.r)}</span></div>`; };
+  const tabla=(t,L,lb)=>`<div style="margin-top:12px"><div style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px">${t}</div>${L.slice(0,6).map(r=>fila(lb(r),r)).join('')}</div>`;
+  const det=[['Cuentas del negocio',a.caja],['Comisiones por cobrar',a.cob]], deu=[['CCSS · cuotas que faltan del arreglo',a.ccss],['IVA por pagar',a.iva],['Renta estimada',a.renta]];
+  return `<div class="section" data-fold="liq">
+    <h3>Liquidez · prueba ácida <span class="small" style="color:${e[1]}">${liqVeces(a.r)} · ${e[0]}</span></h3>
+    <div class="statstrip" style="grid-template-columns:1fr 1fr 1fr;margin:2px 0 6px">
+      <div class="stat"><div class="sv num" style="color:${e[1]}">${liqVeces(a.r)}</div><div class="sk">Prueba ácida · ${e[0]}</div></div>
+      <div class="stat"><div class="sv num">${fmtC(a.act)}</div><div class="sk">Dinero disponible</div></div>
+      <div class="stat"><div class="sv num">${liqMeses(a.meses)}</div><div class="sk">Colchón con salario</div></div>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin:6px 0 0">${a.r==null?'No tenés deudas de corto plazo anotadas.':`Por cada colón que debés en los próximos 12 meses tenés ₡${a.r.toFixed(2).replace('.',',')} disponibles.`} Arriba de 1 está sano; abajo de 1, lo que tenés no alcanza para lo que debés sin cerrar negocios nuevos.</p>
+    ${viejo?`<p style="font-size:12px;color:#B98A2F;margin:6px 0 0">Tus saldos son del ${fmtFecha(a.fIni)}. Actualizalos en Más → Cuentas para que el cálculo sea exacto.</p>`:''}
+    ${tabla('Por mes',P.M,r=>fmtMesAno(r.ym))}
+    ${tabla('Por trimestre',P.Q,r=>r.q)}
+    <details style="margin-top:12px"><summary style="cursor:pointer;font-size:12.5px;color:var(--muted)">Cómo se calcula (${a.hoy?'hoy':fmtFecha(a.f)})</summary>
+      <div style="margin-top:6px">${det.map(x=>`<div class="brk"><span class="name">${x[0]}</span><span class="amt num">${fmtCRC(Math.round(x[1]))}</span></div>`).join('')}
+      <div class="brk"><span class="name"><b>Dinero disponible</b></span><span class="amt num"><b>${fmtCRC(Math.round(a.act))}</b></span></div>
+      ${deu.map(x=>`<div class="brk"><span class="name">${x[0]}</span><span class="amt num">${fmtCRC(Math.round(x[1]))}</span></div>`).join('')}
+      <div class="brk"><span class="name">Otras deudas <small>tarjetas, préstamos, comisiones que debés a colegas · escribilas aquí</small></span><input type="text" inputmode="numeric" value="${(+SET.liqDeu||0).toLocaleString('es-CR')}" onchange="liqDeuSet(this.value)" style="width:120px;text-align:right"></div>
+      <div class="brk"><span class="name"><b>Deudas de los próximos 12 meses</b></span><span class="amt num"><b>${fmtCRC(Math.round(a.pas))}</b></span></div>
+      <p style="font-size:11.5px;color:var(--muted);margin:8px 0 0;line-height:1.5">Cuentas: los saldos de Más → Cuentas más los movimientos registrados, sin tu cuenta personal; dólares a ₡${a.tc}. CCSS, renta y salario salen del Forecast. IVA: el del mes (y el del mes anterior hasta el día 15). Colchón = dinero disponible ÷ (gastos fijos del mes + tu salario). Es un análisis de liquidez con tus números, no un estado financiero.</p></div>
+    </details>
+  </div>`;
+}
 const COLOC_NAMES={propia:'Propia · solo',comp:'Propia · 50/50',colega:'De colega'};
 function colocPropMap(){
   const map={};
@@ -2950,8 +3011,9 @@ function corrBreak(list){
 }
 /* ---- Nuevas secciones: respaldo, meta anual, por cobrar, ficha propiedad ---- */
 function daysSince(iso){ if(!iso)return null; return Math.floor((Date.now()-new Date(iso+'T12:00:00').getTime())/86400000); }
-function rsecOpen(k){ if(!SET.rsec)SET.rsec={}; return !!SET.rsec[k]; }
-function toggleRsec(k){ if(!SET.rsec)SET.rsec={}; SET.rsec[k]=!SET.rsec[k]; persist(); render(); }
+const RSEC_ABIERTA={liq:1}; // abiertas mientras Mario no las cierre
+function rsecOpen(k){ if(!SET.rsec)SET.rsec={}; if(SET.rsec[k]==null&&RSEC_ABIERTA[k]) return true; return !!SET.rsec[k]; }
+function toggleRsec(k){ if(!SET.rsec)SET.rsec={}; SET.rsec[k]=!rsecOpen(k); persist(); render(); }
 function foldApply(){
   document.querySelectorAll('#view .section[data-fold]').forEach(sec=>{
     const k=sec.getAttribute('data-fold'); const open=rsecOpen(k);
@@ -5966,7 +6028,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2027.01.01-b';
+const APP_VER='2027.01.01-c';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -6980,6 +7042,7 @@ function renderManual(){
     <div class="mf"><code>Saldo</code> = Ingresos − Gastos + ajuste de IVA declarado</div>
     <ul class="mul">
       <li><b>Ajuste de IVA:</b> al final del mes digitá el IVA realmente pagado a Hacienda; la diferencia <u>solo corrige el saldo</u>. Por eso el saldo puede no ser igual a ingresos menos gastos: la tarjeta <b>Saldo del período</b> (y el reporte financiero) dice debajo cuánto sumó o restó ese ajuste. Dejá el mes <b>vacío</b> si aún no declarás; <b>0</b> solo si declaraste en cero (en ese caso el IVA registrado de ese mes no cuenta en el saldo).</li>
+      <li><b>Liquidez · prueba ácida</b> (Resumen, debajo de la meta): se calcula sola cada vez que abrís la app, sin apretar nada. <code>Prueba ácida</code> = dinero disponible ÷ deudas de los próximos 12 meses. <b>Dinero disponible</b> = saldos de las cuentas del negocio en Más → Cuentas (sin tu cuenta personal; dólares al tipo de cambio de Ajustes) + comisiones por cobrar. <b>Deudas</b> = cuotas que faltan del arreglo con la CCSS + IVA del mes por pagar + renta estimada del Forecast + otras deudas que anotés (tarjetas, préstamos, comisiones que le debés a colegas). Verde «Sana» desde 1,5; amarillo «Justa» entre 1 y 1,5; rojo «En riesgo» debajo de 1. Muestra la cifra de hoy, los últimos 6 meses (al cierre de cada mes) y los trimestres, desde la primera fecha en que anotaste saldos. También da el <b>colchón</b>: cuántos meses aguanta el negocio sin cerrar nada, pagando gastos fijos y tu salario. Si tus saldos tienen más de un mes sin cambios, te avisa que los actualicés.</li>
       <li><b>Meta anual:</b> ingresos cobrados del año ÷ meta. La barra <b>YTD</b> compara contra la meta proporcional al mes (meta ÷ 12 × meses). Una tercera barra <b>sigue el período filtrado</b>: un mes → lo cobrado de ese mes vs meta mensual (meta ÷ 12); un rango de N meses → lo del período vs meta proporcional (meta ÷ 12 × N). El <b>porcentaje mostrado es real</b> (puede pasar del 100%; el relleno se llena y se queda lleno). Color térmico: <span class="mok">verde ≥95%</span> · ámbar 70-94% · rojo &lt;70% (rojo solo cuando de verdad vas atrasado) · <b style="color:#0E7A57">esmeralda→oro 🔥 al superar 110%</b>.</li>
     </ul>
 
@@ -7143,7 +7206,7 @@ function renderManual(){
     <p>Hub de comparativos y documentos de negocio. <b>No incluye</b> los documentos por propiedad (ficha resumen, reporte de gestión, reporte de cierre y recibo): esos se generan desde la tarjeta de cada propiedad (Alquileres, Pipeline o Citas), con el mismo diseño que estos reportes.</p>
     <ul class="mul">
       <li><b>Comparativo (uno solo, con dos modos):</b> <b>vs. año anterior</b> — automático según el período elegido arriba, con el gráfico de evolución (Saldo / Ingresos / Gastos, línea punteada = año anterior) que antes estaba en la pantalla «Gráficos» — o <b>Libre · A vs. B</b> (dos rangos cualquiera, ej. enero 2025 vs. enero 2026). Una sola casilla decide si el comparativo va en el PDF.</li>
-      <li><b>Diseño de los reportes (desde el 31 de diciembre de 2026):</b> todos llevan la letra, los colores y la franja azul con diagonal roja de la página web, y el logo horizontal (con «Costa Rica» en los formales). Los de gestión y de cierre traen gráficos: del anuncio a la visita, visitas por mes, por qué no avanzaron y los cambios de precio. <b>Si un dato no está anotado, ese bloque no sale</b>: lo que más ayuda es registrar cada visita con su motivo. Al imprimir, si una hoja fuera a quedar casi vacía (con una o dos líneas), el reporte se achica un poco (hasta 86 %) para que quepa en las hojas anteriores. Para cuidar su privacidad, cada visitante sale con nombre e inicial, por ejemplo <b>«Laura M.»</b>. El recibo, la ficha de contrato y el expediente son más sobrios y mantienen todos sus datos.</li>
+      <li><b>Diseño de los reportes (desde el 31 de diciembre de 2026):</b> todos llevan la letra, los colores y la franja azul con diagonal roja de la página web, y el logo horizontal (con «Costa Rica» en los formales). Los de gestión y de cierre traen gráficos: del anuncio a la visita, visitas por mes, por qué no avanzaron y los cambios de precio. <b>Si un dato no está anotado, ese bloque no sale</b>: lo que más ayuda es registrar cada visita con su motivo. Al imprimir, ninguna hoja queda vacía ni con solo una o dos líneas: el final de cada parte (el último bloque, las notas y el pie) viaja siempre junto a la hoja siguiente, y si hace falta se parte una tabla por filas. Funciona igual desde la Mac, el iPhone o el iPad, aunque cada aparato use márgenes distintos. La portada del informe anual cabe en cualquier tamaño de hoja. Para cuidar su privacidad, cada visitante sale con nombre e inicial, por ejemplo <b>«Laura M.»</b>. El recibo, la ficha de contrato y el expediente son más sobrios y mantienen todos sus datos.</li>
       <li><b>📄 Reporte financiero del período</b> — portada con 4 tarjetas (ingresos, gastos, saldo con margen, transacciones; cada una con su variación vs. año anterior, en palabras: «subió 12%» o «bajó 12%»; el color dice si es bueno (verde) o malo (rojo)) y secciones numeradas: <b>Cumplimiento de meta</b> (barra, brecha y si se explica por volumen de cierres o por ticket promedio) · <b>Evolución mensual</b> (gráfico + tabla mes a mes; en modo «vs. año anterior» la tabla trae el saldo del año anterior y la variación de cada mes) · <b>Comparativo</b> · <b>Composición</b> (ingresos y gastos por categoría lado a lado, con el desglose de «Otros gastos») · <b>Cierres</b> (por colocación, facturación y corredor) · <b>Fiscal</b> (IVA declarado + Forecast) · <b>Anexo</b> con el detalle de cada movimiento en página aparte.</li>
       <li><b>🏠 Cartera de alquileres</b> — une el antiguo reporte de alquileres y el histórico de IPC: tarjetas (vigentes, en aviso, vencen ≤90 días, comisiones), contratos agrupados por estado (vigentes ordenados por vencimiento con semáforo de días, en aviso con fecha de entrega, cancelados), <b>cuota actual ya ajustada por IPC</b>, propietario e inquilino, <b>próximos aumentos por IPC</b> de los siguientes 12 meses y, como anexo, el <b>histórico de índices del MIVAH</b>. Incluye toda la cartera (no depende de los filtros de la pestaña Alquileres). También se genera desde Alquileres.</li>
       <li><b>📚 Histórico por año</b> — meta vs. alcance con barra de cumplimiento, ingresos, gastos, saldo y crecimiento de cada año (el año en curso se compara contra el mismo corte del año anterior), Forecast del año en curso y la tabla de <b>estacionalidad</b> con tus meses fuertes y flojos.</li>
@@ -8653,31 +8716,44 @@ const mrChip=(t,k)=>`<span class="gst ${k}">${ptE(t)}</span>`;
 // Tarjeta solo para impresión (no pasa por el PDF de WhatsApp)
 const mrCard=(t,h,cr)=>`<section class="mr-card${cr?' crema':''}">${t?`<h3 class="mr-t">${t}</h3>`:''}${h}</section>`;
 const mrLey=L=>`<div class="mr-ley">${L.map(l=>`<span><i style="background:${l[0]}"></i>${ptE(l[1])}</span>`).join('')}</div>`;
-/* Ajuste de páginas (desde 2027.01.01-b): si la última hoja quedaría con muy poco (menos de un tercio), achica todo un poco (hasta 86 %) para que quepa en una hoja menos. Carta con márgenes de 10 mm arriba/abajo y 12 mm a los lados = 725 × 980 px. */
-function mrFitFn(){ // corre dentro del documento impreso
-  var P=980,W=725;
-  function sim(L,z){ var y=0,n=1,lo=1,nx=function(){ if(y/P<lo)lo=y/P; n++; }; for(var k=0;k<L.length;k++){ var b=L[k],h=b.h*z,g=b.g*z; if(b.bb&&y>0){nx();y=0;g=0;} if(y>0)y+=g; if(b.av&&h<=P&&y+h>P){n++;y=(b.th||0)*z;} y+=h; while(y>P){y-=P;n++;} if(b.ba&&k<L.length-1){nx();y=0;} } if(y/P<lo)lo=y/P; return {n:n,t:y/P,lo:lo}; }
-  function fit(){ try{ var R=document.querySelector('.rep'); if(!R||document.querySelector('.rp')) return; document.documentElement.style.setProperty('--mrfit','1');
-    var B=document.body,ow=B.style.width; B.style.width=W+'px';
-    var L=[],prev=null;
-    function add(e,r,cs,av){ L.push({h:r.height,g:prev!=null?Math.max(0,r.top-prev):0,av:av,bb:/page|always/.test(cs.breakBefore+cs.pageBreakBefore),ba:/page|always/.test(cs.breakAfter+cs.pageBreakAfter)}); prev=r.bottom; }
-    function walk(e,d){ var cs=getComputedStyle(e); if(cs.display==='none'||cs.position==='fixed'||cs.position==='absolute')return; var r=e.getBoundingClientRect(), av=/avoid/.test(cs.breakInside+cs.pageBreakInside);
-      if(e.tagName==='TABLE'&&!av){ var th=e.tHead?e.tHead.getBoundingClientRect().height:0; var rows=e.querySelectorAll('tbody tr, tfoot tr'); if(e.tHead) add(e.tHead,e.tHead.getBoundingClientRect(),getComputedStyle(e.tHead),true); [].forEach.call(rows,function(t){ add(t,t.getBoundingClientRect(),getComputedStyle(t),true); L[L.length-1].th=th; }); prev=r.bottom; return; }
-      var ch=[].slice.call(e.children); var apil=ch.length>1&&ch[0].getBoundingClientRect().bottom<=ch[1].getBoundingClientRect().top+1;
-      if(!av&&d<3&&apil&&!/(flex|grid)/.test(cs.display)){ var first=L.length; ch.forEach(function(c){ walk(c,d+1); }); if(L.length>first){ var cr=/page|always/; if(cr.test(cs.breakBefore+cs.pageBreakBefore)) L[first].bb=true; } prev=r.bottom; return; }
-      add(e,r,cs,av); }
-    [].slice.call(R.children).forEach(function(c){ walk(c,0); });
-    B.style.width=ow;
-    var a=sim(L,1); if(a.n<2||a.lo>0.34) return; // alguna hoja (la última o antes de un salto forzado) queda con menos de un tercio
-    for(var z=0.98;z>=0.859;z-=0.02){ var c=sim(L,z); if(c.n<a.n&&c.t<0.85){ document.documentElement.style.setProperty('--mrfit',(z-0.01).toFixed(3)); return; } }
+/* Ajuste de páginas (rehecho 2027.01.01-c): Safari de iPhone/iPad no respeta @page y usa otros márgenes, así que no se puede calcular con un alto fijo de hoja. Se agrupa el final de cada tramo (antes de un salto forzado y al final) en un bloque que no se corta (.mr-junto, ≥ 250 px), partiendo la última tabla por filas si hace falta. */
+function mrFitFn(){ // corre dentro del documento impreso. Sirve con cualquier alto de hoja (Chrome, Safari Mac, iPhone, A4):
+  // el final de cada tramo (antes de un salto forzado y al final del documento) viaja junto, así ninguna hoja queda casi vacía.
+  var T=250, MX=620; // px: lo mínimo que debe quedar en la última hoja de un tramo, y lo máximo que se puede agrupar (menos que una hoja)
+  function vis(e){ var c=getComputedStyle(e); return c.display!=='none'&&c.position!=='absolute'&&c.position!=='fixed'; }
+  function forz(e){ var c=getComputedStyle(e); return /page|always/.test(c.breakBefore+c.pageBreakBefore); }
+  function cortaTabla(t,need){ // pasa las últimas filas a una tabla igual (mismos anchos) y la devuelve
+    var rows=[].slice.call(t.querySelectorAll(':scope>tbody>tr')); if(rows.length<3) return null;
+    var bot=t.getBoundingClientRect().bottom, k=rows.length-1; while(k>1&&bot-rows[k].getBoundingClientRect().top<need) k--;
+    var fr=t.rows[0]; if(!fr) return null; var ws=[].map.call(fr.cells,function(c){return c.getBoundingClientRect().width;});
+    var cg=document.createElement('colgroup'); ws.forEach(function(w){ var c=document.createElement('col'); c.style.width=w+'px'; cg.appendChild(c); });
+    var old=t.querySelector(':scope>colgroup'); if(old) old.remove(); t.insertBefore(cg,t.firstChild); t.style.tableLayout='fixed';
+    var n=t.cloneNode(false); n.appendChild(cg.cloneNode(true)); n.style.tableLayout='fixed'; n.style.marginTop='0'; var tb=document.createElement('tbody'); n.appendChild(tb);
+    rows.slice(k).forEach(function(r){ tb.appendChild(r); }); var tf=t.querySelector(':scope>tfoot'); if(tf) n.appendChild(tf);
+    t.style.marginBottom='0'; t.parentNode.insertBefore(n,t.nextSibling); return n; }
+  function junta(box,fin){ // agrupa los últimos hermanos de box (antes de «fin») hasta sumar T
+    var ch=[].slice.call(box.children).filter(vis); var end=fin?ch.indexOf(fin):ch.length; if(end<1) return;
+    var last=ch[end-1], bot=last.getBoundingClientRect().bottom, g=[];
+    for(var i=end-1;i>=0;i--){ var e=ch[i], c=getComputedStyle(e), acc=bot-e.getBoundingClientRect().top;
+      if(acc>MX){ var need=T-(bot-e.getBoundingClientRect().bottom);
+        if(need>20&&e.tagName==='TABLE'&&!/avoid/.test(c.breakInside+c.pageBreakInside)){ var n=cortaTabla(e,need); if(n) g.unshift(n); }
+        else if(need>20&&!/(flex|grid|table)/.test(c.display)&&!/avoid/.test(c.breakInside+c.pageBreakInside)&&e.children.length>1){ g.forEach(function(x){ e.appendChild(x); }); g=[]; junta(e,null); return; }
+        break; }
+      g.unshift(e); if(forz(e)) break; if(acc>=T) break; }
+    if(!g.length) return; if(g.length===1&&/avoid/.test(getComputedStyle(g[0]).breakInside)) return; var w=document.createElement('div'); w.className='mr-junto'; w.style.cssText='break-inside:avoid;page-break-inside:avoid';
+    g[0].parentNode.insertBefore(w,g[0]); g.forEach(function(x){ w.appendChild(x); }); }
+  function fit(){ try{ var R=document.querySelector('.rep'); if(!R||R.getAttribute('data-junto')||document.querySelector('.rp')) return; R.setAttribute('data-junto','1');
+    var B=document.body,ow=B.style.width; B.style.width='725px';
+    var box=R; while(box.children.length===1&&vis(box.children[0])) box=box.children[0];
+    [].slice.call(box.children).filter(function(e){ return vis(e)&&forz(e); }).forEach(function(e){ junta(box,e); });
+    junta(box,null); B.style.width=ow;
   }catch(e){} }
-  fit(); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fit); window.addEventListener('beforeprint',fit);
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fit); else fit(); setTimeout(fit,1500); window.addEventListener('beforeprint',fit);
 }
 const MR_FIT='<script>('+mrFitFn.toString()+')();<\/script>';
 const MR_CSS=`
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   @page{size:letter;margin:10mm 12mm}
-  @media print{ .rep{zoom:var(--mrfit,1)} }
   .rep{padding:0}
   body,.rep{color:#1D1F3F}
   .biz{padding:0;font-size:12px;line-height:1.45}
@@ -8767,7 +8843,7 @@ const MR_CSS=`
   .biz .ia-lead{font-size:12pt;color:#1D1F3F}
   .biz table.ia-t{font-size:10.5px}.biz table.ia-t tr.tot td{border-top:1.5px solid #1D1F3F;border-bottom:1px solid #E6E0D8;font-weight:800}
   .biz .ia-up{color:#17663F}.biz .ia-dn{color:#B3132E}
-  .biz .mr-tapa{position:relative;overflow:hidden;height:250mm;box-sizing:border-box;border-radius:20px;border:1px solid #E6E0D8;color:#fff;background:#1D1F3F;isolation:isolate;break-after:page;page-break-after:always;padding:46px 46px 0;display:flex;flex-direction:column}
+  .biz .mr-tapa{position:relative;overflow:hidden;height:212mm;box-sizing:border-box;border-radius:20px;border:1px solid #E6E0D8;color:#fff;background:#1D1F3F;isolation:isolate;break-after:page;page-break-after:always;padding:46px 46px 0;display:flex;flex-direction:column}
   .biz .mr-tapa h1{margin:auto 0 0;font-size:58px;line-height:1.03;font-weight:800;letter-spacing:-.03em}
   .biz .mr-tapa p{margin:18px 0 auto;max-width:360px;font-size:15px;font-weight:600;line-height:1.5;color:#DADCEB}
   .biz .mr-tapa .ho{position:absolute;right:0;bottom:148px;width:100%;opacity:.75}
