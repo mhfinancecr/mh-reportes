@@ -6058,7 +6058,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2027.01.01-g';
+const APP_VER='2027.01.01-h';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -7026,7 +7026,7 @@ function renderManual(){
     <p>La barra inferior tiene <b>5 botones</b>. Finanzas y Negocio muestran arriba un <b>control segmentado</b> de 3 o 4 opciones, todas a la vista (sin deslizar). <b>Más</b> abre una lista ordenada, como Ajustes del iPhone: tocás una opción y arriba aparece <b>‹ Más</b> para volver. Desde el 1 de enero de 2027 la app tiene 12 lugares en vez de 21 pestañas; ninguna función se quitó, solo cambió dónde está. Arriba, junto al botón «+», el ícono <b>🔍</b> abre una <b>búsqueda global</b>: escribís y salen coincidencias de propiedades, clientes/citas y corredores — tocás el resultado y saltás directo a la ficha o pantalla correspondiente.</p>
     <p>En <b>Ajustes → Notificaciones</b> podés activar alertas del sistema (banner nativo del dispositivo): al abrir la app, si hay contratos en ventana de aviso, aniversarios de IPC del mes o seguimientos de citas sin avanzar 5+ días, te llega una notificación (máximo una por día). Requiere dar permiso una vez; si el dispositivo lo bloquea, hay que habilitarlo desde Ajustes de Safari/iOS.</p>
     <table class="mtbl">
-      <tr><td>Hoy</td><td>Centro de mando del día y pantalla de inicio: números del mes, <b>meta YTD</b>, pendientes, prioridades y <b>Scorecard</b> (lo que antes era «Ejecutivo» quedó integrado aquí).</td></tr>
+      <tr><td>Hoy</td><td>Centro de mando del día y pantalla de inicio, en menos de dos pantallas: cuatro tarjetas (cobrado, esperado, meta y prueba ácida), botones rápidos, tu agenda de hoy, pendientes y seguimiento.</td></tr>
       <tr><td>Finanzas</td><td><b>Resumen</b> (con la prueba ácida) · <b>Movim.</b> · <b>Cuentas</b> (saldos y reparto de comisiones) · <b>Forecast</b>.</td></tr>
       <tr><td>Negocio</td><td><b>Pipeline</b> · <b>Citas</b> · <b>Buscan</b>. No afectan las cifras reales.</td></tr>
       <tr><td>Alquileres</td><td>Contratos: estado, vencimientos, día de pago, IPC, ficha PDF, recibo.</td></tr>
@@ -7037,19 +7037,19 @@ function renderManual(){
 
 
     <div class="mh2"><span>2.</span> Hoy (centro de mando)</div>
-    <p>La pantalla de inicio. <b>No guarda nada nuevo</b>: lee y prioriza lo que ya está en las otras pantallas.</p>
+    <p>La pantalla de inicio. <b>No guarda nada nuevo</b>: lee y prioriza lo que ya está en las otras pantallas. Desde el 1 de enero de 2027 es más corta: muestra lo del día y lo más importante, y el resto queda a un toque («Ver todos»).</p>
     <p><b>Botones rápidos</b> (debajo de los números del mes): <b>Registrar visita</b>, <b>Nueva cita</b>, <b>Pegar solicitud</b> (de la página web) y <b>Cobros del mes</b> (abre Alquileres en los cobros). Un toque y la hoja queda abierta para escribir.</p>
     <ul class="mul">
-      <li><b>Cobrado · este mes</b> y <b>Esperado · próx. mes</b> (pipeline ponderado a 1 mes).</li>
-      <li><b>Meta del año a la fecha (YTD):</b> barra con lo cobrado vs. la meta proporcional a los meses transcurridos, comisiones <b>por cobrar</b>, <b>qué te falta este mes</b> (monto y cuántos cierres más a tu ticket promedio) y tu <b>racha</b> de meses seguidos cumpliendo la meta mensual.</li>
-      <li><b>◷ Registrar visita</b> (botón grande debajo de los montos, 7.4) · <b>Citas de hoy</b> · <b>Contratos en ventana de aviso</b> (3 meses legales) · <b>Aniversario de contrato</b> (alquileres en colones que cumplen año este mes, con la cuota nueva ya calculada por IPC) · <b>Probable cierre este mes</b> (prob ≥75%).</li>
-      <li><b>Pendientes:</b> una bandeja que junta lo que hay que resolver y que vive en otras pantallas: respaldo atrasado, entregas de apartamento de esta semana, comisiones por cobrar, citas que ya pasaron sin anotar el resultado (el botón <b>Registrar visita</b> abre directo esa cita; también las de hoy cuya hora ya pasó), una línea <b>«Seguimiento: N para hoy»</b> que te lleva a la lista, avisos de «Revisar portafolio», repartos sin registrar en tus saldos (si ya usás Saldos) y expedientes de cumplimiento incompletos. También, cuando corresponde: visitas de la página web <b>por confirmar</b>, <b>fichas sin consultas</b> (30 días), fechas de contratos sin enviar al Calendario y los avisos de MH Portadas: <b>«Falta retirar de la página»</b>, <b>«Cerrada aquí, pero sigue publicada»</b> y <b>«Volvió al pipeline, pero no está publicada»</b> (6.1). Se ordena en <b>Urgente</b>, <b>Esta semana</b> y <b>Cuando puedas</b>; cada uno trae su botón para resolverlo, <b>Posponer</b> (una semana) u <b>Ocultar</b>. La pestaña Hoy muestra un globito con los urgentes y los de esta semana. Si no queda nada, dice «Todo al día».</li>
+      <li><b>Cuatro tarjetas:</b> <b>Cobrado · este mes</b>, <b>Esperado · próx. mes</b> (pipeline ponderado a 1 mes), <b>Meta del año a la fecha</b> (anillo con el % de lo cobrado contra la meta proporcional a los meses transcurridos) y <b>Prueba ácida</b> (con su semáforo y el colchón). Tocar la meta o la prueba ácida abre Finanzas → Resumen, donde están el detalle, lo que te falta este mes y tu racha.</li>
+      <li><b>Tu agenda de hoy:</b> las citas del día por hora, con su estado: <b>Confirmar</b> (amarillo), <b>Confirmada</b>, <b>Por confirmar</b> o <b>Visitada</b>. Tocás una y se abre la cita. Sin citas, te dice cuál es la próxima.</li>
+      <li><b>Contratos en ventana de aviso</b> (3 meses legales): siguen saliendo en Hoy cuando hay. Los <b>aniversarios de IPC</b> llegan por Alquileres → Revisar portafolio, y los negocios con <b>probable cierre</b> se ven en el Pipeline y el Forecast.</li>
+      <li><b>Pendientes:</b> muestra los 3 más importantes; <b>«Ver los N pendientes»</b> abre la lista completa, que vuelve a recogerse cuando salís de Hoy. Es una bandeja que junta lo que hay que resolver y que vive en otras pantallas: respaldo atrasado, entregas de apartamento de esta semana, comisiones por cobrar, citas que ya pasaron sin anotar el resultado (el botón <b>Registrar visita</b> abre directo esa cita; también las de hoy cuya hora ya pasó), una línea <b>«Seguimiento: N para hoy»</b> que te lleva a la lista, avisos de «Revisar portafolio», repartos sin registrar en tus saldos (si ya usás Saldos) y expedientes de cumplimiento incompletos. También, cuando corresponde: visitas de la página web <b>por confirmar</b>, <b>fichas sin consultas</b> (30 días), fechas de contratos sin enviar al Calendario y los avisos de MH Portadas: <b>«Falta retirar de la página»</b>, <b>«Cerrada aquí, pero sigue publicada»</b> y <b>«Volvió al pipeline, pero no está publicada»</b> (6.1). Se ordena en <b>Urgente</b>, <b>Esta semana</b> y <b>Cuando puedas</b>; cada uno trae su botón para resolverlo, <b>Posponer</b> (una semana) u <b>Ocultar</b>. La pestaña Hoy muestra un globito con los urgentes y los de esta semana. Si no queda nada, dice «Todo al día».</li>
       <li><b>Ficha sin consultas</b> (dentro de Pendientes): avisa cuando una propiedad lleva <b>30 días publicada en tu página web sin solicitudes ni citas</b>. Si ya tuvo alguna, los 30 días cuentan desde la última. La fecha de publicación la lee la app una vez al día de www.mhfinancecr.com; volver a publicar la ficha no reinicia la cuenta. Solo cuenta lo que esté anotado en Citas (incluidas las que pegás desde la web), así que registrá las consultas que terminan en cita. Aplica a las propiedades del pipeline vinculadas con MH Portadas.</li>
-      <li><b>Seguimiento</b> (debajo de Pendientes): <b>una sola lista</b> con todo lo que hay que perseguir, y cada cliente o negocio sale una sola vez. Arriba, los <b>avisos de visitas</b> que tocan hoy (días 2, 7 y 30, ver 7.4), con el mensaje listo para WhatsApp. Después, las citas <b>en espera de respuesta</b> que no tienen avisos. Al final, los <b>negocios quietos</b>: los negocios activos del pipeline con <b>5 días o más sin movimiento</b>, del más frío al más reciente. Cuenta como movimiento: guardar la ficha del negocio, guardar una de sus citas, una visita hecha, un cambio de precio o tocar <b>✓ Ya le di seguimiento</b>. Si tiene una cita futura no aparece. Cada uno trae un <b>mensaje sugerido</b> para el contacto: el cliente de la cita más reciente que sigue viva; si no hay cliente, el colega del negocio o el propietario. Lo podés ver, <b>copiar</b> o abrir directo en <b>WhatsApp</b>. Copiar o abrir WhatsApp no lo quita de la lista: tocá «Ya le di seguimiento» cuando lo hayás enviado. No incluye los negocios vencidos (más de 3 meses) ni los que ya están cerrados en MH Portadas.</li>
+      <li><b>Seguimiento</b> (debajo de Pendientes): muestra los 3 primeros y <b>«Ver todo el seguimiento»</b> abre el resto. Es <b>una sola lista</b> con todo lo que hay que perseguir, y cada cliente o negocio sale una sola vez. Arriba, los <b>avisos de visitas</b> que tocan hoy (días 2, 7 y 30, ver 7.4), con el mensaje listo para WhatsApp. Después, las citas <b>en espera de respuesta</b> que no tienen avisos. Al final, los <b>negocios quietos</b>: los negocios activos del pipeline con <b>5 días o más sin movimiento</b>, del más frío al más reciente. Cuenta como movimiento: guardar la ficha del negocio, guardar una de sus citas, una visita hecha, un cambio de precio o tocar <b>✓ Ya le di seguimiento</b>. Si tiene una cita futura no aparece. Cada uno trae un <b>mensaje sugerido</b> para el contacto: el cliente de la cita más reciente que sigue viva; si no hay cliente, el colega del negocio o el propietario. Lo podés ver, <b>copiar</b> o abrir directo en <b>WhatsApp</b>. Copiar o abrir WhatsApp no lo quita de la lista: tocá «Ya le di seguimiento» cuando lo hayás enviado. No incluye los negocios vencidos (más de 3 meses) ni los que ya están cerrados en MH Portadas.</li>
       <li><b>Avisos arriba de Hoy:</b> si la llave de GitHub vence en 30 días o menos o ya no sirve, o si el respaldo en la nube falló o lleva más de 3 días sin hacerse, aparece un aviso amarillo (⚠️) o rojo (⛔) arriba de todo, con qué hacer (12.1). El aviso de vencimiento solo sale si anotaste la fecha (campo opcional «Vence el» al pegar la llave). Si no la sabés, no pasa nada: cuando la llave deje de servir, la app lo detecta y te avisa en rojo.</li>
       <li><b>Cambios de otro aparato:</b> al abrir la app, Sincronizar trae solo lo nuevo de tus otros aparatos. Solo te pregunta si cambiaste cosas en dos aparatos sin sincronizar (12).</li>
-      <li><b>Tus 3 prioridades:</b> las tres acciones más urgentes, armadas solas.</li>
-      <li><b>Scorecard balanceado</b> (al final): <b>Financiero</b> (% de meta YTD), <b>Cliente</b> (efectividad de citas), <b>Operación</b> (días promedio hasta cerrar) y <b>Crecimiento</b> (alcance en redes vs. promedio de los 2 meses previos), cada uno con su semáforo.</li>
+      <li><b>Tus 3 prioridades</b> (al final, cerrada: tocala para abrirla): las tres acciones más urgentes, armadas solas.</li>
+      <li><b>Scorecard balanceado</b> (ahora en Finanzas → Resumen, al final, cerrado): <b>Financiero</b> (% de meta YTD), <b>Cliente</b> (efectividad de citas), <b>Operación</b> (días promedio hasta cerrar) y <b>Crecimiento</b> (alcance en redes vs. promedio de los 2 meses previos), cada uno con su semáforo.</li>
     </ul>
 
     <div class="mh2"><span>3.</span> Cómo ingresar un cierre</div>
@@ -11798,6 +11798,64 @@ renderHoy=function(){ _masRenderHoy.apply(this,arguments); const v=document.getE
 .qbar button{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:transparent;font-family:inherit;font-size:11.5px;font-weight:600;color:var(--paper);cursor:pointer;line-height:1.2;text-align:center;padding:2px}
 .qbar i{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px -4px rgba(0,0,0,.35)}
 .qbar button:active i{transform:scale(.94)}`; document.head.appendChild(st); })();
+
+/* ===== Hoy más limpio (desde 2027.01.01-h; pedido por Mario: «está muy saturada») =====
+   Arriba 4 tarjetas (cobrado, esperado, meta como anillo, prueba ácida) · botones rápidos · Tu agenda de hoy ·
+   Pendientes (3, «Ver todos») · Seguimiento (3, «Ver todos») · avisos de vencimiento · prioridades cerradas.
+   La meta en barra, los aniversarios de IPC y «Probable cierre» salen de Hoy (están en Pendientes, Revisar portafolio y Pipeline);
+   el Scorecard pasa a Finanzas → Resumen. Solo cambia cómo se muestra: nada se guarda distinto. */
+let _sgAll=false;
+const _hoyGo=go;
+go=function(v){ if((SCREEN_ALIAS[v]||v)==='hoy'&&CURRENT!=='hoy'){ SET.pendOpen=false; _sgAll=false; } return _hoyGo.apply(this,arguments); };
+function hoyHora(h){ if(!h) return '—'; try{ return cfHora(new Date('2000-01-01T'+h+':00')); }catch(e){ return h; } }
+function hoyRing(p,col){ const r=15, c=2*Math.PI*r, f=Math.max(0,Math.min(100,p))/100*c; return '<svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="'+r+'" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="19" cy="19" r="'+r+'" fill="none" stroke="'+col+'" stroke-width="5" stroke-linecap="round" stroke-dasharray="'+f.toFixed(1)+' '+c.toFixed(1)+'" transform="rotate(-90 19 19)"/></svg>'; }
+function hoyKpis(){ const mk=thisMonth(), cy=+mk.slice(0,4), meta=metaForYear(cy)||0; let t='';
+  if(meta){ const ms=monthsInRange(cy+'-01',mk), real=DATA.filter(m=>m.tipo==='ingreso'&&m.cobro!=='pend'&&ms.indexOf(mkey(m.fecha))>=0).reduce((a,m)=>a+crc(m),0), mY=Math.round(meta/12*ms.length), p=mY?Math.round(real/mY*100):0, col=p>=95?'var(--ingreso)':p>=70?'#B98A2F':'var(--gasto)';
+    t+='<button class="hmc hkb" onclick="go(\'resumen\')"><div class="hk">Meta '+cy+' · a la fecha</div><div class="hkr">'+hoyRing(p,col)+'<div><div class="hv">'+p+'%</div><div class="hsub">de '+fmtCRC(mY)+'</div></div></div></button>'; }
+  try{ const P=liqPeriodos(); if(P&&P.M.length){ const a=P.M[0], e=liqEstado(a.r); t+='<button class="hmc hkb" onclick="go(\'resumen\')"><div class="hk">Prueba ácida</div><div class="hv" style="color:'+e[1]+'">'+(a.r==null?'Sin deudas':a.r.toFixed(1).replace('.',',')+'×')+'</div><div class="hsub">'+e[0]+' · colchón '+liqMeses(a.meses)+'</div></button>'; } }catch(e){}
+  return t; }
+function hoyAgenda(){ const h=todayISO(), L=CITAS.filter(c=>c.fecha===h&&c.estado!=='cancelada').sort((a,b)=>(a.hora||'99').localeCompare(b.hora||'99'));
+  const est=c=>{ if(c.estado==='agendada') return (typeof cfHecha==='function'&&cfHecha(c))?['Confirmada','ok']:['Confirmar','y']; if(c.estado==='porconfirmar') return ['Por confirmar','y']; if(c.vis||['cerro','espera','nocontinua','noshow'].indexOf(c.estado)>=0) return ['Visitada','g']; return [CITA_LBL&&CITA_LBL[c.estado]||c.estado||'','g']; };
+  let body;
+  if(L.length) body=L.map(c=>{ const e=est(c); return '<button class="hag" onclick="openCita('+c.id+')"><span class="hagt">'+hoyHora(c.hora)+'</span><span class="hagm"><b>'+ptE(c.propiedad||'(Sin propiedad)')+'</b><small>'+ptE(c.cliente||'')+'</small></span><span class="hchip '+e[1]+'">'+e[0]+'</span></button>'; }).join('');
+  else { const n=CITAS.filter(c=>c.fecha>h&&CITA_VIVAS.indexOf(c.estado)>=0).sort((a,b)=>(a.fecha+(a.hora||'')).localeCompare(b.fecha+(b.hora||'')))[0];
+    body='<div class="hagv">Sin citas hoy.'+(n?' Próxima: <b>'+fmtFecha(n.fecha)+(n.hora?' · '+hoyHora(n.hora):'')+'</b> · '+ptE(n.propiedad||''):'')+'</div>'; }
+  return '<div class="section hagsec"><h3>Tu agenda de hoy <span class="small">'+(L.length?L.length+(L.length===1?' cita':' citas'):'')+'</span></h3>'+body+'</div>'; }
+const _hoyRender=renderHoy;
+renderHoy=function(){ _hoyRender.apply(this,arguments); const v=document.getElementById('view'); if(!v) return;
+  // 1) tarjetas: meta y prueba ácida junto a cobrado y esperado; fuera la barra de la meta
+  [...v.children].forEach(e=>{ const h=e.querySelector&&e.querySelector(':scope > h3'); if(e.classList.contains('section')&&h&&/^Meta \d{4}/.test(h.textContent)) e.remove(); });
+  v.querySelectorAll('.metainfo').forEach(e=>{ if(e.parentNode===v) e.remove(); });
+  const m=v.querySelector('.hmoney'); if(m&&!m.querySelector('.hkb')) m.insertAdjacentHTML('beforeend',hoyKpis());
+  // 2) agenda de hoy, debajo de los botones rápidos
+  const q=v.querySelector('.qbar'); if(q&&!v.querySelector('.hagsec')) q.insertAdjacentHTML('afterend',hoyAgenda());
+  // 3) fuera las listas largas repetidas (citas, IPC, probable cierre); se quedan los avisos de vencimiento
+  let keep=false; [...v.children].forEach(e=>{ if(e.classList.contains('hsec')){ keep=e.classList.contains('warn'); if(!keep) e.remove(); } else if(e.classList.contains('hrow')&&!keep) e.remove(); });
+  v.querySelectorAll('.empty').forEach(e=>e.remove());
+  // 4) seguimiento: 3 y «Ver todos»
+  const sg=v.querySelector('#sgSec'); if(sg&&!_sgAll){ let n=0, leg=null; const K=[...sg.children];
+    K.forEach(e=>{ if(e.tagName==='H3'||e.tagName==='P') return; if(e.classList.contains('sgleg')){ e.style.display='none'; leg=e; return; }
+      if(n<3&&(e.classList.contains('cobrow')||e.classList.contains('frio')||e.querySelector('.cobtop'))){ n++; if(leg){ leg.style.display=''; leg=null; } return; } e.style.display='none'; });
+    if(K.some(e=>e.style.display==='none'&&!e.classList.contains('sgleg'))) sg.insertAdjacentHTML('beforeend','<button class="pmore" onclick="_sgAll=true;render()">Ver todo el seguimiento</button>'); }
+  // 5) prioridades: cerradas; scorecard: pasa a Resumen
+  const pr=v.querySelector('.hprio'); if(pr&&pr.tagName!=='DETAILS'){ const d=document.createElement('details'); d.className='hprio hprio-d'; const h=pr.querySelector('h3'); d.innerHTML='<summary>'+(h?h.innerHTML:'Tus 3 prioridades')+'</summary>'+pr.innerHTML.replace(/^[\s\S]*?<\/h3>/,''); pr.replaceWith(d); }
+  [...v.children].forEach(e=>{ if(/Scorecard balanceado/.test((e.querySelector('h3,h2')||{}).textContent||'')) e.remove(); });
+};
+const _hoyResumen=renderResumen;
+renderResumen=function(){ _hoyResumen.apply(this,arguments); const v=document.getElementById('view'); if(!v||v.querySelector('.scd')) return; let h=''; try{ h=scorecardHTML(); }catch(e){}
+  if(h) v.insertAdjacentHTML('beforeend','<details class="section scd"><summary><b>Scorecard balanceado</b><small>4 perspectivas del negocio</small></summary>'+h+'</details>'); };
+(function(){ const st=document.createElement('style'); st.textContent=`
+.hkb{font-family:inherit;text-align:left;color:var(--paper);cursor:pointer;width:100%}
+.hkr{display:flex;align-items:center;gap:8px;margin-top:4px}.hkr .hv{margin-top:0}
+.hagsec h3{margin-bottom:6px}
+.hag{display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;font-family:inherit;color:var(--paper);text-align:left;padding:10px 0;cursor:pointer;min-height:48px}
+.hag+.hag{border-top:1px solid var(--line)}
+.hagt{width:78px;flex:none;font-weight:700;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hagm{flex:1;min-width:0;display:flex;flex-direction:column}.hagm b{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hagm small{font-size:12px;color:var(--muted)}
+.hagv{font-size:13.5px;color:var(--muted);padding:4px 0 2px;line-height:1.5}.hagv b{color:var(--paper)}
+.hchip.ok{background:var(--ingreso-soft);color:var(--ingreso)}.hchip.g{background:var(--surface2);color:var(--muted)}
+.hprio-d{padding:13px 18px}.hprio-d summary{cursor:pointer;font-family:'Newsreader',serif;font-size:16px;font-weight:600;list-style:none}.hprio-d summary::-webkit-details-marker{display:none}.hprio-d summary::after{content:' ▸';opacity:.7}.hprio-d[open] summary{margin-bottom:11px}.hprio-d[open] summary::after{content:' ▾'}
+.scd>summary{cursor:pointer;list-style:none;display:flex;flex-direction:column;gap:2px}.scd>summary::-webkit-details-marker{display:none}.scd>summary b::after{content:' ▸';color:var(--muted)}.scd[open]>summary b::after{content:' ▾'}.scd>summary small{font-size:12px;color:var(--muted)}.scd>.section{border:0;padding:0;margin:10px 0 0;box-shadow:none}`; document.head.appendChild(st); })();
 
 go('resumen');
 try{document.getElementById('passInput').focus();}catch(e){}
