@@ -6058,7 +6058,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2027.01.01-h';
+const APP_VER='2027.01.01-i';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -7104,7 +7104,7 @@ function renderManual(){
       <li><b>⎙ PDF del pipeline vigente</b> (botón en esta pantalla): el mismo reporte interno de Más → Reportes, con los negocios por etapa y por asesor (9).</li>
       <li><b>Salud del pipeline (0-100):</b> aviso arriba de la pantalla, combina 3 señales — % de propiedades con más de 60 días sin cerrar, % del pipeline total ya vencido (+3 meses sin visitas registradas), y cuántas activas llevan 45+ días sin ninguna cita agendada. Semáforo: verde ≥80 (Saludable), ámbar 55-79 (Atención), rojo &lt;55 (Crítico). Fórmula: <code>100 − %con60días×0.4 − %vencido×0.4 − %sinVisitas45d×0.2</code>.</li>
       <li>Cada negocio en proceso con su comisión y plazo (1/2/3 meses). Suma solo en su casilla de plazo.</li>
-      <li><b>Etapa del negocio</b> (en vez de un % libre): <b>Captada 10%</b> · <b>Con visitas 25%</b> · <b>Oferta 50%</b> · <b>Negociando 75%</b> · <b>Firmado 95%</b>. La etapa define la probabilidad que usan el pipeline ponderado, Hoy y el Forecast. Cada tarjeta muestra su etapa. Los negocios viejos sin etapa toman la más cercana a su % cuando los editás.</li>
+      <li><b>Etapa del negocio</b> (en vez de un % libre): <b>Captada 10%</b> · <b>Con visitas 25%</b> · <b>Oferta 50%</b> · <b>Negociando 75%</b> · <b>Firmado 95%</b>. La etapa define la probabilidad que usan el pipeline ponderado, Hoy y el Forecast. Cada tarjeta muestra su etapa. <b>Se mueve sola con las citas:</b> al tener una visita agendada o hecha pasa a <b>Con visitas</b>; si una cita queda en «Cerró negocio» y todavía no registraste el cierre, pasa a <b>Negociando</b>; si la única visita se cancela o no llegaron, vuelve a <b>Captada</b>. Una solicitud «Por confirmar» todavía no la mueve. <b>Oferta</b> y <b>Firmado</b> los ponés vos, y la app nunca baja una etapa que pusiste a mano. Los negocios viejos sin etapa toman la más cercana a su % cuando los editás.</li>
       <li><b>📲 Enviar al propietario</b> (en la ficha del pipeline, en la tarjeta del alquiler y en el historial de la propiedad): arma el <b>PDF</b> del reporte de gestión o del reporte de cierre y te deja el mensaje escrito para el dueño. Revisás nombre, teléfono y texto. En la <b>Mac</b>, un solo botón guarda el PDF en Descargas y abre el chat: arrastrás el PDF y enviás. En el <b>iPhone</b> son dos toques: <b>1</b> abre WhatsApp con el mensaje; volvés a la app y con el <b>2</b> enviás el PDF al mismo chat. WhatsApp no permite que otra app adjunte el archivo sola. Si anotás o corregís el nombre o el teléfono, queda guardado en la ficha. El de gestión sale aunque la propiedad no tenga citas; el de cierre, cuando el negocio ya cerró.</li>
       <li><b>Visitas de la página web en el reporte:</b> los reportes de gestión y de cierre muestran cuántas personas vieron la ficha en www.mhfinancecr.com, los contactos (toques en WhatsApp, correo o llamada) y, en alquileres, las solicitudes de visita. El mensaje de WhatsApp al propietario también lo menciona. Se activa una vez por aparato en <b>Ajustes → Visitas de la página web</b>, con una llave de GitHub de solo lectura; ahí mismo podés dejar de mostrarlo. Los números se actualizan una vez al día, cuentan desde el 17 de diciembre de 2026 e incluyen tus propias visitas. Solo salen en propiedades vinculadas con MH Portadas y con al menos una visita.</li>
       <li><b>Fecha de ingreso editable</b> · <b>⏱ días en gestión</b> en cada ficha · a los 3 meses pasa a <b>Vencido</b>.</li>
@@ -11856,6 +11856,27 @@ renderResumen=function(){ _hoyResumen.apply(this,arguments); const v=document.ge
 .hchip.ok{background:var(--ingreso-soft);color:var(--ingreso)}.hchip.g{background:var(--surface2);color:var(--muted)}
 .hprio-d{padding:13px 18px}.hprio-d summary{cursor:pointer;font-family:'Newsreader',serif;font-size:16px;font-weight:600;list-style:none}.hprio-d summary::-webkit-details-marker{display:none}.hprio-d summary::after{content:' ▸';opacity:.7}.hprio-d[open] summary{margin-bottom:11px}.hprio-d[open] summary::after{content:' ▾'}
 .scd>summary{cursor:pointer;list-style:none;display:flex;flex-direction:column;gap:2px}.scd>summary::-webkit-details-marker{display:none}.scd>summary b::after{content:' ▸';color:var(--muted)}.scd[open]>summary b::after{content:' ▾'}.scd>summary small{font-size:12px;color:var(--muted)}.scd>.section{border:0;padding:0;margin:10px 0 0;box-shadow:none}`; document.head.appendChild(st); })();
+
+/* ===== Etapa automática según las citas (desde 2027.01.01-i; pedido por Mario) =====
+   Visita agendada o hecha → «Con visitas»; cita «Cerró negocio» sin registrar el cierre → «Negociando». Oferta y Firmado los pone Mario.
+   Solo sube. Solo baja lo que subió la app, si las citas se cancelaron. Lo que Mario escoja a mano se respeta hasta que las citas cambien.
+   En el negocio: etN = nivel ya aplicado, etA = etapa que puso la app. Sin fechas, para que todos los aparatos lleguen a lo mismo. */
+let _etNo=false;
+const etIdx=p=>ETAPAS.findIndex(e=>e[0]===(p.etapa&&ETAPA_PCT[p.etapa]!=null?p.etapa:etapaOfProb(p.prob??100)));
+function etNivel(p){ const d=pipeCreado(p), L=frioCitas(p).filter(c=>c.lid||(c.fecha||c.ingreso||'')>=d);
+  return L.some(c=>c.estado==='cerro')?'negocia':L.some(c=>c.estado==='agendada'||CITA_EFECTUADAS.indexOf(c.estado)>=0)?'visitas':''; }
+function etAuto(){ let n=0; PIPE.forEach(p=>{ const v=etNivel(p); if(v===(p.etN||'')) return;
+    const i=etIdx(p), j=v?ETAPAS.findIndex(e=>e[0]===v):0, sube=j>i, baja=j<i&&p.etA&&p.etA===p.etapa;
+    if(sube||baja){ p.etapa=ETAPAS[j][0]; p.prob=ETAPAS[j][2]; if(j) p.etA=p.etapa; else delete p.etA; }
+    if(v) p.etN=v; else delete p.etN; n++; }); return n; }
+function etPuede(){ if(_etNo||!_syListo||_syBusy) return false; return !!syFalta()||_syEst==='ok'||_syEst==='trajo'||!(SET.sy&&SET.sy.s===sySig()); } // no cambiar nada antes de poner al día el aparato
+const _etPersist=persist;
+persist=function(){ try{ if(etPuede()) etAuto(); }catch(e){} return _etPersist.apply(this,arguments); };
+const _etSavePipe=savePipe;
+savePipe=function(){ const id=pEditId, ex=id?PIPE.find(x=>x.id===id):null; _etNo=true; try{ _etSavePipe.apply(this,arguments); }finally{ _etNo=false; }
+  const n=ex&&PIPE.find(x=>x.id===id); if(n&&n!==ex){ if(ex.etN) n.etN=ex.etN; if(ex.etA&&ex.etA===n.etapa) n.etA=ex.etA; }
+  if(!ex||n!==ex){ persist(); render(); } };
+syReady.then(()=>setTimeout(()=>{ try{ if(etPuede()&&etAuto()){ _etPersist(); render(); } }catch(e){} },1500));
 
 go('resumen');
 try{document.getElementById('passInput').focus();}catch(e){}

@@ -243,3 +243,8 @@ MHESTUDIO{"v":1,"tit":"","op":"venta|alquiler","mon":"CRC|USD","tipo":"","zona":
 ## Hoy más limpio (desde 2027.01.01-h; pedido por Mario: «está muy saturada»)
 - Bloque «Hoy más limpio» después de «Navegación simple»: wrapper de `renderHoy` que transforma lo que arma la original (no reescribirla). Quita la barra de la meta (`hoyMetaHTML`), las filas `.hsec/.hrow` salvo `.warn` (ventana de aviso) y `.empty`; agrega a `.hmoney` dos tarjetas (`hoyKpis`: meta en anillo y prueba ácida con `liqPeriodos`), «Tu agenda de hoy» (`hoyAgenda`, debajo de `.qbar`), limita Seguimiento a 3 (`_sgAll`, solo en memoria), cierra «Tus 3 prioridades» (`.hprio-d`) y pasa el Scorecard a Resumen (`.scd`, wrapper de `renderResumen`).
 - Pendientes se recoge (`SET.pendOpen=false`, está en `SY_FUERA`) cada vez que se entra a Hoy desde otra pantalla (wrapper de `go`). Nada se guarda distinto.
+
+## Etapa automática según las citas (desde 2027.01.01-i; pedido por Mario)
+- Último bloque del script, antes de `go('resumen')`. `etNivel(p)`: cita agendada o efectuada → `visitas`; cita `cerro` → `negocia`; `porconfirmar`/`poragendar` no cuentan. `etAuto()` corre en `persist` (wrapper) y una vez al quedar sincronizado (`etPuede`). Cambia `etapa` y `prob`, así que mueve el Forecast.
+- Solo sube; baja solo si la etapa la puso la app (`p.etA`) y las citas ya no la sostienen. `p.etN` = nivel ya aplicado: mientras no cambie, no se toca lo que Mario escogió a mano. `savePipe` conserva los dos. Sin fechas ni `pipeMov`, para no crear diferencias entre aparatos. Oferta y Firmado: solo a mano (no hay dato que los indique).
+- Citas sin `lid` se unen por nombre (`frioCitas`) y solo cuentan desde `pipeCreado(p)`.
