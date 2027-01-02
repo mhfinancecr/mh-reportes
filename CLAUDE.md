@@ -253,5 +253,5 @@ MHESTUDIO{"v":1,"tit":"","op":"venta|alquiler","mon":"CRC|USD","tipo":"","zona":
 
 ## Citas en propiedades de colega (desde 2027.01.01-l; pedido por Mario)
 - Las visitas a propiedades de colega se registran igual que las propias (botón «Agendar cita», Registrar visita, solicitud web) y cuentan en todo: Mario gana el 50%. No volver a limitar las citas a `coloc!=='colega'`.
-- `propColega(prop)`: esas propiedades no muestran el reporte de gestión al propietario (no es cliente de Mario).
+- Desde 2027.01.01-m (pedido por Mario) llevan **todo** lo de una propia: reporte de gestión, «Reportes de la semana» (solo con citas), Marketing, solicitudes de la web y avisos. `propColega(prop)` solo cambia el destinatario: `repDueno` da el colega (`col:true`), con teléfono en `SET.colTel[colKey]`, y el reporte es sencillo: cifras, bitácora y «Lo que sigue», sin recomendación, precio ni alcance (pedido de Mario); sin reporte de cierre. Siguen sin aplicar a las de colega: cobros, aumentos, vencimientos, ficha de contrato y expediente del propietario (los lleva el colega).
 - Al perder un negocio (`loseLinkedCitas`): `espera` → `nocontinua` (visita hecha, cuenta); las que no se hicieron → `nodisp` «No se hizo · propiedad ya no disponible» (no cuenta como efectuada).

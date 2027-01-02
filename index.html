@@ -2718,7 +2718,7 @@ function renderHoy(){
   const esperado=PIPE.filter(p=>!isVencido(p)&&(p.meses||1)===1).reduce((a,p)=>a+crc(p)*((p.prob??100)/100),0);
   const citasHoy=CITAS.filter(c=>c.fecha===todayISO).sort((a,b)=>(a.hora||'').localeCompare(b.hora||''));
   const segs=CITAS.filter(c=>c.estado==='espera'||c.estado==='poragendar').map(c=>({c,d:daysSince(c.fecha||c.ingreso)||0})).sort((a,b)=>b.d-a.d);
-  const sinCita=PIPE.filter(p=>!isVencido(p)&&(p.prob??100)>=75&&p.coloc!=='colega'&&!CITAS.some(c=>c.lid===p.id&&CITA_VIVAS.indexOf(c.estado)>=0));
+  const sinCita=PIPE.filter(p=>!isVencido(p)&&(p.prob??100)>=75&&!CITAS.some(c=>c.lid===p.id&&CITA_VIVAS.indexOf(c.estado)>=0));
   const avisos=DATA.filter(m=>vencBucket(m)==='rojo').map(m=>({m,d:Math.round((new Date(m.alquiler.vencimiento+'T00:00:00')-new Date(todayISO+'T00:00:00'))/86400000)})).sort((a,b)=>a.d-b.d);
   const cierres=PIPE.filter(p=>!isVencido(p)&&(p.prob??100)>=75).sort((a,b)=>crc(b)-crc(a));
   const aniv=DATA.filter(m=>m.alquiler&&(m.alquiler.estado==='vigente'||m.alquiler.estado==='aviso')&&m.coloc!=='colega').map(m=>{
@@ -5681,7 +5681,7 @@ function propFicha(name){
     <div style="font-size:12px;color:var(--muted);margin-bottom:12px">${txs.length} ${txs.length===1?'transacción':'transacciones'} · Neto <b style="color:var(--neto)">${fmtCRC(i-g)}</b>${pend?` · Por cobrar <b style="color:var(--gold)">${fmtCRC(pend)}</b>`:''}</div>
     ${priceLine}
     ${rentInfo}${rows}${pipeRows}
-    ${!propColega(name)&&CITAS.some(c=>propKey(c.propiedad)===key)?`<button class="ghostbtn" style="width:100%;margin-top:14px;border-color:var(--gold);color:var(--gold)" onclick="closePropFicha();reporteGestion('${name.replace(/'/g,"\\'")}')">📄 Reporte de gestión</button>`:''}
+    ${CITAS.some(c=>propKey(c.propiedad)===key)?`<button class="ghostbtn" style="width:100%;margin-top:14px;border-color:var(--gold);color:var(--gold)" onclick="closePropFicha();reporteGestion('${name.replace(/'/g,"\\'")}')">📄 Reporte de gestión</button>`:''}
     ${txClosed?`<button class="ghostbtn" style="width:100%;margin-top:10px;border-color:var(--ingreso);color:var(--ingreso)" onclick="closePropFicha();reporteDesempeno('${name.replace(/'/g,"\\'")}')">🏆 Reporte de cierre</button>`:''}
     <button class="ghostbtn" style="width:100%;margin-top:10px" onclick="closePropFicha()">Cerrar</button>`;
   document.getElementById('propOverlay').classList.add('open');
@@ -6058,7 +6058,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2027.01.01-l';
+const APP_VER='2027.01.01-m';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -7145,7 +7145,7 @@ function renderManual(){
     <div class="mtip">Portadas decide el estado de la propiedad. Gestión decide el dinero: comisión, cierre real y debida diligencia siempre los completás vos aquí.</div>
 
     <div class="mh2"><span>7.</span> Citas (seguimiento comercial)</div>
-    <p>Visitas que hacés vos, tanto de tu <b>portafolio propio</b> como de <b>propiedades de colegas</b>, dentro del grupo <b>Negocio</b>. Todas cuentan en tu gestión (citas, visitas, cierres y embudo) y mueven la etapa de la tarjeta. En las de colega no sale el reporte al propietario. No toca cifras reales.</p>
+    <p>Visitas que hacés vos, tanto de tu <b>portafolio propio</b> como de <b>propiedades de colegas</b>, dentro del grupo <b>Negocio</b>. Todas cuentan en tu gestión (citas, visitas, cierres y embudo) y mueven la etapa de la tarjeta. En las de colega, los reportes salen dirigidos <b>al colega</b> (7.5). No toca cifras reales.</p>
     <ul class="mul">
       <li><b>Crear:</b> desde el pipeline (“📅 Agendar cita”, queda ligada) o suelta con “＋ Nueva cita”.</li>
       <li><b>Confirmar la cita:</b> arriba de Pendientes, en Hoy, sale <b>«Confirmá la cita»</b> con el WhatsApp listo. Las citas de mediodía en adelante avisan <b>3 horas antes</b>; las de la mañana, <b>desde las 7:00 p. m. de la noche anterior</b>. Al tocar WhatsApp queda marcada y el aviso se quita; si cambiás la fecha o la hora, vuelve a salir. Con la app cerrada, el aviso te llega por el <b>Calendario</b>: al tocar «📅 Agregar al Calendario» en la cita se crea también el evento «Confirmar cita», con el enlace al mensaje adentro. Si cambiás la hora después, borrá los eventos viejos y volvé a agregarla.</li>
@@ -7210,7 +7210,7 @@ function renderManual(){
     </ul>
 
     <div class="mh2"><span>7.5</span> Reportes de la semana (Citas → 📨 Reportes de la semana)</div>
-    <p>Una lista con las <b>propiedades activas de tu portafolio</b> (las del pipeline que no son de un colega ni están por cerrar en Portadas). Cada reporte de gestión ya viene armado: revisás, ajustás el comentario y lo enviás por WhatsApp.</p>
+    <p>Una lista con las <b>propiedades activas del pipeline</b>, primero las tuyas y después las de colegas (menos las que están por cerrar en Portadas). Las de colegas salen solo si ya tienen citas, y su reporte es más sencillo: va dirigido <b>al colega</b> y lleva solo las citas, su resultado y lo que sigue, sin recomendaciones, precios ni alcance. Ahí, la primera vez ponés su teléfono y queda guardado para todas sus propiedades. Cada reporte de gestión ya viene armado: revisás, ajustás el comentario y lo enviás por WhatsApp.</p>
     <ul class="mul">
       <li><b>La lista:</b> primero las pendientes, después las enviadas en los últimos 7 días (con la fecha). Cada fila muestra el propietario, si falta su teléfono, y los números: prospectos, visitas, vistas en Marketplace y personas en la página web. Tocá una para abrir <b>Enviar al propietario</b>; «← Volver» te regresa a la lista.</li>
       <li><b>Sin citas también:</b> el reporte de gestión ya no pide citas. Si la propiedad todavía no tiene, sale con sus datos, el alcance, el comentario y sin la bitácora.</li>
@@ -7526,7 +7526,7 @@ function pipeRow(p,venc){
     <button class="closebtn" onclick="openClose(${p.id})"><span class="ck"></span> Negocio cerrado</button>
     <button class="lostbtn" onclick="markLost(${p.id})">✕ Negocio perdido</button>
     <button class="citabtn" onclick="agendarDesdePipe(${p.id})">📅 Agendar cita</button>
-    ${(p.coloc!=='colega' && p.propiedad && CITAS.some(c=>propKey(c.propiedad)===propKey(p.propiedad)))?`<button class="citabtn" style="border-color:var(--gold);color:var(--gold)" onclick="event.stopPropagation();reporteGestion('${(p.propiedad||'').trim().replace(/'/g,"\\'")}')">📄 Reporte de gestión</button>`:''}
+    ${(p.propiedad && CITAS.some(c=>propKey(c.propiedad)===propKey(p.propiedad)))?`<button class="citabtn" style="border-color:var(--gold);color:var(--gold)" onclick="event.stopPropagation();reporteGestion('${(p.propiedad||'').trim().replace(/'/g,"\\'")}')">📄 Reporte de gestión</button>`:''}
   </div>`;
 }
 function lostRow(p){
@@ -7984,7 +7984,7 @@ function renderCitas(){
   const props=[...new Set(periodList.map(c=>c.propiedad).filter(Boolean))];
   const cerradas=[...new Set(DATA.filter(m=>m.origenPipe).map(m=>m.propiedad).filter(Boolean))];
   const cerradasKey=cerradas.map(p=>propKey(p));
-  const propsAbiertas=props.filter(p=>cerradasKey.indexOf(propKey(p))<0&&!propColega(p));
+  const propsAbiertas=props.filter(p=>cerradasKey.indexOf(propKey(p))<0);
   const repBtns=propsAbiertas.length?`<div class="citareps"><div class="crlbl">Reporte de gestión por propiedad</div>${propsAbiertas.map(p=>`<button onclick="reporteGestion('${p.replace(/'/g,"\\'")}')">📄 ${p}</button>`).join('')}</div>`:'';
   const desempBtns=cerradas.length?`<div class="citareps"><div class="crlbl">Negocios cerrados · abrí la ficha para sus reportes</div>${cerradas.map(p=>`<button style="border-color:var(--ingreso);color:var(--ingreso)" onclick="propFicha('${p.replace(/'/g,"\\'")}')">⌂ ${p}</button>`).join('')}</div>`:'';
   const cmpOn=SET.citasCmp;
@@ -8045,8 +8045,8 @@ function renderCitas(){
 /* ----- Formulario de cita ----- */
 let citaEditId=null, citaTipo='venta', citaIng='', citaFec='', citaHor='', citaHist=[];
 function setCitaTipo(t){citaTipo=t;document.querySelectorAll('#segCitaTipo button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));}
-function ownProps(){ const seen={},out=[]; DATA.concat(PIPE).forEach(x=>{ if(x.coloc==='colega')return; const p=(x.propiedad||'').trim(); if(p&&!seen[p.toLowerCase()]){seen[p.toLowerCase()]=1;out.push(p);} }); return out.sort((a,b)=>a.localeCompare(b,'es')); }
-/* ¿Es una propiedad de colega? Sus citas cuentan en la gestión de Mario, pero el reporte al propietario no es de él. */
+function ownProps(){ const seen={},out=[]; DATA.filter(x=>x.coloc!=='colega').concat(PIPE).forEach(x=>{ const p=(x.propiedad||'').trim(); if(p&&!seen[p.toLowerCase()]){seen[p.toLowerCase()]=1;out.push(p);} }); return out.sort((a,b)=>a.localeCompare(b,'es')); }
+/* ¿Es una propiedad de colega? Todo se gestiona igual que una propia; los reportes van dirigidos al colega, no al propietario. */
 function propColega(prop){ const k=propKey(prop||''), f=L=>L.filter(x=>propKey(x.propiedad||'')===k); let L=f(PIPE); if(!L.length) L=f(LOST).concat(f(DATA.filter(m=>m.tipo==='ingreso'))); return !!L.length&&L.every(x=>x.coloc==='colega'); }
 function citaPropList(){ const seen={},out=[]; DATA.concat(PIPE).concat(CITAS).forEach(x=>{ const p=(x.propiedad||'').trim(); if(p&&!seen[p.toLowerCase()]){seen[p.toLowerCase()]=1;out.push(p);} }); return out.sort((a,b)=>a.localeCompare(b,'es')); }
 function openCita(id,pre){
@@ -8233,8 +8233,8 @@ function mktNav(d){ let a=MKT_MONTH.split('-'),y=+a[0],m=+a[1]; m+=d; while(m<1)
 function mktSaveFan(v){ mktEnsure(MKT_MONTH).fan=parseFloat(v)||0; persist(); mktRefreshFunnel(); }
 function mktPrevFanTotal(mk){ const ks=Object.keys(MKT).filter(k=>k<mk && MKT[k]&&MKT[k].fanTotal!=null).sort(); return ks.length?(+MKT[ks[ks.length-1]].fanTotal):null; }
 function mktSaveFanTotal(v){ const M=mktEnsure(MKT_MONTH); const n=parseFloat(v); if(isNaN(n)){ delete M.fanTotal; } else { M.fanTotal=n; const pv=mktPrevFanTotal(MKT_MONTH); if(pv!=null) M.fan=Math.max(0,n-pv); } persist(); renderEmbudo(); }
-function mktActiveProps(){ const seen={},out=[]; PIPE.forEach(x=>{ if(x.coloc==='colega')return; const p=(x.propiedad||'').trim(); if(p&&!seen[p.toLowerCase()]){seen[p.toLowerCase()]=1;out.push(p);} }); return out; }
-function mktCycleStart(key){ let best=null; PIPE.forEach(x=>{ if(x.coloc==='colega')return; if((x.propiedad||'').trim().toLowerCase()!==key)return; const c=(x.creado||'').slice(0,7); if(c&&(!best||c>best))best=c; }); return best; }
+function mktActiveProps(){ const seen={},out=[]; PIPE.forEach(x=>{ const p=(x.propiedad||'').trim(); if(p&&!seen[p.toLowerCase()]){seen[p.toLowerCase()]=1;out.push(p);} }); return out; }
+function mktCycleStart(key){ let best=null; PIPE.forEach(x=>{ if((x.propiedad||'').trim().toLowerCase()!==key)return; const c=(x.creado||'').slice(0,7); if(c&&(!best||c>best))best=c; }); return best; }
 function mktHist(scope){ if(scope==='todas')return null; const cs=mktCycleStart(scope); if(!cs)return null; const months=Object.keys(MKT).filter(mk=>mk<cs&&(MKT[mk].props||{})[scope]).sort(); if(!months.length)return null; const p=MKT[months[months.length-1]].props[scope]; const v=+p.mkt||0,c=+p.cons||0; return (v||c)?{v,c}:null; }
 function mktSaveProp(key,field,v){ const M=mktEnsure(MKT_MONTH); if(!M.props[key])M.props[key]={mkt:0,cons:0}; M.props[key][field]=parseFloat(v)||0; persist(); mktRefreshFunnel(); }
 function mktSetScope(v){ MKT_SCOPE=v; mktRefreshFunnel(); }
@@ -8440,12 +8440,12 @@ function reporteGestion(prop){
   const det=[['noshow','no se presentó','no se presentaron'],['cancelada','cancelada','canceladas'],['rechazopre','no calificó','no calificaron'],['nodisp','ya no estaba disponible','ya no estaban disponibles'],['cerradoantes','cerrada con otro cliente','cerradas con otro cliente']].map(x=>{ const k=n([x[0]]); return k?k+' '+(k===1?x[1]:x[2]):''; }).filter(Boolean);
   const prox=cs.filter(c=>(c.estado==='agendada'||c.estado==='porconfirmar')&&(c.fecha||'')>=hoy).slice(0,6);
   const K=[['Prospectos',String(cs.length)],['Visitas realizadas',String(ef)],['Agendadas',String(ag)]]; if(po) K.push(['Por confirmar',String(po)]); if(no) K.push(['No se realizaron',String(no)]);
-  const com=repComGet(prop);
+  const col=propColega(prop), com=col?'':repComGet(prop); // para un colega: solo las citas y su resultado (pedido por Mario)
   const INNER='<div class="rep biz ficha">'+bizHead('Reporte de gestión',ptE(prop),[alq?'En alquiler':'En venta',dias!==null?mrPl(dias,'día','días')+' en gestión':'',estado].filter(Boolean).join(' · '))
-    +mrEmbudo(prop,cs)+(cs.length?mrB({t:'kpis',f:K,nota:det.length?'No se realizaron: '+det.join(', ')+'.':''}):'')
-    +mrDos(mrPorMes(cs),mrMotivos(cs))
-    +(com?mrB({t:'sello',tit:'Mi recomendación',p:com.split(/\n+/).filter(Boolean)}):'')+mrPrecio(priceJourney(tx,pipe,alq))
-    +(cs.length?'<h4 class="mr-pag">Bitácora de visitas</h4>'+mrBitacora(cs):'')
+    +(col?'':mrEmbudo(prop,cs))+(cs.length?mrB({t:'kpis',f:K,nota:det.length?'No se realizaron: '+det.join(', ')+'.':''}):'')
+    +(col?'':mrDos(mrPorMes(cs),mrMotivos(cs)))
+    +(com?mrB({t:'sello',tit:'Mi recomendación',p:com.split(/\n+/).filter(Boolean)}):'')+(col?'':mrPrecio(priceJourney(tx,pipe,alq)))
+    +(cs.length?'<h4'+(col?'':' class="mr-pag"')+'>Bitácora de visitas</h4>'+mrBitacora(cs):'')
     +(prox.length?mrB({t:'pasos',tit:'Lo que sigue',f:prox.map(c=>[mrDia(c.fecha)+(c.hora?', '+c.hora:''),(c.estado==='porconfirmar'?'Visita por confirmar de ':'Visita de ')+mrNom(c.cliente)]),crema:1}):'')
     +bizFoot('Reporte de gestión','+506 6040-1917 · www.mhfinancecr.com')+'</div>';
   printDoc(mrDoc('Gestión '+ptE(prop),INNER), INNER, BIZ_CSS+FICHA_CSS);
@@ -9155,7 +9155,7 @@ function printPipeline(){
   h+='<div class="bz-kpis">'+bizKpi('Comisión si todo cierra',nvM(S(A)),BZ.net,nvN(A.length,'negocio','negocios'))+bizKpi('Comisión probable',nvM(pon(A)),BZ.net,'según la etapa')+bizKpi('Podrían cerrar pronto',String(A.filter(p=>(p.meses||1)<=2).length),BZ.net,'en 2 meses · '+nvM(S(A.filter(p=>(p.meses||1)<=2))))+bizKpi('Vencidos',String(V.length),V.length?BZ.gas:BZ.net,V.length?nvM(S(V))+' por decidir':'más de 3 meses')+'</div>';
   const et=ETAPAS.map(e=>{ const L=A.filter(p=>nvEt(p)[0]===e[0]); return [e[1],L.length,L.length?L.length+' · '+nvM(S(L)):'0']; });
   h+=mrDos(mrB({t:'barras',tit:'Por etapa',f:et,crema:1}),mrB({t:'cols',tit:'Cuándo podrían cerrar',v:[1,2,3].map(k=>S(A.filter(p=>Math.min(3,p.meses||1)===k))),x:['Este mes','En 2 meses','En 3 meses'],f:[1,2,3].map(k=>nvM(S(A.filter(p=>Math.min(3,p.meses||1)===k)))),w:300,h:138,nota:'Comisión en colones, según el plazo anotado en cada negocio.'}));
-  const at=A.map(p=>({p,d:diasEnPipe(p),v:vis(p)})).filter(x=>x.p.coloc!=='colega'&&((x.v===0&&x.d>=21)||x.d>=60)).sort((a,b)=>b.d-a.d).slice(0,6);
+  const at=A.map(p=>({p,d:diasEnPipe(p),v:vis(p)})).filter(x=>((x.v===0&&x.d>=21)||x.d>=60)).sort((a,b)=>b.d-a.d).slice(0,6);
   if(at.length) h+=mrB({t:'lista',tit:'Necesitan una decisión',f:at.map(x=>[x.p.propiedad||x.p.concepto,x.d+' días · '+(x.v?nvN(x.v,'visita','visitas'):'sin visitas'),1]),nota:'Dos meses o más en proceso, o tres semanas sin ninguna visita.'});
   const G={}; A.concat(V).forEach(p=>{ const a=pipeAsesor(p); (G[a.k]||(G[a.k]={n:a.n,own:a.k==='__propias',L:[]})).L.push(p); });
   h+='<div class="bz-sec"><span class="t">Detalle por asesor</span><span class="h">vencidos al final de cada grupo</span></div>';
@@ -10694,7 +10694,7 @@ function frioDias(p){ const hoy=todayISO(), f=[pipeCreado(p),p.mov||'']; (p.prec
 function frioContacto(p){ // a quién escribirle: el prospecto vivo más reciente; si no hay, el colega del negocio; si no, el propietario
   const v=frioCitas(p).filter(c=>CITA_VIVAS.indexOf(c.estado)>=0&&c.cliente).sort((a,b)=>(b.fecha||b.ingreso||'').localeCompare(a.fecha||a.ingreso||''));
   if(v.length) return {t:'cliente',n:v[0].cliente,tel:v[0].tel||'',c:v[0],mas:v.length-1};
-  if(p.coloc==='colega') return {t:'colega',n:p.corredor||'',tel:''}; const o=p.own||{}; return {t:'propietario',n:o.nombre||'',tel:o.tel||''}; }
+  if(p.coloc==='colega') return {t:'colega',n:p.corredor||'',tel:colTel(p.corredor||'')}; const o=p.own||{}; return {t:'propietario',n:o.nombre||'',tel:o.tel||''}; }
 function frioMsg(p){ const k=frioContacto(p), nl='\n\n', n=waNombre(k.n), pr='*'+(p.propiedad||'la propiedad')+'*', L=[`Hola${n?' '+n:''}, espero que esté muy bien.`];
   if(k.t==='cliente') L.push(k.c.estado==='espera'?`Le escribo para dar seguimiento a la visita de ${pr}. ¿Qué le pareció la propiedad? Si le quedó alguna duda, con gusto se la aclaro.`
       :k.c.estado==='agendada'?`Le escribo para dar seguimiento a ${pr}. ¿Sigue teniendo interés en la propiedad? Con gusto le aclaro cualquier duda.`
@@ -10738,7 +10738,7 @@ let _capPrint=null;
 const _repPrintDoc=printDoc;
 printDoc=function(doc,inner,css){ if(_capPrint){ _capPrint(inner); return; } _repPrintDoc(doc,inner,css); };
 function repHTML(tipo,prop){ let h=''; _capPrint=x=>{ h=x; }; try{ (tipo==='desempeno'?reporteDesempeno:reporteGestion)(prop); } finally{ _capPrint=null; } return h; }
-function repTipos(prop){ const k=propKey(prop); return [(!propColega(prop)&&CITAS.some(c=>propKey(c.propiedad)===k))||PIPE.some(p=>propKey(p.propiedad||'')===k&&p.coloc!=='colega')?'gestion':'',DATA.some(m=>m.origenPipe&&propKey(m.propiedad)===k)?'desempeno':''].filter(Boolean); }
+function repTipos(prop){ const k=propKey(prop); if(propColega(prop)) return CITAS.some(c=>propKey(c.propiedad)===k)?['gestion']:[]; return [(CITAS.some(c=>propKey(c.propiedad)===k))||PIPE.some(p=>propKey(p.propiedad||'')===k&&p.coloc!=='colega')?'gestion':'',DATA.some(m=>m.origenPipe&&propKey(m.propiedad)===k)?'desempeno':''].filter(Boolean); }
 const _repJs={};
 function repScript(src,ok){ if(ok()) return Promise.resolve(); return _repJs[src]||(_repJs[src]=new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=()=>ok()?res():rej(new Error('carga')); s.onerror=()=>{ s.remove(); rej(new Error('carga')); }; document.head.appendChild(s); }).catch(e=>{ delete _repJs[src]; throw e; })); }
 function repTxt(t){ return String(t||'').normalize('NFC').replace(/[\u00a0\u2009\u202f]/g,' ').replace(/[\u2212\u2011]/g,'-').replace(/→/g,'-').replace(/Ł/g,'L').replace(/ł/g,'l').replace(/[^\n\x20-\x7e\u00a1-\u00ff₡–—‘’“”•…]/g,c=>{ const b=c.normalize('NFD')[0]; return /[A-Za-z]/.test(b)?b:''; }).replace(/[ \t]+/g,' '); }
@@ -10832,19 +10832,24 @@ async function repPDF(html,titulo){
   return D.output('blob');
 }
 // Propietario: del negocio en pipeline, del contrato o de la venta. Lo que se corrija aquí se guarda donde estaba (o en el negocio más reciente)
-function repDueno(prop){ const k=propKey(prop), P=PIPE.filter(p=>propKey(p.propiedad)===k&&p.coloc!=='colega'), T=DATA.filter(m=>m.tipo==='ingreso'&&propKey(m.propiedad)===k).sort((a,b)=>b.fecha.localeCompare(a.fecha)), L=[];
+// Teléfono del colega: SET.colTel[colKey(nombre)], se guarda al enviarle un reporte y sirve para todas sus propiedades
+function colTel(n){ return (SET.colTel||{})[colKey(colCanon(n))]||''; }
+function repDueno(prop){ const k=propKey(prop);
+  if(propColega(prop)){ const S=PIPE.concat(LOST,DATA.filter(m=>m.tipo==='ingreso')).filter(x=>propKey(x.propiedad||'')===k), x=S.find(y=>(y.corredor||'').trim())||S[0], cr=(x.corredor||'').trim();
+    return {n:cr,tel:colTel(cr),col:true,set:(n,t)=>{ if(!cr&&n) S.forEach(y=>{ if(!(y.corredor||'').trim()) y.corredor=n; }); const q=cr||n; if(q&&t){ SET.colTel=SET.colTel||{}; SET.colTel[colKey(colCanon(q))]=t; } }}; }
+  const P=PIPE.filter(p=>propKey(p.propiedad)===k&&p.coloc!=='colega'), T=DATA.filter(m=>m.tipo==='ingreso'&&propKey(m.propiedad)===k).sort((a,b)=>b.fecha.localeCompare(a.fecha)), L=[];
   P.concat(LOST.filter(p=>propKey(p.propiedad)===k)).forEach(p=>L.push([p.own||{},'nombre','tel',()=>p.own||(p.own={})])); T.forEach(m=>{ if(m.alquiler) L.push([m.alquiler,'ownName','ownTel',()=>m.alquiler]); else if(isVentaCat(m.categoria)) L.push([(m.partes||{}).vend||{},'nombre','tel',()=>{ m.partes=m.partes||{}; return m.partes.vend||(m.partes.vend={}); }]); });
   const r=L.find(x=>x[0][x[2]])||L.find(x=>x[0][x[1]])||L[0]; return r?{n:r[0][r[1]]||'',tel:r[0][r[2]]||'',set:(n,t)=>{ const o=r[3](); if(n) o[r[1]]=n; if(t) o[r[2]]=t; }}:{n:'',tel:'',set:()=>{}}; }
 function repMsg(tipo,prop,n){ const cs=CITAS.filter(c=>propKey(c.propiedad)===propKey(prop)), v=cs.filter(c=>CITA_EFECTUADAS.indexOf(c.estado)>=0).length, nom=waNombre(n), L=[`Hola${nom?' '+nom:''}, espero que esté muy bien.`];
   if(tipo==='desempeno') L.push(`Le comparto el reporte de cierre de *${prop}*, con el resumen de la gestión hasta el cierre del negocio.`);
   else L.push(`Le comparto el reporte de gestión de *${prop}*, con el seguimiento ${cs.length?'de las citas y visitas':'de la promoción'} hasta hoy.`,cs.length?`En resumen: ${cs.length} ${cs.length===1?'prospecto atendido':'prospectos atendidos'} y ${v} ${v===1?'visita realizada':'visitas realizadas'}.`:'Todavía no hay visitas; en el reporte le detallo el alcance y lo que propongo.');
-  L.push('Si tiene alguna consulta, con gusto la conversamos.','Muchas gracias por la confianza.',WA_FIRMA); return L.join('\n\n'); }
+  L.push('Si tiene alguna consulta, con gusto la conversamos.',propColega(prop)?'Si le sirve, puede compartirlo con el propietario.':'Muchas gracias por la confianza.',WA_FIRMA); return L.join('\n\n'); }
 let REP=null;
 function repEnviar(propEnc,tipo){ const prop=decodeURIComponent(propEnc), T=repTipos(prop); if(!T.length){ toast('Esta propiedad no está en tu pipeline ni tiene citas'); return; } tipo=T.indexOf(tipo)>=0?tipo:T[T.length-1]; const o=repDueno(prop);
   const nom=tipo==='desempeno'?'Reporte de cierre':'Reporte de gestión', R=REP={prop,tipo,o,file:null,err:'',comp:false,msg:repMsg(tipo,prop,o.n)};
-  webSheet(`<h2>Enviar reporte al propietario</h2><p class="webp"><b>${ptE(prop)}</b></p>
+  webSheet(`<h2>Enviar reporte ${o.col?'al colega':'al propietario'}</h2><p class="webp"><b>${ptE(prop)}</b></p>
     ${T.length>1?`<div class="formrow"><label>Reporte</label><div class="seg">${T.map(t=>`<button type="button" class="${t===tipo?'on':''}" onclick="repEnviar('${encodeURIComponent(prop).replace(/'/g,'%27')}','${t}')">${t==='gestion'?'Gestión':'Cierre'}</button>`).join('')}</div></div>`:''}
-    <div class="twocol"><div class="formrow"><label>Propietario</label><input type="text" id="repNom" value="${ptE(o.n)}" placeholder="Nombre" onchange="repNomCambia()"></div><div class="formrow"><label>Teléfono</label><input type="tel" id="repTel" value="${ptE(o.tel)}" placeholder="0000-0000"></div></div>
+    <div class="twocol"><div class="formrow"><label>${o.col?'Colega':'Propietario'}</label><input type="text" id="repNom" value="${ptE(o.n)}" placeholder="Nombre" onchange="repNomCambia()"></div><div class="formrow"><label>Teléfono</label><input type="tel" id="repTel" value="${ptE(o.tel)}" placeholder="0000-0000"></div></div>
     <div class="formrow"><label>Mensaje</label><textarea id="repTxt" style="min-height:190px">${ptE(R.msg)}</textarea></div>
     <div id="repBtns"></div><button class="delBtn" style="color:var(--muted);border-color:var(--line)" onclick="REP=null;webClose()">Cerrar</button>`);
   repBtns(); const html=repHTML(tipo,prop);
@@ -10857,12 +10862,12 @@ function repBtns(){ const e=document.getElementById('repBtns'), R=REP; if(!e||!R
     :'<button class="saveBtn" onclick="repGuarda();repWa()">Guardar el PDF y abrir WhatsApp</button><button class="ghostbtn" style="width:100%;margin-top:10px" onclick="repGuarda()">Solo guardar el PDF</button><p class="fotonote" style="margin:10px 0 0">El PDF queda en Descargas: arrastralo al chat y enviá las dos cosas.</p>'; }
 function repGuardaDueno(){ const n=document.getElementById('repNom').value.trim(), t=document.getElementById('repTel').value.trim(); if((n&&n!==REP.o.n)||(t&&t!==REP.o.tel)){ REP.o.set(n,t); REP.o.n=n; REP.o.tel=t; persist(); } return t; }
 function repNomCambia(){ const n=document.getElementById('repNom').value.trim(), ta=document.getElementById('repTxt'); if(ta&&ta.value===REP.msg){ REP.msg=repMsg(REP.tipo,REP.prop,n); ta.value=REP.msg; } }
-function repWa(){ if(!REP) return; let t=document.getElementById('repTel').value.trim(); if(t&&!waNum(t)){ toast('Revisá el teléfono del propietario'); return; } t=repGuardaDueno(); waOpen(t,document.getElementById('repTxt').value); }
+function repWa(){ if(!REP) return; let t=document.getElementById('repTel').value.trim(); if(t&&!waNum(t)){ toast('Revisá el teléfono'); return; } t=repGuardaDueno(); waOpen(t,document.getElementById('repTxt').value); }
 function repGuarda(){ if(!REP||!REP.file) return; const u=URL.createObjectURL(REP.file), a=document.createElement('a'); a.href=u; a.download=REP.file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),60000); toast('✓ PDF guardado en Descargas'); }
 function repComparte(){ if(!REP||!REP.file) return; navigator.share({files:[REP.file]}).catch(e=>{ if(e&&e.name==='AbortError') return; toast('No se pudo compartir: se guarda el PDF'); repGuarda(); }); }
-function repBtnHTML(prop,cls,st){ return `<button class="${cls}"${st?` style="${st}"`:''} onclick="event.stopPropagation();closePropFicha();repEnviar('${encodeURIComponent(prop).replace(/'/g,'%27')}')">📲 Enviar al propietario</button>`; }
+function repBtnHTML(prop,cls,st){ return `<button class="${cls}"${st?` style="${st}"`:''} onclick="event.stopPropagation();closePropFicha();repEnviar('${encodeURIComponent(prop).replace(/'/g,'%27')}')">📲 Enviar al ${propColega(prop)?'colega':'propietario'}</button>`; }
 const _repPipeRow=pipeRow;
-pipeRow=function(p,venc){ const h=_repPipeRow(p,venc), prop=(p.propiedad||'').trim(); if(p.coloc==='colega'||!prop||!CITAS.some(c=>propKey(c.propiedad)===propKey(prop))) return h; const i=h.lastIndexOf('</div>'); return h.slice(0,i)+repBtnHTML(prop,'citabtn','border-color:var(--gold);color:var(--gold)').replace("')\">","','gestion')\">")+h.slice(i); };
+pipeRow=function(p,venc){ const h=_repPipeRow(p,venc), prop=(p.propiedad||'').trim(); if(!prop||!CITAS.some(c=>propKey(c.propiedad)===propKey(prop))) return h; const i=h.lastIndexOf('</div>'); return h.slice(0,i)+repBtnHTML(prop,'citabtn','border-color:var(--gold);color:var(--gold)').replace("')\">","','gestion')\">")+h.slice(i); };
 const _repAlqBtns=alqCardBtns;
 alqCardBtns=function(m){ const h=_repAlqBtns(m), prop=(m.propiedad||'').trim(); return prop&&repTipos(prop).length?h.replace('<div class="cardmenu"',()=>repBtnHTML(prop,'fichabtn').replace(' al propietario','')+'<div class="cardmenu"'):h; };
 const _repPropFicha=propFicha;
@@ -10959,7 +10964,7 @@ function vwDatos(prop){ const F=(SET.vw&&SET.vw.f)||{}, k=propKey(prop), p=PIPE.
   const o={personas:0,vistas:0,contactos:0,solicitudes:0}; S.forEach(s=>Object.keys(o).forEach(q=>o[q]+=F[s][q]||0)); return o.vistas||o.personas?o:null; }
 function vwRep(prop){ return SET.vw&&SET.vw.off?null:vwDatos(prop); }
 const _vwRepMsg=repMsg;
-repMsg=function(tipo,prop,n){ const t=_vwRepMsg(tipo,prop,n), o=tipo==='gestion'?vwRep(prop):null; return o?t.replace('\n\nSi tiene alguna consulta',()=>'\n\nEn mi página web, '+(o.personas===1?'1 persona ha visto':o.personas+' personas han visto')+' la ficha de la propiedad.\n\nSi tiene alguna consulta'):t; };
+repMsg=function(tipo,prop,n){ const t=_vwRepMsg(tipo,prop,n), o=tipo==='gestion'&&!propColega(prop)?vwRep(prop):null; return o?t.replace('\n\nSi tiene alguna consulta',()=>'\n\nEn mi página web, '+(o.personas===1?'1 persona ha visto':o.personas+' personas han visto')+' la ficha de la propiedad.\n\nSi tiene alguna consulta'):t; };
 const _vwAlerts=ccAlerts;
 ccAlerts=function(){ const L=_vwAlerts(); if(!_vwTok) return L; const a=ccVenceTxt('visitas','visitas de la web'); if(a) L.push(a); const h=SET.vw&&SET.vw.at===todayISO()&&SET.vw.hasta; if(h&&Math.round((new Date(todayISO()+'T12:00:00')-new Date(h+'T12:00:00'))/864e5)>4) L.push({lvl:1,t:'Las visitas de la página web no se actualizan desde el '+fmtFecha(h)+'. Avisale a Claude para revisar el repositorio mh-resumen.'}); return L; };
 function vwGuarda(){ const i=document.getElementById('vwTok'), t=((i&&i.value)||'').trim()||_vwTok; if(!t){ toast('Pegá primero la llave'); return; } const e=document.getElementById('vwEst'); if(e) e.textContent='Probando…';
@@ -11736,20 +11741,20 @@ function repVer(){ const R=REP; if(!R||!R.file) return; const a=document.createE
 let REP_SEM=false;
 const _repEnviarC=repEnviar;
 repEnviar=function(propEnc,tipo){ const sem=REP_SEM; REP_SEM=false; _repEnviarC(propEnc,tipo); const R=REP; if(!R) return; const ov=document.getElementById('webOverlay'); if(!ov) return;
-  if(R.tipo==='gestion'){ const b=ov.querySelector('#repBtns'); if(b) b.insertAdjacentHTML('beforebegin',`<div class="formrow"><label>Comentario para el propietario <small style="font-weight:500;text-transform:none;letter-spacing:0">· sale en el reporte</small></label><textarea id="repCom" style="min-height:120px" onchange="repComCambia()">${ptE(repComGet(R.prop))}</textarea><button type="button" class="ghostbtn" style="margin-top:6px" onclick="repComProp()">Volver a la propuesta</button></div>`); }
+  if(R.tipo==='gestion'&&!R.o.col){ const b=ov.querySelector('#repBtns'); if(b) b.insertAdjacentHTML('beforebegin',`<div class="formrow"><label>Comentario para el propietario <small style="font-weight:500;text-transform:none;letter-spacing:0">· sale en el reporte</small></label><textarea id="repCom" style="min-height:120px" onchange="repComCambia()">${ptE(repComGet(R.prop))}</textarea><button type="button" class="ghostbtn" style="margin-top:6px" onclick="repComProp()">Volver a la propuesta</button></div>`); }
   const c=[...ov.querySelectorAll('.delBtn')].pop(); if(c&&sem){ c.textContent='← Volver a los reportes de la semana'; c.setAttribute('onclick','REP=null;repSemana()'); } };
 const _repBtnsC=repBtns;
 repBtns=function(){ _repBtnsC(); const e=document.getElementById('repBtns'); if(e&&REP&&REP.file) e.insertAdjacentHTML('afterbegin','<button class="ghostbtn" style="width:100%;margin-bottom:10px" onclick="repVer()">👁 Ver el reporte</button>'); };
 const _repWaC=repWa;
 repWa=function(){ const R=REP, te=document.getElementById('repTel'), t=te?te.value.trim():''; _repWaC(); if(R&&R.tipo==='gestion'&&!(t&&!waNum(t))){ SET.repEnv=SET.repEnv||{}; SET.repEnv[repK(R.prop)]=todayISO(); persist(); } };
-// Lista «Reportes de la semana»: propiedades activas de tu portafolio
-function repActivas(){ const seen={}, L=[]; PIPE.forEach(p=>{ if(p.coloc==='colega'||p.ptCerrar) return; const n=(p.propiedad||'').trim(), k=repK(n); if(!n||seen[k]) return; seen[k]=1; L.push(n); }); return L; }
+// Lista «Reportes de la semana»: propiedades activas, propias y de colegas
+function repActivas(){ const seen={}, L=[]; PIPE.forEach(p=>{ if(p.ptCerrar) return; const n=(p.propiedad||'').trim(), k=repK(n); if(!n||seen[k]||(p.coloc==='colega'&&!repTipos(n).length)) return; seen[k]=1; L.push(n); }); return L; }
 function repSemana(){ const lim=sgMas(todayISO(),-6), E=SET.repEnv||{};
-  const L=repActivas().map(n=>({n,e:E[repK(n)]||'',o:repNums(n),d:repDueno(n)})).sort((a,b)=>((a.e>=lim)-(b.e>=lim))||a.n.localeCompare(b.n,'es'));
+  const L=repActivas().map(n=>({n,e:E[repK(n)]||'',o:repNums(n),d:repDueno(n)})).sort((a,b)=>((a.e>=lim)-(b.e>=lim))||((a.d.col?1:0)-(b.d.col?1:0))||a.n.localeCompare(b.n,'es'));
   const env=L.filter(x=>x.e>=lim).length;
-  webSheet(`<h2>Reportes de la semana</h2><p class="webp">${L.length?env+' de '+L.length+' enviados en los últimos 7 días. Cada reporte ya viene armado, con un comentario que podés cambiar.':'No tenés propiedades activas de tu portafolio en el pipeline.'}</p>
+  webSheet(`<h2>Reportes de la semana</h2><p class="webp">${L.length?env+' de '+L.length+' enviados en los últimos 7 días. Cada reporte ya viene armado, con un comentario que podés cambiar.':'No tenés propiedades activas en el pipeline.'}</p>
     <div class="rvlist">${L.map(x=>{ const ok=x.e>=lim, nums=[x.o.cs?x.o.cs+(x.o.cs===1?' prospecto':' prospectos'):'sin citas',x.o.ef?x.o.ef+(x.o.ef===1?' visita':' visitas'):'',x.o.mk.mkt?x.o.mk.mkt.toLocaleString('es-CR')+' vistas Mkt':'',x.o.web&&x.o.web.personas?x.o.web.personas+' en la web':''].filter(Boolean).join(' · ');
-      return `<button class="rvcita" onclick="REP_SEM=true;repEnviar('${encodeURIComponent(x.n).replace(/'/g,'%27')}','gestion')"><div><b>${ptE(x.n)}</b><small>${ptE(x.d.n||'Propietario sin nombre')}${x.d.tel?'':' · sin teléfono'}</small><small>${ptE(nums)}</small></div><div class="rvd">${ok?'<span class="hchip g">Enviado</span><br>'+ptE(fmtFecha(x.e).replace(/ \d{4}$/,'')):'<span class="hchip y">Pendiente</span>'}</div></button>`; }).join('')}</div>
+      return `<button class="rvcita" onclick="REP_SEM=true;repEnviar('${encodeURIComponent(x.n).replace(/'/g,'%27')}','gestion')"><div><b>${ptE(x.n)}</b><small>${x.d.col?'De colega · '+ptE(x.d.n||'sin nombre'):ptE(x.d.n||'Propietario sin nombre')}${x.d.tel?'':' · sin teléfono'}</small><small>${ptE(nums)}</small></div><div class="rvd">${ok?'<span class="hchip g">Enviado</span><br>'+ptE(fmtFecha(x.e).replace(/ \d{4}$/,'')):'<span class="hchip y">Pendiente</span>'}</div></button>`; }).join('')}</div>
     <button class="delBtn" style="color:var(--muted);border-color:var(--line)" onclick="webClose()">Cerrar</button>`); }
 
 
