@@ -2669,7 +2669,7 @@ function scorecardHTML(){
   const ytdReal=DATA.filter(m=>m.tipo==='ingreso'&&m.cobro!=='pend'&&ytdMonths.indexOf(mkey(m.fecha))>=0).reduce((a,m)=>a+crc(m),0);
   const metaYTD=meta?Math.round(meta/12*ytdMonths.length):0;
   const finPct=metaYTD?Math.round(ytdReal/metaYTD*100):null;
-  const cs=CITAS; const efec=cs.filter(c=>['cerro','espera','nocontinua','rechazopost'].indexOf(c.estado)>=0);
+  const cs=CITAS; const efec=cs.filter(c=>CITA_EFECTUADAS.indexOf(c.estado)>=0);
   const cierres=cs.filter(c=>c.estado==='cerro').length;
   const clientePct=efec.length?Math.round(cierres/efec.length*100):null;
   const closedPipe=DATA.filter(m=>m.origenPipe&&m.origenPipe.diasGestion);
@@ -6058,7 +6058,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2027.01.01-j';
+const APP_VER='2027.01.01-k';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -7104,7 +7104,7 @@ function renderManual(){
       <li><b>⎙ PDF del pipeline vigente</b> (botón en esta pantalla): el mismo reporte interno de Más → Reportes, con los negocios por etapa y por asesor (9).</li>
       <li><b>Salud del pipeline (0-100):</b> aviso arriba de la pantalla, combina 3 señales — % de propiedades con más de 60 días sin cerrar, % del pipeline total ya vencido (+3 meses sin visitas registradas), y cuántas activas llevan 45+ días sin ninguna cita agendada. Semáforo: verde ≥80 (Saludable), ámbar 55-79 (Atención), rojo &lt;55 (Crítico). Fórmula: <code>100 − %con60días×0.4 − %vencido×0.4 − %sinVisitas45d×0.2</code>.</li>
       <li>Cada negocio en proceso con su comisión y plazo (1/2/3 meses). Suma solo en su casilla de plazo.</li>
-      <li><b>Etapa del negocio</b> (en vez de un % libre): <b>Captada 10%</b> · <b>Con visitas 25%</b> · <b>Oferta 50%</b> · <b>Negociando 75%</b> · <b>Firmado 95%</b>. La etapa define la probabilidad que usan el pipeline ponderado, Hoy y el Forecast. Cada tarjeta muestra su etapa. <b>Se mueve sola con las citas:</b> al tener una visita agendada o hecha pasa a <b>Con visitas</b>; si la única visita se cancela o no llegaron, vuelve a <b>Captada</b>. Una solicitud «Por confirmar» todavía no la mueve. <b>Oferta</b>, <b>Negociando</b> y <b>Firmado</b> los ponés vos. Cuando una cita queda en «Cerró negocio» (ya formalizado), la app siempre te pregunta si registrás el cierre y te abre la ficha; si lo dejás para después, la tarjeta se queda en la etapa que tenía. En la ficha, esa cita ya viene escogida. Si el cliente ofertó y los propietarios lo están valorando, usá <b>Oferta</b>. La app nunca baja una etapa que pusiste a mano. Los negocios viejos sin etapa toman la más cercana a su % cuando los editás.</li>
+      <li><b>Etapa del negocio</b> (en vez de un % libre): <b>Captada 10%</b> · <b>Con visitas 25%</b> · <b>Oferta 50%</b> · <b>Negociando 75%</b> · <b>Firmado 95%</b>. La etapa define la probabilidad que usan el pipeline ponderado, Hoy y el Forecast. Cada tarjeta muestra su etapa. <b>Se mueve sola con las citas:</b> al tener una visita agendada o hecha pasa a <b>Con visitas</b>; si la única visita se cancela o no llegaron, vuelve a <b>Captada</b>. Una solicitud «Por confirmar» todavía no la mueve. <b>Oferta</b>, <b>Negociando</b> y <b>Firmado</b> los ponés vos. Cuando una cita queda en «Cerró negocio» (ya formalizado), la app siempre te pregunta si registrás el cierre y te abre la ficha; si lo dejás para después, la tarjeta se queda en la etapa que tenía. En la ficha, esa cita ya viene escogida. Si el cliente ofertó y los propietarios lo están valorando, usá <b>Oferta</b> (50%); si ya hay contrapropuesta y están acordando condiciones, <b>Negociando</b> (75%). Si los propietarios la rechazan, poné la cita en <b>«Oferta rechazada por los propietarios»</b>: la app te pregunta si devuelve la tarjeta a <b>Con visitas</b>. La app nunca baja una etapa que pusiste a mano. Los negocios viejos sin etapa toman la más cercana a su % cuando los editás.</li>
       <li><b>📲 Enviar al propietario</b> (en la ficha del pipeline, en la tarjeta del alquiler y en el historial de la propiedad): arma el <b>PDF</b> del reporte de gestión o del reporte de cierre y te deja el mensaje escrito para el dueño. Revisás nombre, teléfono y texto. En la <b>Mac</b>, un solo botón guarda el PDF en Descargas y abre el chat: arrastrás el PDF y enviás. En el <b>iPhone</b> son dos toques: <b>1</b> abre WhatsApp con el mensaje; volvés a la app y con el <b>2</b> enviás el PDF al mismo chat. WhatsApp no permite que otra app adjunte el archivo sola. Si anotás o corregís el nombre o el teléfono, queda guardado en la ficha. El de gestión sale aunque la propiedad no tenga citas; el de cierre, cuando el negocio ya cerró.</li>
       <li><b>Visitas de la página web en el reporte:</b> los reportes de gestión y de cierre muestran cuántas personas vieron la ficha en www.mhfinancecr.com, los contactos (toques en WhatsApp, correo o llamada) y, en alquileres, las solicitudes de visita. El mensaje de WhatsApp al propietario también lo menciona. Se activa una vez por aparato en <b>Ajustes → Visitas de la página web</b>, con una llave de GitHub de solo lectura; ahí mismo podés dejar de mostrarlo. Los números se actualizan una vez al día, cuentan desde el 17 de diciembre de 2026 e incluyen tus propias visitas. Solo salen en propiedades vinculadas con MH Portadas y con al menos una visita.</li>
       <li><b>Fecha de ingreso editable</b> · <b>⏱ días en gestión</b> en cada ficha · a los 3 meses pasa a <b>Vencido</b>.</li>
@@ -7878,6 +7878,7 @@ const CITA_ESTADOS=[
  ['noshow','No se presentó','r'],
  ['cancelada','Cancelada por el cliente','r'],
  ['nocontinua','Cliente no continúa','r'],
+ ['ofertarech','Oferta rechazada por los propietarios','r'],
  ['rechazopost','Perfil rechazado — posterior a la cita','r'],
  ['rechazopre','Perfil rechazado — sin coordinar cita','r'],
  ['cerradoantes','No prosperó · cerré con otro cliente','r']
@@ -7885,7 +7886,7 @@ const CITA_ESTADOS=[
 const CITA_LBL={}, CITA_COL={};
 CITA_ESTADOS.forEach(([k,l,c])=>{CITA_LBL[k]=l;CITA_COL[k]=c;});
 const CITA_VIVAS=['agendada','porconfirmar','espera','poragendar'];
-const CITA_EFECTUADAS=['cerro','espera','nocontinua','rechazopost'];  // la visita SÍ se realizó
+const CITA_EFECTUADAS=['cerro','espera','nocontinua','ofertarech','rechazopost'];  // la visita SÍ se realizó
 function citaStats(list){
   list=list||CITAS;
   const cierres=list.filter(c=>c.estado==='cerro').length;
@@ -8096,7 +8097,7 @@ function citaEstadoChange(){
   const isRed=(CITA_COL[est]==='r');
   const row=document.getElementById('citaMotivoRow'); if(row) row.style.display=isRed?'':'none';
   const lbl=document.getElementById('citaMotivoLbl');
-  if(lbl){ lbl.textContent = (est==='rechazopre'||est==='rechazopost') ? 'Motivo del rechazo de perfil' : 'Motivo (por qué no continuó)'; }
+  if(lbl){ lbl.textContent = (est==='rechazopre'||est==='rechazopost') ? 'Motivo del rechazo de perfil' : est==='ofertarech' ? 'Motivo (por qué no aceptaron la oferta)' : 'Motivo (por qué no continuó)'; }
   // El botón de calendario aparece cuando la cita está viva y tiene fecha + hora
   const ics=document.getElementById('citaIcsBtn');
   if(ics) ics.style.display=(CITA_VIVAS.indexOf(est)>=0 && citaFec && citaHor)?'':'none';
@@ -8419,7 +8420,7 @@ function mrMotivos(cs){ const M={}; let con=0; cs.forEach(c=>{ const L=(c.vis&&c
   return mrB({t:'barras',tit:'Por qué no avanzaron',f:K.map((k,i)=>[k,M[k],'',i===0&&uno?1:0]),nota:'Según '+mrPl(con,'visitante que dio su motivo','visitantes que dieron su motivo')+'.'}); }
 function mrPrecio(j,cierre){ if(!j.has) return ''; const v=(x,m)=>mrM(x,m)+(j.suf?' al mes':''), F=[]; if(j.listP>0) F.push([j.suf?'Alquiler publicado':'Precio publicado',v(j.listP,j.listMon)]); j.hist.forEach(a=>F.push(['Ajuste'+(a.fecha?', '+mrDia(a.fecha):''),v(a.monto,a.mon||'CRC')])); if(j.closeP>0) F.push(['Monto final',v(j.closeP,j.closeMon),1]); if(F.length<1) return '';
   return mrB({t:'lista',tit:cierre?'Cómo se movió el precio':'Precio',f:F,nota:j.monedaCambio?'El cierre se negoció en otra moneda.':''}); }
-const MR_RES={cerro:['Cerró el negocio','g'],espera:['Sigue interesado','y'],nocontinua:['No continúa','r'],rechazopost:['No calificó','r'],agendada:['Agendada','n'],poragendar:['Por agendar','n'],porconfirmar:['Por confirmar','n'],noshow:['No se presentó','r'],cancelada:['Cancelada','r'],rechazopre:['No calificó','r'],cerradoantes:['Se cerró con otro','r']};
+const MR_RES={cerro:['Cerró el negocio','g'],espera:['Sigue interesado','y'],nocontinua:['No continúa','r'],ofertarech:['Oferta no aceptada','r'],rechazopost:['No calificó','r'],agendada:['Agendada','n'],poragendar:['Por agendar','n'],porconfirmar:['Por confirmar','n'],noshow:['No se presentó','r'],cancelada:['Cancelada','r'],rechazopre:['No calificó','r'],cerradoantes:['Se cerró con otro','r']};
 function mrBitacora(cs){ const e=t=>ptE(t).replace(/\n/g,' ');
   return '<table class="ftbl" data-w="0.13,0.17,0.46,0.24"><thead><tr><th style="width:13%">Fecha</th><th style="width:17%">Visitante</th><th>Qué comentó</th><th style="width:21%">Resultado</th></tr></thead><tbody>'
     +cs.map(c=>{ const r=MR_RES[c.estado]||[CITA_LBL[c.estado]||'','n'], prev=(c.historial||[]).filter(h=>h.tipo==='visita'&&h.fecha).map(h=>mrDia(h.fecha)); return '<tr><td>'+(c.fecha?mrDia(c.fecha)+(c.hora?'<div style="font-size:9px">'+ptE(c.hora)+'</div>':''):'Sin fecha')+'</td><td><b>'+ptE(mrNom(c.cliente))+'</b></td><td>'+((c.resumen?e(c.resumen):c.motivo?'Motivo: '+e(c.motivo)+'.':'')||'–')+(prev.length?'<div style="font-size:9px">También visitó el '+prev.join(' y el ')+'</div>':'')+'</td><td>'+mrChip(r[0],r[1])+'</td></tr>'; }).join('')+'</tbody></table>'; }
@@ -11821,7 +11822,7 @@ function hoyKpis(){ const mk=thisMonth(), cy=+mk.slice(0,4), meta=metaForYear(cy
   try{ const P=liqPeriodos(); if(P&&P.M.length){ const a=P.M[0], e=liqEstado(a.r); t+='<button class="hmc hkb" onclick="go(\'resumen\')"><div class="hk">Prueba ácida</div><div class="hv" style="color:'+e[1]+'">'+(a.r==null?'Sin deudas':a.r.toFixed(1).replace('.',',')+'×')+'</div><div class="hsub">'+e[0]+' · colchón '+liqMeses(a.meses)+'</div></button>'; } }catch(e){}
   return t; }
 function hoyAgenda(){ const h=todayISO(), L=CITAS.filter(c=>c.fecha===h&&c.estado!=='cancelada').sort((a,b)=>(a.hora||'99').localeCompare(b.hora||'99'));
-  const est=c=>{ if(c.estado==='agendada') return (typeof cfHecha==='function'&&cfHecha(c))?['Confirmada','ok']:['Confirmar','y']; if(c.estado==='porconfirmar') return ['Por confirmar','y']; if(c.vis||['cerro','espera','nocontinua','noshow'].indexOf(c.estado)>=0) return ['Visitada','g']; return [CITA_LBL&&CITA_LBL[c.estado]||c.estado||'','g']; };
+  const est=c=>{ if(c.estado==='agendada') return (typeof cfHecha==='function'&&cfHecha(c))?['Confirmada','ok']:['Confirmar','y']; if(c.estado==='porconfirmar') return ['Por confirmar','y']; if(c.vis||['cerro','espera','nocontinua','ofertarech','noshow'].indexOf(c.estado)>=0) return ['Visitada','g']; return [CITA_LBL&&CITA_LBL[c.estado]||c.estado||'','g']; };
   let body;
   if(L.length) body=L.map(c=>{ const e=est(c); return '<button class="hag" onclick="openCita('+c.id+')"><span class="hagt">'+hoyHora(c.hora)+'</span><span class="hagm"><b>'+ptE(c.propiedad||'(Sin propiedad)')+'</b><small>'+ptE(c.cliente||'')+'</small></span><span class="hchip '+e[1]+'">'+e[0]+'</span></button>'; }).join('');
   else { const n=CITAS.filter(c=>c.fecha>h&&CITA_VIVAS.indexOf(c.estado)>=0).sort((a,b)=>(a.fecha+(a.hora||'')).localeCompare(b.fecha+(b.hora||'')))[0];
@@ -11882,9 +11883,18 @@ const _etSavePipe=savePipe;
 savePipe=function(){ const id=pEditId, ex=id?PIPE.find(x=>x.id===id):null; _etNo=true; try{ _etSavePipe.apply(this,arguments); }finally{ _etNo=false; }
   const n=ex&&PIPE.find(x=>x.id===id); if(n&&n!==ex){ if(ex.etN) n.etN=ex.etN; if(ex.etA&&ex.etA===n.etapa) n.etA=ex.etA; }
   if(!ex||n!==ex){ persist(); render(); } };
+// Oferta rechazada por los propietarios: pregunta si la tarjeta vuelve a «Con visitas» (puede haber otra oferta en pie)
+function ofRech(c){ const t=c.tipo||'', p=PIPE.find(x=>x.coloc!=='colega'&&['oferta','negocia','firmado'].indexOf(ETAPAS[etIdx(x)][0])>=0&&frioCitas(x).indexOf(c)>=0&&(c.lid||!t||(/alquiler/i.test(x.concepto||'')?'alquiler':'venta')===t)); if(!p) return;
+  const e=ETAPAS[etIdx(p)];
+  webSheet(`<h2>✓ Cita guardada</h2><p class="webp">Los propietarios no aceptaron la oferta de ${ptE(c.cliente||'este cliente')} en ${ptE(c.propiedad)}. La tarjeta está en ${e[1]} · ${e[2]}%. ¿La devuelvo a Con visitas · 25%?</p>
+      <button class="saveBtn" onclick="webClose();ofRechOk(${p.id})">Devolver a Con visitas</button>
+      <button class="delBtn" style="color:var(--muted);border-color:var(--line)" onclick="webClose()">Dejarla igual (hay otra oferta)</button>`); }
+function ofRechOk(id){ const p=PIPE.find(x=>x.id===id); if(!p) return; p.etapa='visitas'; p.prob=ETAPA_PCT.visitas; delete p.etA; pipeMov(p); persist(); render(); toast('✓ Tarjeta en Con visitas'); }
 const _etSaveCita=saveCita;
 saveCita=function(){ const ex=citaEditId?CITAS.find(x=>x.id===citaEditId):null, era=ex&&ex.estado, antes=new Set(CITAS); _etSaveCita.apply(this,arguments);
-  const c=CITAS.find(x=>!antes.has(x)); if(!c||c.estado!=='cerro'||era==='cerro') return;
+  const c=CITAS.find(x=>!antes.has(x)); if(!c||c.estado===era) return;
+  if(c.estado==='ofertarech') return ofRech(c);
+  if(c.estado!=='cerro') return;
   if(!DATA.some(m=>m.citaId===c.id)) cierrePregunta(c,'✓ Cita guardada'); };
 syReady.then(()=>setTimeout(()=>{ try{ if(etPuede()&&etAuto()){ _etPersist(); render(); } }catch(e){} },1500));
 
