@@ -1976,7 +1976,7 @@ try{var _tp=localStorage.getItem('mh_theme_pref');var _S=_tp?{}:JSON.parse(local
         <button type="button" data-t="alquiler" onclick="setCitaTipo('alquiler')">Alquiler</button>
       </div>
     </div>
-    <div class="formrow"><label>Propiedad</label><input type="text" id="citaProp" list="propsList" placeholder="Nombre de la propiedad"></div>
+    <div class="formrow"><label>Propiedad</label><select id="citaPropSel" onchange="citaPropElige()"></select><input type="text" id="citaProp" list="propsList" placeholder="Nombre de la propiedad" style="margin-top:8px"></div>
     <datalist id="propsList"></datalist>
     <div class="formrow"><label>Cliente / prospecto</label><input type="text" id="citaCli" placeholder="Nombre del comprador o inquilino"></div>
     <div class="twocol">
@@ -6060,7 +6060,7 @@ async function cambiarClave(){ const a=document.getElementById('pwA').value, n=d
   if(n.length<8){ toast('La clave nueva debe tener al menos 8 caracteres'); return; } if(n!==n2){ toast('Las claves nuevas no coinciden'); return; }
   if(window.MH_V){ try{ const vault=Object.assign({},MH_V.vault,{pw:await MHV.newPw(MH_V.raw,n)}); await vaultPut(vault); MH_V.vault=vault; }catch(e){ toast('⚠ No se pudo cambiar la clave'); return; } }
   SET.passH=await passHash(n); persist(); ['pwA','pwN','pwN2'].forEach(i=>document.getElementById(i).value=''); toast('✓ Clave cambiada'); }
-const APP_VER='2027.01.01-o';
+const APP_VER='2027.01.01-p';
 function renderAjustes(){
   const tot=sum(DATA);
   document.getElementById('view').innerHTML=`
@@ -7149,7 +7149,7 @@ function renderManual(){
     <div class="mh2"><span>7.</span> Citas (seguimiento comercial)</div>
     <p>Visitas que hacés vos, tanto de tu <b>portafolio propio</b> como de <b>propiedades de colegas</b>, dentro del grupo <b>Negocio</b>. Todas cuentan en tu gestión (citas, visitas, cierres y embudo) y mueven la etapa de la tarjeta. En las de colega, los reportes salen dirigidos <b>al colega</b> (7.5). No toca cifras reales.</p>
     <ul class="mul">
-      <li><b>Crear:</b> desde el pipeline (“📅 Agendar cita”, queda ligada) o suelta con “＋ Nueva cita”.</li>
+      <li><b>Crear:</b> desde el pipeline (“📅 Agendar cita”, queda ligada) o con “＋ Nueva cita”: ahí escogés la <b>propiedad de la lista</b> del pipeline (las tuyas y las de colegas) y queda ligada igual. Si no está en el pipeline, <b>Otra (escribirla)</b>.</li>
       <li><b>Confirmar la cita:</b> arriba de Pendientes, en Hoy, sale <b>«Confirmá la cita»</b> con el WhatsApp listo. Las citas de mediodía en adelante avisan <b>3 horas antes</b>; las de la mañana, <b>desde las 7:00 p. m. de la noche anterior</b>. Al tocar WhatsApp queda marcada y el aviso se quita; si cambiás la fecha o la hora, vuelve a salir. Con la app cerrada, el aviso te llega por el <b>Calendario</b>: al tocar «📅 Agregar al Calendario» en la cita se crea también el evento «Confirmar cita», con el enlace al mensaje adentro. Si cambiás la hora después, borrá los eventos viejos y volvé a agregarla.</li>
       <li><b>◷ Registrar visita</b> (en Hoy y en Citas): la forma rápida de anotar cómo salió una visita, agendada o no (7.4).</li>
       <li><b>Semáforo:</b> <span class="mok">verde</span>=cerró · <b style="color:#9A6B1E">amarillo</b>=viva (agendada/por confirmar/en espera/por agendar) · <span class="mno">rojo</span>=no concretó.</li>
@@ -8087,10 +8087,21 @@ function openCita(id,pre){
     document.getElementById('citaDelBtn').style.display='none';
   }
   citaLid=pre.lid||(id?(CITAS.find(x=>x.id===id)||{}).lid:null)||null;
+  citaPropPinta();
   updCitaBtns(); citaEstadoChange();
   document.getElementById('citaOverlay').classList.add('open');
 }
 let citaLid=null;
+/* Propiedad de la cita: lista de las que están en el pipeline (propias y por colega); «Otra» deja escribirla. #citaProp sigue siendo el nombre que se guarda. */
+function citaPropPinta(){ const s=document.getElementById('citaPropSel'), t=document.getElementById('citaProp'), nom=t.value.trim(), G={};
+  PIPE.filter(p=>(p.propiedad||'').trim()).forEach(p=>{ const a=pipeAsesor(p); (G[a.k]=G[a.k]||{n:a.k==='__propias'?a.n:'De '+a.n,L:[]}).L.push(p); });
+  const K=Object.keys(G).sort((a,b)=>(b==='__propias')-(a==='__propias')||G[a].n.localeCompare(G[b].n,'es')), op=p=>`<option value="${p.id}">${ptE(p.propiedad.trim())} · ${/alquiler/i.test(p.concepto||'')?'alquiler':'venta'}</option>`;
+  let p=citaLid&&PIPE.find(x=>x.id===citaLid); if(!p&&!citaLid&&!citaEditId&&nom){ p=PIPE.find(x=>propKey(x.propiedad||'')===propKey(nom)); if(p) citaLid=p.id; }
+  s.innerHTML=`<option value="">Elegí la propiedad</option>`+K.map(k=>`<optgroup label="${ptE(G[k].n)}">${G[k].L.sort((a,b)=>a.propiedad.localeCompare(b.propiedad,'es')).map(op).join('')}</optgroup>`).join('')+`<option value="otra">Otra (escribirla)</option>`;
+  s.value=p&&(p.propiedad||'').trim()?String(p.id):nom||!K.length?'otra':''; t.style.display=s.value==='otra'?'':'none'; }
+function citaPropElige(){ const s=document.getElementById('citaPropSel'), t=document.getElementById('citaProp'), p=PIPE.find(x=>String(x.id)===s.value);
+  t.style.display=s.value==='otra'?'':'none'; citaLid=p?p.id:null; t.value=p?p.propiedad.trim():''; if(s.value==='otra') t.focus(); if(!p) return;
+  setCitaTipo(/alquiler/i.test(p.concepto||'')?'alquiler':'venta'); const e=document.getElementById('citaEstado'); if(!citaEditId&&e.value==='poragendar'){ e.value='agendada'; citaEstadoChange(); } } // igual que «Agendar cita» desde la tarjeta
 function updCitaBtns(){
   document.getElementById('citaIngBtn').textContent=citaIng?fmtFecha(citaIng):'Elegir fecha';
   document.getElementById('citaFecBtn').textContent=citaFec?fmtFecha(citaFec):'Elegir fecha';
@@ -8146,7 +8157,7 @@ function citaOrigenChange(){
 }
 function saveCita(){
   const prop=document.getElementById('citaProp').value.trim();
-  if(!prop){toast('Indicá la propiedad');return;}
+  if(!prop){toast('Elegí la propiedad');return;}
   const rec={ id:citaEditId||Date.now(), lid:citaLid||null, tipo:citaTipo,
     propiedad:prop, cliente:document.getElementById('citaCli').value.trim(),
     ced:document.getElementById('citaCed').value.trim(), tel:document.getElementById('citaTel').value.trim(), mail:document.getElementById('citaMail').value.trim(), ocup:document.getElementById('citaOcup').value.trim(),
@@ -10331,18 +10342,17 @@ function ccAlerts(){
   const out=[], tok=!!(MHB.cfg().token), key=!!(SET.pt&&SET.pt.key);
   if(tok){ const a=ccVenceTxt('respaldos','respaldos'); if(a) out.push(a); }
   if(tok&&key){ const s=gbState(); const age=s.last?(Date.now()-new Date(s.last).getTime())/86400000:null;
-    if(s.err) out.push({lvl:2,t:'El respaldo en la nube falló: '+s.err+' Tocá Sincronizar, arriba.'});
+    if(s.err&&_syErr) out.push({lvl:2,t:'El respaldo en la nube falló: '+s.err+' Tocá Sincronizar, arriba.'});
     else if(age==null||age>3) out.push({lvl:1,t:age==null?'Todavía no hay respaldo en la nube desde este aparato. Tocá Sincronizar, arriba.':'El respaldo en la nube lleva '+Math.floor(age)+' días sin hacerse. Tocá Sincronizar, arriba.'}); }
   else if(window.MH_IDB) out.push({lvl:1,t:'El respaldo en la nube no está activado en este aparato (tocá Sincronizar, arriba).'});
   return out;
 }
 const _ccRenderHoy=renderHoy;
-renderHoy=function(){
-  _ccRenderHoy.apply(this,arguments);
-  const v=document.getElementById('view'); if(!v) return; const al=ccAlerts(); if(!al.length) return;
+function ccPone(){ const v=document.getElementById('view'); if(!v||CURRENT!=='hoy') return; v.querySelectorAll('#ccAlerts').forEach(e=>e.remove()); const al=ccAlerts(); if(!al.length) return;
   const html='<div id="ccAlerts" style="margin:0 0 12px">'+al.map(a=>'<div style="display:flex;gap:10px;align-items:flex-start;padding:12px 14px;margin-bottom:8px;border-radius:14px;font-size:13.5px;line-height:1.45;background:'+(a.lvl>1?'rgba(196,59,47,.12)':'rgba(201,150,42,.15)')+';color:var(--text)"><span style="font-size:17px">'+(a.lvl>1?'⛔':'⚠️')+'</span><span>'+ptE(a.t)+(a.h||'')+'</span></div>').join('')+'</div>';
   const first=v.querySelector('.subseg'); if(first) first.insertAdjacentHTML('afterend',html); else v.insertAdjacentHTML('afterbegin',html);
 };
+renderHoy=function(){ _ccRenderHoy.apply(this,arguments); ccPone(); };
 /* ===================== Solicitudes de la página web =====================
    Lee el mensaje del formulario «Solicitar visita» (formato en el CLAUDE.md de mh-portadas), muestra una tarjeta para revisar
    y recién al guardar crea la cita «Por confirmar» ligada al negocio del pipeline (o crea el negocio si no existe).
@@ -11461,7 +11471,7 @@ function syRun(manual,forzar){
     .then(()=>{ _syRe=0; },e=>{ const t=(e&&e.txt)||(e&&e.message==='copia'?'La copia del otro aparato no se pudo leer completa. Tocá Sincronizar en ese aparato.':MHB.errText(e));
       if(syTr(e)&&_syRe<3){ const w=[6000,25000,90000][_syRe++]; clearTimeout(_syReT); _syReT=setTimeout(()=>{ _syReT=null; if(!_syBusy&&syAbierta()) syRun(manual&&_syRe>=3,forzar); else syPinta(); },w); return; } // pasajero: se reintenta solo antes de marcar error
       _syRe=0; _syErr=t; if(manual) toast(_syErr); })
-    .then(()=>{ _syBusy=null; _syOkListo(); syPinta(); if(manual&&!_syErr&&!_syReT&&_syEst!=='elegir') ptSync(false); });
+    .then(()=>{ _syBusy=null; if(!_syErr&&!_syReT&&(_syEst==='ok'||_syEst==='trajo')&&gbState().err) gbSetState({err:''}); try{ ccPone(); }catch(e){} _syOkListo(); syPinta(); if(manual&&!_syErr&&!_syReT&&_syEst!=='elegir') ptSync(false); });
   syPinta(); return _syBusy;
 }
 const SY_BT='width:100%;display:block;padding:14px;border-radius:13px;background:var(--brand,#1C3D60);color:#fff;font-weight:700;font-size:16px;margin-top:10px';

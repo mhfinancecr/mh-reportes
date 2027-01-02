@@ -233,6 +233,7 @@ MHESTUDIO{"v":1,"tit":"","op":"venta|alquiler","mon":"CRC|USD","tipo":"","zona":
 ## Reintentos de la sincronización (desde 2027.01.01-f; reporte de Mario: la Mac quedaba en rojo hasta sincronizar los otros)
 - `MHB.api` marca los errores de red (`e.net`); `MHB.errText` da el motivo real (sin conexión, `ocupado`, 429, 5xx, detalle HTTP) en vez del «Revisá internet» genérico.
 - `syTr(e)`: todo es pasajero salvo 401/403/404, clave distinta y repositorio vacío. `syRun` reintenta solo a los 6, 25 y 90 s (`_syRe`, `_syReT`, estado «Reintentando…»); rojo solo tras 4 intentos. `sySube` pasa `x.tr` desde el error original de `gbBackup` (`_gbErrE`).
+- Aviso rojo de Hoy (desde 2027.01.01-p): solo sale si `_syErr` está puesto (falló de verdad, tras los reintentos); `ccPone()` lo quita al terminar cada sincronización y `gbState().err` se borra si quedó al día.
 - Al volver a la app espera 2,5 s y al recuperar internet 3 s; con error en pantalla, el reloj reintenta cada 2 min. Formatos, cifrado y la decisión de qué se sube/baja: sin cambios. MH Portadas (misma dirección y misma nube en la Mac) usa `mh_bk_state_pt`, no choca con `mh_bk_state`.
 
 ## Navegación simple (desde 2027.01.01-g; pedido por Mario: «demasiadas cejillas, es un laberinto»)
@@ -247,6 +248,7 @@ MHESTUDIO{"v":1,"tit":"","op":"venta|alquiler","mon":"CRC|USD","tipo":"","zona":
 ## Etapa automática según las citas (desde 2027.01.01-i; pedido por Mario)
 - Último bloque del script, antes de `go('resumen')`. `etNivel(p)`: cita agendada o efectuada (incluye `cerro`) → `visitas`; `porconfirmar`/`poragendar` no cuentan. `etAuto()` corre en `persist` (wrapper) y una vez al quedar sincronizado (`etPuede`). Cambia `etapa` y `prob`, así que mueve el Forecast.
 - Solo sube; baja solo si la etapa la puso la app (`p.etA`) y las citas ya no la sostienen. `p.etN` = nivel ya aplicado: mientras no cambie, no se toca lo que Mario escogió a mano. `savePipe` conserva los dos. Sin fechas ni `pipeMov`, para no crear diferencias entre aparatos. Oferta, Negociando y Firmado: solo a mano (no hay dato que los indique).
+- Nueva cita (desde 2027.01.01-p): `#citaPropSel` lista el pipeline por grupos (`citaPropPinta`/`citaPropElige`) y pone `citaLid`; «Otra» muestra `#citaProp` para escribirla.
 - Citas sin `lid` se unen por nombre (`frioCitas`) y solo cuentan desde `pipeCreado(p)`.
 - «Cerró negocio» = ya formalizado (regla de Mario, 2027.01.01-j): no mueve la etapa; al marcarlo desde la cita o desde Registrar visita, `cierrePregunta` siempre pregunta y abre `openClose`. `citasCierre(p)` = citas que salen en la ficha (vivas + la ya marcada, de primera; también las escritas a mano sin `lid`, por nombre, tipo y fecha).
 - Estado de cita `ofertarech` «Oferta rechazada por los propietarios» (2027.01.01-k): rojo, cuenta como visita efectuada, en el reporte al propietario sale «Oferta no aceptada». Al marcarlo, `ofRech` pregunta si la tarjeta vuelve de Oferta/Negociando/Firmado a Con visitas.
