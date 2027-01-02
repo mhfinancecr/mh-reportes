@@ -250,3 +250,8 @@ MHESTUDIO{"v":1,"tit":"","op":"venta|alquiler","mon":"CRC|USD","tipo":"","zona":
 - Citas sin `lid` se unen por nombre (`frioCitas`) y solo cuentan desde `pipeCreado(p)`.
 - «Cerró negocio» = ya formalizado (regla de Mario, 2027.01.01-j): no mueve la etapa; al marcarlo desde la cita o desde Registrar visita, `cierrePregunta` siempre pregunta y abre `openClose`. `citasCierre(p)` = citas que salen en la ficha (vivas + la ya marcada, de primera; también las escritas a mano sin `lid`, por nombre, tipo y fecha).
 - Estado de cita `ofertarech` «Oferta rechazada por los propietarios» (2027.01.01-k): rojo, cuenta como visita efectuada, en el reporte al propietario sale «Oferta no aceptada». Al marcarlo, `ofRech` pregunta si la tarjeta vuelve de Oferta/Negociando/Firmado a Con visitas.
+
+## Citas en propiedades de colega (desde 2027.01.01-l; pedido por Mario)
+- Las visitas a propiedades de colega se registran igual que las propias (botón «Agendar cita», Registrar visita, solicitud web) y cuentan en todo: Mario gana el 50%. No volver a limitar las citas a `coloc!=='colega'`.
+- `propColega(prop)`: esas propiedades no muestran el reporte de gestión al propietario (no es cliente de Mario).
+- Al perder un negocio (`loseLinkedCitas`): `espera` → `nocontinua` (visita hecha, cuenta); las que no se hicieron → `nodisp` «No se hizo · propiedad ya no disponible» (no cuenta como efectuada).
