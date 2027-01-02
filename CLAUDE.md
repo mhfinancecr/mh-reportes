@@ -258,5 +258,6 @@ MHESTUDIO{"v":1,"tit":"","op":"venta|alquiler","mon":"CRC|USD","tipo":"","zona":
 
 ## «Ya pagó» ↔ expediente APNFD (desde 2027.01.01-n; pedido por Mario: digitar una sola vez)
 - `cobPago` abre la hoja del pago (mismos campos de «Monitoreo de pagos», sin cambiar el expediente: fecha, monto, moneda, pagador, banco de origen, país, tercero; **sin número de cuenta**). `cobPagoOk` escribe `m.dd.pagos[]` con `per:'AAAA-MM'` (mes que paga) y `m.cob[mes].pag` = fecha del pago. `cobExp(m,mk)` los une (los viejos sin `per`, por la fecha).
+- «¿Quién pagó?» (desde 2027.01.01-o): El inquilino (`cobInq`, nombre solo, sin escribirlo) o Un tercero (pide el nombre y si tiene vínculo justificado = `terc`).
 - Va en los dos sentidos: registrar o quitar un canon en el expediente marca o desmarca el mes en Cobros. «Solo marcar» deja `pag` sin pago en el expediente → botón «Completar expediente».
 - `ddEstado`: un expediente que solo tiene `pagos` sigue «sin» iniciar.
